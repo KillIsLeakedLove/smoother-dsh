@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon, Pencil, RefreshCw, X } from 'lucide-react';
+import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon, RefreshCw, X } from 'lucide-react';
 import { createEditor, isEditableImage } from './editor.js';
 import { nextReplacement } from './replacement.js';
 import { editorCss } from './editor-css.js';
@@ -278,9 +278,22 @@ export function createRail(React, createPortal, readFileDrag) {
       const failed = upload?.status === 'error';
       const message = failed ? (upload.reason ? uploadFailureText(upload.reason) : t('rail.uploadError')) : '';
       const label = key => t(key, { name });
+      // Clicking an editable thumbnail opens the editor; anything else keeps the preview.
+      const editable = image && isEditableImage(file) && canAcceptDrop;
       return h('li', { key: id, className: image ? 'dci-image' : 'dci-file', 'aria-busy': upload?.status === 'uploading' },
-        image ? h('button', { type: 'button', className: 'dci-thumb', title: label('rail.preview'),
-          'aria-label': label('rail.preview'), onClick: () => setPreview(item) },
+        image ? h('button', { type: 'button', className: 'dci-thumb', title: label(editable ? 'rail.edit' : 'rail.preview'),
+          'aria-label': label(editable ? 'rail.edit' : 'rail.preview'), onClick: () => {
+            if (!editable) {
+              setPreview(item);
+              return;
+            }
+            if (full) {
+              showFullNotice(true);
+              return;
+            }
+            setError(null);
+            setSelected(item);
+          } },
         h('img', { src: item.previewUrl, alt: '', draggable: false }))
           : h('span', { className: 'dci-file-body' }, h(FileText, { size: 20, 'aria-hidden': true }),
             h('span', { className: 'dci-file-info' }, h('span', { title: name }, name),
@@ -288,14 +301,6 @@ export function createRail(React, createPortal, readFileDrag) {
         failed && h('span', { className: 'dci-failure', role: 'status' }, message),
         h('span', { className: 'dci-item-actions' },
           failed && !upload.reason && action(RefreshCw, label('rail.retry'), () => onRetryFile(id), !canAcceptDrop),
-          image && isEditableImage(file) && action(Pencil, label('rail.edit'), () => {
-            if (full) {
-              showFullNotice(true);
-              return;
-            }
-            setError(null);
-            setSelected(item);
-          }, !canAcceptDrop),
           action(X, label('rail.remove'), () => onRemoveAttachment(id), !mayRemove)),
         upload?.status === 'uploading' && h('progress', { className: 'dci-upload', max: usableTotal(upload),
           value: upload.total > 0 ? Math.min(upload.loaded, upload.total) : undefined,

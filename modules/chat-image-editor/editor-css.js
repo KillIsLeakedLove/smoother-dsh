@@ -145,13 +145,14 @@ export const editorCss = `
   border-block-start: 1px solid var(--dsw-alias-border-l1, #8885);
 }
 .dsh-ie-footer button { padding-inline: .75rem; border-color: var(--dsw-alias-border-l2, #999); }
-.dsh-ie-footer .dsh-ie-done,
-.dsh-ie-footer .dsh-ie-done:enabled:not([aria-disabled='true']):hover {
-  background: var(--dsw-alias-brand-primary, Highlight);
+.dsh-ie-footer .dsh-ie-done {
+  background: var(--dsw-alias-button-primary-fill, Highlight);
   border-color: transparent;
-  color: var(--dsw-alias-label-on-brand, #fff);
+  color: var(--dsw-alias-label-primary-foreground, #fff);
 }
-.dsh-ie-footer .dsh-ie-done:enabled:not([aria-disabled='true']):hover { filter: brightness(.92); }
+.dsh-ie-footer .dsh-ie-done:enabled:not([aria-disabled='true']):hover {
+  background: var(--dsw-alias-button-primary-hover, Highlight);
+}
 .dsh-ie-sr {
   position: absolute;
   inline-size: 1px;

@@ -1326,7 +1326,7 @@ var import_react_dom2 = require("react-dom");
 var en_default = {
   meta: {
     title: "Chat image editor",
-    description: "Select the pencil on an unsent image to annotate or crop it. Supports still PNG, JPEG, and WebP. The edit replaces the draft image once ready and never sends the message."
+    description: "Select an unsent still image to annotate or crop it. Supports still PNG, JPEG, and WebP. The edit replaces the draft image once ready and never sends the message."
   },
   ui: {
     "rail.attachments": "Draft attachments",
@@ -1381,7 +1381,7 @@ var en_default = {
 var zh_default = {
   meta: {
     title: "\u804A\u5929\u56FE\u7247\u7F16\u8F91",
-    description: "\u70B9\u5F85\u53D1\u9001\u56FE\u7247\u7F29\u7565\u56FE\u4E0A\u7684\u94C5\u7B14\u5373\u53EF\u6807\u6CE8\u548C\u88C1\u526A\u3002\u652F\u6301\u9759\u6001 PNG\u3001JPEG\u3001WebP\uFF1B\u7F16\u8F91\u7248\u786E\u8BA4\u53EF\u7528\u540E\u66FF\u6362\u8349\u7A3F\u56FE\u7247\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u3002"
+    description: "\u70B9\u5F85\u53D1\u9001\u7684\u9759\u6001\u56FE\u7247\u7F29\u7565\u56FE\u5373\u53EF\u6807\u6CE8\u548C\u88C1\u526A\u3002\u652F\u6301\u9759\u6001 PNG\u3001JPEG\u3001WebP\uFF1B\u7F16\u8F91\u7248\u786E\u8BA4\u53EF\u7528\u540E\u66FF\u6362\u8349\u7A3F\u56FE\u7247\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u3002"
   },
   ui: {
     "rail.attachments": "\u5F85\u53D1\u9001\u9644\u4EF6",
@@ -2134,13 +2134,14 @@ var editorCss = `
   border-block-start: 1px solid var(--dsw-alias-border-l1, #8885);
 }
 .dsh-ie-footer button { padding-inline: .75rem; border-color: var(--dsw-alias-border-l2, #999); }
-.dsh-ie-footer .dsh-ie-done,
-.dsh-ie-footer .dsh-ie-done:enabled:not([aria-disabled='true']):hover {
-  background: var(--dsw-alias-brand-primary, Highlight);
+.dsh-ie-footer .dsh-ie-done {
+  background: var(--dsw-alias-button-primary-fill, Highlight);
   border-color: transparent;
-  color: var(--dsw-alias-label-on-brand, #fff);
+  color: var(--dsw-alias-label-primary-foreground, #fff);
 }
-.dsh-ie-footer .dsh-ie-done:enabled:not([aria-disabled='true']):hover { filter: brightness(.92); }
+.dsh-ie-footer .dsh-ie-done:enabled:not([aria-disabled='true']):hover {
+  background: var(--dsw-alias-button-primary-hover, Highlight);
+}
 .dsh-ie-sr {
   position: absolute;
   inline-size: 1px;
@@ -2204,7 +2205,7 @@ var railCss = `
   width: 100%; height: 100%;
   border: 0; padding: 0;
   background: none;
-  cursor: zoom-in;
+  cursor: pointer;
 }
 .dci-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .dci-file-body {
@@ -2598,6 +2599,7 @@ function createRail(React2, createPortal3, readFileDrag) {
       const failed = upload?.status === "error";
       const message = failed ? upload.reason ? uploadFailureText(upload.reason) : t("rail.uploadError") : "";
       const label = (key) => t(key, { name });
+      const editable = image && isEditableImage(file) && canAcceptDrop;
       return h3(
         "li",
         { key: id, className: image ? "dci-image" : "dci-file", "aria-busy": upload?.status === "uploading" },
@@ -2606,9 +2608,20 @@ function createRail(React2, createPortal3, readFileDrag) {
           {
             type: "button",
             className: "dci-thumb",
-            title: label("rail.preview"),
-            "aria-label": label("rail.preview"),
-            onClick: () => setPreview(item)
+            title: label(editable ? "rail.edit" : "rail.preview"),
+            "aria-label": label(editable ? "rail.edit" : "rail.preview"),
+            onClick: () => {
+              if (!editable) {
+                setPreview(item);
+                return;
+              }
+              if (full) {
+                showFullNotice(true);
+                return;
+              }
+              setError(null);
+              setSelected(item);
+            }
           },
           h3("img", { src: item.previewUrl, alt: "", draggable: false })
         ) : h3(
@@ -2627,14 +2640,6 @@ function createRail(React2, createPortal3, readFileDrag) {
           "span",
           { className: "dci-item-actions" },
           failed && !upload.reason && action(RefreshCw, label("rail.retry"), () => onRetryFile(id), !canAcceptDrop),
-          image && isEditableImage(file) && action(Pencil, label("rail.edit"), () => {
-            if (full) {
-              showFullNotice(true);
-              return;
-            }
-            setError(null);
-            setSelected(item);
-          }, !canAcceptDrop),
           action(X, label("rail.remove"), () => onRemoveAttachment(id), !mayRemove)
         ),
         upload?.status === "uploading" && h3("progress", {

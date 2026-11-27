@@ -40,7 +40,7 @@ export const railCss = `
   width: 100%; height: 100%;
   border: 0; padding: 0;
   background: none;
-  cursor: zoom-in;
+  cursor: pointer;
 }
 .dci-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .dci-file-body {
