@@ -1,0 +1,188 @@
+import { ContextWindowError } from './context-window.js'
+
+const PRESET = '@deepseek-ai/dsh-agent-preset'
+const BASIC = '@deepseek-ai/dsh-compaction-basic'
+const ORIGINAL = Symbol.for('cordis.original')
+const STOPS = Array.from({ length: 11 }, (_, index) => (50 + index * 5) / 100)
+
+const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
+  && !Object.hasOwn(value, '__jsExpr')
+const nonempty = value => typeof value === 'string' && value.length > 0
+const isRatio = value => Number.isFinite(value) && value > 0 && value <= 1
+const isTokens = value => Number.isInteger(value) && value >= 0
+const enabled = row => row.disabled == null || row.disabled === false
+
+const fields = new Map(Object.entries({
+  thresholdRatio: isRatio,
+  headroomTokens: isTokens,
+  retainRatio: isRatio,
+  retainTokens: isTokens,
+  summarizationProvider: value => typeof value === 'string',
+  summarizationModel: value => typeof value === 'string',
+  maxTokens: value => isTokens(value) && value > 0,
+  compactionRetries: isTokens,
+  maxOverflowRetries: isTokens,
+}))
+
+function validFields(config, extra) {
+  if (!record(config) || !Object.keys(config).every(key => extra.includes(key) || (
+    fields.has(key) && (config[key] === undefined || fields.get(key)(config[key]))
+  ))) return false
+  if (config.retainRatio !== undefined && config.retainTokens !== undefined) return false
+  const { summarizationProvider: provider, summarizationModel: model } = config
+  return (provider === undefined && model === undefined)
+    || (provider !== undefined && model !== undefined && (provider === '') === (model === ''))
+}
+
+function retention(config, fallback) {
+  if (config.retainTokens !== undefined) return { retainTokens: config.retainTokens }
+  if (config.retainRatio !== undefined) return { retainRatio: config.retainRatio }
+  return fallback
+}
+
+// Mirror the native load-time constraints without evaluating raw Loader expressions.
+function locatePolicy(config, provider, model) {
+  if (!validFields(config, ['auto', 'modelPolicies'])) return null
+  const { auto = true, modelPolicies = [], thresholdRatio: ratio = 0.8, headroomTokens: headroom = 65536 } = config
+  if (typeof auto !== 'boolean' || !Array.isArray(modelPolicies) || !(config.maxTokens ?? headroom)) return null
+  const kept = retention(config, { retainRatio: 0.16 })
+  if (kept.retainRatio >= ratio) return null
+  let policy = { ratio, headroom, ...kept, auto }
+  let exact
+  const seen = new Set()
+  for (const row of modelPolicies) {
+    if (!validFields(row, ['provider', 'model']) || !nonempty(row.provider) || !nonempty(row.model)) return null
+    const key = `${row.provider}\u0000${row.model}`
+    if (seen.has(key) || !(row.maxTokens ?? config.maxTokens ?? row.headroomTokens ?? headroom)) return null
+    seen.add(key)
+    const rowRatio = row.thresholdRatio ?? ratio
+    const rowKept = retention(row, kept)
+    if (rowKept.retainRatio >= rowRatio) return null
+    if (row.provider === provider && row.model === model) {
+      exact = row
+      policy = { ratio: rowRatio, headroom: row.headroomTokens ?? headroom, ...rowKept, auto }
+    }
+  }
+  return { exact, policy }
+}
+
+function presetEntry(editor, preset) {
+  const declarations = editor?.entries().filter(entry => entry.options.name === PRESET
+    && entry.parent && entry.parent === entry.parent.tree.root) ?? []
+  if (declarations.some(({ options }) => !record(options.config) || !nonempty(options.config.id))) return null
+  const matches = declarations.filter(({ options }) => options.config.id === preset)
+  const entry = matches.length === 1 ? matches[0] : null
+  return entry?.fiber && nonempty(entry.options.id) && enabled(entry.options) && !entry.disabled ? entry : null
+}
+
+function compactionRow(raw, preset) {
+  if (!record(raw) || raw.id !== preset || !Array.isArray(raw.plugins)) return null
+  const groups = raw.plugins.filter(row => row?.id === 'compaction')
+  if (groups.length !== 1) return null
+  const [group] = groups
+  if (!record(group) || group.name !== 'cordis:group' || group.group !== true || !enabled(group)
+    || !record(group.isolate) || group.isolate.compaction !== true || !Array.isArray(group.config)) return null
+
+  const candidates = []
+  function scan(rows) {
+    return Array.isArray(rows) && rows.every(row => {
+      if (!record(row) || !nonempty(row.name) || (row.group != null && typeof row.group !== 'boolean')) return false
+      if (row.id === 'compaction-basic' || row.name === BASIC) candidates.push(row)
+      return row.group !== true || scan(row.config)
+    })
+  }
+  if (!scan(raw.plugins) || candidates.length !== 1) return null
+  const [row] = candidates
+  return group.config.includes(row) && row.id === 'compaction-basic' && row.name === BASIC
+    && !row.group && enabled(row) ? { group, row } : null
+}
+
+function inspect(ctx, agent, provider, model) {
+  const state = { active: null, next: null, choices: [] }
+  if (!agent || !nonempty(provider) || !nonempty(model)) return { state }
+  const presets = ctx.get?.('agentPresets')
+  const preset = presets?.composedPreset(agent.ctx)
+  const service = preset === undefined ? ctx.get?.('compaction') : presets.serviceFor(agent, 'compaction')
+  const engine = service?.[ORIGINAL] ?? service
+  const backend = engine?.ctx?.fiber?.entry?.options?.name
+  if (backend !== BASIC && (backend !== undefined || engine?.constructor?.name !== 'BasicCompactionEngine')) return { state }
+  state.active = locatePolicy(engine.config, provider, model)?.policy ?? null
+  if (!state.active || preset === undefined) return { state }
+  const editor = ctx.configEditor
+  const entry = presetEntry(editor, preset)
+  const location = compactionRow(entry?.options.config, preset)
+  const target = location && locatePolicy(location.row.config === undefined ? {} : location.row.config, provider, model)
+  state.next = target?.policy ?? null
+  if (state.next?.auto) state.choices = STOPS.filter(ratio => ratio > (state.next.retainRatio ?? 0))
+  return { state, entry, editor, engine, preset, presets, target }
+}
+
+export function readCompaction(ctx, agent, provider, model) {
+  try { return inspect(ctx, agent, provider, model).state } catch {
+    return { active: null, next: null, choices: [] }
+  }
+}
+
+export async function setCompaction(ctx, agent, provider, model, ratio, expectedRatio, usable) {
+  const stale = () => new ContextWindowError('The preset compaction policy changed. Reload before editing.')
+  try {
+    const initial = inspect(ctx, agent, provider, model)
+    if (!initial.state.next?.auto) throw new ContextWindowError('Automatic compaction cannot be changed for this preset.')
+    if (initial.state.next.ratio !== expectedRatio) throw stale()
+    if (!initial.state.choices.includes(ratio)) throw new ContextWindowError('Choose an available compaction ratio.')
+    const { editor, entry, preset, presets, engine } = initial
+    async function checkPreset() {
+      const availability = await presets.resolve(preset)
+      // A registered declaration can still have a failed child composition.
+      if (availability.id !== preset || availability.broken !== undefined) {
+        throw new ContextWindowError('This preset could not activate. Check the preset settings.')
+      }
+    }
+    function checkBudget(policy) {
+      if (usable && usable({ ...policy, ratio }) !== true) {
+        throw new ContextWindowError('This compaction ratio does not fit the current token budgets.')
+      }
+    }
+    await checkPreset()
+    const unchanged = initial.target.exact?.thresholdRatio === ratio
+    if (!unchanged) await editor.edit(entry, raw => {
+      const live = inspect(ctx, agent, provider, model)
+      const location = compactionRow(raw, preset)
+      const config = location?.row.config
+      const fresh = location && locatePolicy(config === undefined ? {} : config, provider, model)
+      if (live.entry !== entry || live.engine !== engine || live.preset !== preset || live.state.next?.ratio !== expectedRatio
+        || !fresh?.policy.auto || fresh.policy.ratio !== expectedRatio || fresh.policy.retainRatio >= ratio) throw stale()
+      checkBudget(fresh.policy)
+      const { group, row } = location
+      const modelPolicies = fresh.exact
+        ? config.modelPolicies.map(policy => policy === fresh.exact ? { ...policy, thresholdRatio: ratio } : policy)
+        : [...config?.modelPolicies ?? [], { provider, model, thresholdRatio: ratio }]
+      const updatedGroup = { ...group, config: group.config.map(plugin => plugin === row
+        ? { ...row, config: { ...config, modelPolicies } } : plugin) }
+      return { ...raw, plugins: raw.plugins.map(plugin => plugin === group ? updatedGroup : plugin) }
+    })
+    if (!unchanged) await checkPreset()
+    const updated = inspect(ctx, agent, provider, model)
+    if (updated.entry !== entry || updated.engine !== engine || updated.preset !== preset
+      || !updated.state.next?.auto || updated.target?.exact?.thresholdRatio !== ratio) {
+      throw new ContextWindowError('DeepSeek Harness could not confirm the saved compaction ratio. Reload before editing.')
+    }
+    if (unchanged) checkBudget(updated.state.next)
+    return updated.state
+  } catch (error) {
+    if (error instanceof ContextWindowError) throw error
+    throw new ContextWindowError('DeepSeek Harness could not save the compaction ratio. Check the preset settings.')
+  }
+}
+
+export function pressureThreshold(window, output, policy) {
+  if (!isTokens(window) || !isTokens(output) || policy?.auto !== true || !isRatio(policy.ratio)
+    || !isTokens(policy.headroom) || (policy.retainRatio === undefined) === (policy.retainTokens === undefined)) return null
+  const budget = window - output
+  const threshold = Math.floor(Math.min(window * policy.ratio, budget - policy.headroom))
+  const retained = policy.retainRatio === undefined
+    ? policy.retainTokens
+    : isRatio(policy.retainRatio) && policy.retainRatio < policy.ratio
+      ? Math.floor(budget * policy.retainRatio) : null
+  return isTokens(retained) && retained < threshold ? threshold : null
+}

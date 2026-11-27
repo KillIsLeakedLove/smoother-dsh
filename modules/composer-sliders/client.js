@@ -1,0 +1,709 @@
+import { createElement as h, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { createPortal } from 'react-dom';
+import { RotateCcw } from 'lucide-react';
+const NS = 'local-composer-sliders';
+const SLOT = 'conversation.input.model';
+// The native model seat stays registered and owns its own child slots.
+const LABEL = `${SLOT}.${NS}.label`;
+const OPTIONS = `${SLOT}.${NS}.options`;
+const messages = {
+  en: {
+    model: 'Model', models: 'Models', settings: 'Model settings', select: 'Select model',
+    search: 'Search models', back: 'Back', none: 'No matching models', loading: 'Loading…', retry: 'Retry',
+    context: 'Total context window', output: 'Max output tokens', threshold: 'Compaction ratio', tokens: '{count} tokens',
+    contextHelp: 'The total window includes input and reserved output.',
+    formulaRule: 'Threshold = floor(min(window × ratio, window − reserved output − headroom)).',
+    formula: 'floor(min({window} × {ratio}, {window} − {output} − {headroom})) = {result}',
+    nextOnly: 'Only applies to new sessions', nextHelp: 'Changing the compaction ratio does not change the ratio in this session.',
+    estimate: 'Estimated compaction trigger', activeSession: 'Current session', nextSession: 'New sessions',
+    activeEstimate: 'The current configuration triggers compaction at around {amount} of total input.',
+    autoOff: 'Auto-compaction is off', originalValue: 'Original value: {value}', restoreField: 'Restore original: {field}', exact: 'Custom value', unavailable: 'Unavailable',
+    reasoning: 'Reasoning', default: 'Provider default', noReasoning: 'Not supported',
+    team: 'Agent Teams', teamInfo: 'Coordinate multiple agents around a shared task board.',
+    disableTitle: 'Disable Agent Teams?',
+    disableText: 'Disabling Agent Teams stops shared task tools and team coordination in this conversation and may affect cache reuse.',
+    cancel: 'Cancel', disable: 'Disable', failure: 'Change could not be completed: {message}',
+    teamRememberFailure: 'Current session changed, but the new-session default could not be saved.',
+    working: 'Saving…', account: 'DeepSeek Account', readFailure: 'Model budget unavailable: {message}',
+  },
+  zh: {
+    model: '模型', models: '模型列表', settings: '模型设置', select: '选择模型',
+    search: '搜索模型', back: '返回', none: '没有匹配的模型', loading: '加载中…', retry: '重试',
+    context: '总上下文窗口', output: '最大输出 token', threshold: '压缩比例', tokens: '{count} 个 token',
+    contextHelp: '总上下文窗口包含输入和预留输出。',
+    formulaRule: '阈值 = 向下取整（min(总窗口 × 压缩比例, 总窗口 − 预留输出 − 安全余量)）。',
+    formula: '⌊min({window} × {ratio}, {window} − {output} − {headroom})⌋ = {result}',
+    nextOnly: '仅对新会话生效', nextHelp: '调整压缩比例不会改变当前会话正在使用的比例。',
+    estimate: '预计压缩触发点', activeSession: '当前会话', nextSession: '新会话',
+    activeEstimate: '当前配置在约 {amount} 总输入时触发压缩',
+    autoOff: '已关闭自动压缩', originalValue: '原始值：{value}', restoreField: '恢复原始值：{field}', exact: '自定义值', unavailable: '不可用',
+    reasoning: '推理等级', default: '供应商默认', noReasoning: '不支持',
+    team: '智能体团队协作', teamInfo: '使用共享任务板协调多个智能体的分工和进度。',
+    disableTitle: '停用智能体团队协作？',
+    disableText: '停用后，本对话将停止使用共享任务工具和团队协调指令，并可能影响缓存复用。',
+    cancel: '取消', disable: '停用', failure: '更改未完成：{message}',
+    teamRememberFailure: '当前会话已更改；未能保存新会话默认值。',
+    working: '保存中…', account: 'DeepSeek 账号', readFailure: '无法读取模型预算：{message}',
+  },
+};
+
+const css = `
+  .lcsl { min-width: 0; }
+  .lcsl-trigger, .lcsl-panel button, .lcsl-dialog button { font: inherit; cursor: pointer; }
+  .lcsl-trigger, .lcsl-panel button { border: 0; background: transparent; color: inherit; border-radius: 6px; }
+  .lcsl-trigger { display: flex; align-items: center; gap: 5px; height: 28px; min-width: 0; max-width: 360px;
+    padding: 0 6px 0 8px; color: var(--dsw-alias-label-secondary); font-size: 13px; }
+  .lcsl-trigger-label, .lcsl-effort { display: var(--dsh-composer-model-text-display, block); min-width: 0;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .lcsl-trigger-icon { display: var(--dsh-composer-model-icon-display, none); }
+  .lcsl-effort { flex-shrink: 1000; color: var(--dsw-alias-label-caption); }
+  .lcsl-icon { flex: none; }
+  .lcsl-panel { box-sizing: border-box; position: fixed; z-index: 1100; width: min(320px, calc(100vw - 24px));
+    max-height: min(375px, var(--lcsl-space, calc(100dvh - 96px))); overflow: auto; padding: 4px;
+    font-size: 13px; line-height: 1.5; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2);
+    border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; box-shadow: var(--dsw-elevation-prominent); }
+  .lcsl-row, .lcsl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
+  .lcsl-panel .lcsl-row { width: 100%; padding: 5px 8px; text-align: start; }
+  .lcsl-panel button:not(:disabled):hover, .lcsl-trigger:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
+  .lcsl button:focus-visible, .lcsl-panel :is(button, input, .lcsl-budget-head, .lcsl-help-budget):focus-visible, .lcsl-dialog button:focus-visible {
+    outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+  .lcsl-panel button:disabled, .lcsl-trigger:disabled { cursor: default; color: var(--dsw-alias-label-dimmed); }
+  .lcsl-value { display: inline-flex; align-items: center; gap: 4px; min-width: 0; color: var(--dsw-alias-label-secondary); }
+  .lcsl-model-name { display: inline-block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; vertical-align: middle; }
+  .lcsl-badge { border-radius: 4px; padding: 0 3px; font-size: 11px;
+    background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); }
+  .lcsl-section { padding: 5px 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
+  .lcsl-section > .lcsl-head { min-height: 24px; }
+  .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
+  .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 5px; --lcsl-track-pad: 10px; }
+  .lcsl-range { position: relative; box-sizing: border-box; display: block; width: 100%; height: 28px;
+    margin: 0; border-radius: 6px; cursor: pointer; }
+  .lcsl-range-segments { display: none; }
+  @media (forced-colors: none) {
+    .lcsl-range-stage { --lcsl-rail: color-mix(in srgb, var(--dsw-alias-label-secondary) 70%, var(--dsw-alias-bg-layer-2));
+      --lcsl-fill: var(--dsw-alias-state-business-primary); }
+    .lcsl-range-stage[data-unset], .lcsl-range-stage:has(.lcsl-range:disabled) { --lcsl-fill: var(--dsw-alias-label-secondary); }
+    .lcsl-range-segments { position: absolute; inset-inline: calc(var(--lcsl-track-pad) + var(--lcsl-thumb-size) / 2);
+      inset-block-start: 50%; display: flex; gap: 3px; height: var(--lcsl-track-size);
+      transform: translateY(-50%); pointer-events: none; }
+    .lcsl-range-segments > span { flex: 1; border-radius: 99px; background: var(--lcsl-rail); }
+    .lcsl-range-segments > [data-filled] { background: var(--lcsl-fill); }
+    .lcsl-range { appearance: none; padding: 0 var(--lcsl-track-pad); border: 0; background: transparent;
+      --lcsl-thumb-halo: var(--dsw-alias-bg-layer-2); }
+    .lcsl-range:not(:disabled, [aria-disabled='true']):hover { --lcsl-thumb-halo: var(--dsw-alias-state-business-tertiary); }
+    .lcsl-range::-webkit-slider-runnable-track { height: var(--lcsl-track-size); background: transparent; }
+    .lcsl-range::-webkit-slider-thumb { appearance: none; box-sizing: border-box;
+      width: var(--lcsl-thumb-size); height: var(--lcsl-thumb-size);
+      margin-block-start: calc((var(--lcsl-track-size) - var(--lcsl-thumb-size)) / 2);
+      border: 2px solid var(--lcsl-fill); border-radius: 50%; background: var(--dsw-alias-bg-layer-2);
+      box-shadow: 0 0 0 2px var(--lcsl-thumb-halo); }
+    .lcsl-range::-moz-range-track { height: var(--lcsl-track-size); background: transparent; }
+    .lcsl-range::-moz-range-progress { background: transparent; }
+    .lcsl-range::-moz-range-thumb { box-sizing: border-box; width: var(--lcsl-thumb-size); height: var(--lcsl-thumb-size);
+      border: 2px solid var(--lcsl-fill); border-radius: 50%; background: var(--dsw-alias-bg-layer-2);
+      box-shadow: 0 0 0 2px var(--lcsl-thumb-halo); }
+  }
+  .lcsl-range:disabled { cursor: default; }
+  .lcsl-range[aria-disabled='true'], .lcsl-panel button[aria-disabled='true'] { cursor: progress; }
+  .lcsl-range-meta { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .lcsl-range-meta .lcsl-value { color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 650; }
+  .lcsl-budget-head { position: relative; flex-wrap: wrap; gap: 0 8px; margin-block-end: 3px; }
+  .lcsl-restore-help { position: relative; display: inline-flex; }
+  .lcsl-panel .lcsl-restore { display: inline-grid; place-items: center; padding: 0; width: 26px; min-height: 26px; }
+  .lcsl-restore-help > .lcsl-help-text { inset-inline: auto 0; width: max-content;
+    max-width: min(200px, calc(100vw - 60px)); padding: 4px 8px; font-size: 12px; }
+  .lcsl-panel .lcsl-help-button { min-height: 24px; padding: 0 2px; text-align: start;
+    text-decoration: underline; text-underline-offset: 3px; }
+  .lcsl-panel .lcsl-next-note { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+  .lcsl-help-text { position: absolute; z-index: 1; inset-inline: 0; inset-block-start: 100%; padding: 8px;
+    max-height: min(150px, var(--lcsl-space, 150px)); overflow: auto; overflow-wrap: anywhere;
+    color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2);
+    border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; box-shadow: var(--dsw-elevation-prominent); }
+  .lcsl-budget-head > .lcsl-range-meta { margin-inline-start: auto; }
+  .lcsl-help-budget { box-sizing: border-box; padding: 10px;
+    max-height: min(260px, max(72px, calc(var(--lcsl-space, 375px) - 64px))); }
+  .lcsl-help-line { display: block; }
+  .lcsl-help-title { font-weight: 650; }
+  .lcsl-help-rule, .lcsl-help-formula { margin-block-start: 3px; color: var(--dsw-alias-label-secondary); }
+  .lcsl-help-case { display: block; margin-block-start: 8px; padding-block-start: 8px; border-block-start: 1px solid var(--dsw-alias-border-l1); }
+  .lcsl-help-formula { font-variant-numeric: tabular-nums; }
+  .lcsl-value { font-variant-numeric: tabular-nums; }
+  .lcsl-controls { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+  .lcsl-controls button, .lcsl-nav, .lcsl-dialog button { min-height: 26px; padding: 2px 8px; }
+  .lcsl-search { box-sizing: border-box; width: calc(100% - 16px); min-height: 30px; margin: 4px 8px;
+    padding: 4px 8px; font: inherit; color: inherit; background: var(--dsw-alias-bg-module-platform);
+    border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; }
+  .lcsl-provider, .lcsl-status { margin: 0; padding: 5px 8px; }
+  .lcsl-provider { color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 600; }
+  .lcsl-error { color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
+  .lcsl-confirmed { color: var(--dsw-alias-state-business-primary); }
+  .lcsl-switch { position: relative; flex: none; width: 30px; height: 18px; border-radius: 12px;
+    background: var(--dsw-alias-bg-overlay); }
+  .lcsl-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 12px;
+    height: 12px; border-radius: 50%; background: var(--dsw-alias-bg-base); }
+  [aria-checked='true'] > .lcsl-switch { background: var(--dsw-alias-state-business-primary); }
+  [aria-checked='true'] > .lcsl-switch::after { left: 15px; }
+  .lcsl-dialog { box-sizing: border-box; max-width: min(380px, calc(100vw - 32px)); padding: 16px;
+    color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2);
+    border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; font: inherit; }
+  .lcsl-dialog::backdrop { background: var(--dsw-alias-bg-mask-1); }
+  .lcsl-dialog h2 { font-size: 16px; margin: 0; }
+  .lcsl-dialog .lcsl-controls { justify-content: flex-end; }
+  .lcsl-dialog button { border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; color: inherit;
+    background: var(--dsw-alias-bg-module-platform); }
+  @media (pointer: coarse) {
+    .lcsl-panel .lcsl-row, .lcsl-range { min-height: 44px; }
+    .lcsl-search { font-size: 16px; }
+  }
+`;
+
+async function request(identity, action, values = {}, signal) {
+  const response = await fetch('/api/local-composer-sliders', {
+    method: 'POST', credentials: 'same-origin', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ...identity, action, ...values }), signal,
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || result === null) throw new Error(result?.error ?? `HTTP ${response.status}`);
+  return result;
+}
+
+function icon(path, size = 14) {
+  return h('svg', { className: 'lcsl-icon', width: size, height: size, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+    h('path', { d: path, stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }));
+}
+const down = 'm4 6 4 4 4-4';
+const right = 'm6 4 4 4-4 4';
+const back = 'm10 4-4 4 4 4';
+const check = 'm3 8 3 3 7-7';
+const providerRank = id => id === 'deepseek-account' ? 0 : id === 'deepseek-official' ? 1 : 2;
+const sameRoute = (current, provider, model) => current != null && current.provider === provider && current.model === model;
+
+function RangeControl({ id, label, choices, value, anchor = choices.indexOf(value), describe, display = describe,
+  disabled, busy, status, hideHeading, labelledBy, describedBy, proposed = value, onPreview, onCommit }) {
+  const input = useRef(null);
+  const commit = useRef(null);
+  const [preview, setPreview] = useState(null);
+  const previewAt = index => {
+    setPreview(index);
+    onPreview?.(index === null ? null : choices[index]);
+  };
+  commit.current = index => {
+    if (!busy && !disabled) onCommit(choices[index]);
+    previewAt(null);
+  };
+  useLayoutEffect(() => setPreview(null), [value, anchor, choices.length, busy]);
+  useLayoutEffect(() => {
+    const node = input.current;
+    const settle = () => commit.current(node.valueAsNumber);
+    // React's range onChange is continuous. The native change event commits the gesture.
+    node.addEventListener('change', settle);
+    return () => node.removeEventListener('change', settle);
+  }, []);
+  const showingPreview = !busy && preview !== null && preview < choices.length;
+  const shown = showingPreview ? choices[preview] : proposed;
+  const index = showingPreview ? preview : proposed === value ? anchor : choices.indexOf(proposed);
+  return h('div', null,
+    !hideHeading && h('div', { className: 'lcsl-head' }, h('label', { htmlFor: id }, label),
+      h('span', { className: 'lcsl-range-meta' },
+        status,
+        h('span', { className: 'lcsl-value', title: describe(shown) }, display(shown)))),
+    h('div', { className: 'lcsl-range-stage', 'data-unset': !showingPreview && !choices.includes(value) ? '' : undefined },
+      h('div', { className: 'lcsl-range-segments', 'aria-hidden': true },
+        Array.from({ length: choices.length - 1 }, (_, step) => h('span', {
+          key: step, 'data-filled': step < index ? '' : undefined,
+        }))),
+      h('input', {
+        ref: input, id, className: 'lcsl-range', type: 'range', min: 0, max: choices.length - 1, step: 1,
+        value: index, disabled, 'aria-disabled': busy || undefined, 'aria-valuetext': describe(shown),
+        'aria-labelledby': labelledBy, 'aria-describedby': describedBy,
+        onPointerDown: event => { if (busy) event.preventDefault(); },
+        onPointerCancel: onPreview ? () => previewAt(null) : undefined,
+        onKeyDown: event => {
+          if (busy && /^(Arrow|Home$|End$|Page)/.test(event.key)) event.preventDefault();
+        },
+        onChange: event => { if (!busy) previewAt(event.currentTarget.valueAsNumber); },
+      })));
+}
+
+function BudgetHelp({ id, label, text, note, help, setHelp, restore }) {
+  const trigger = useRef(null);
+  const wrapper = useRef(null);
+  const open = help === id;
+  const timer = useRef(null);
+  const close = () => setHelp(current => current === id ? null : current);
+  const show = () => { clearTimeout(timer.current); setHelp(id); };
+  useEffect(() => () => clearTimeout(timer.current), []);
+  const rich = !note && !restore;
+  return h('span', { ref: wrapper, className: restore ? 'lcsl-budget-help lcsl-restore-help' : 'lcsl-budget-help',
+    onPointerEnter: event => { if (event.pointerType !== 'touch') show(); },
+    onPointerLeave: () => { if (!wrapper.current?.contains(document.activeElement)) timer.current = setTimeout(close, 200); },
+    onBlur: event => { if (!event.currentTarget.contains(event.relatedTarget)) close(); },
+  }, h('button', { ref: trigger, id, type: 'button',
+    ...(restore ? {
+      className: 'lcsl-restore', 'aria-label': label, 'aria-describedby': `${id}-help`,
+      disabled: restore.locked, 'aria-disabled': restore.busy || undefined,
+      onClick: () => { if (!restore.busy) { close(); restore.commit(); } },
+    } : {
+      className: `lcsl-help-button${note ? ' lcsl-next-note' : ''}`,
+      'aria-controls': `${id}-help`, 'aria-expanded': open, 'aria-details': open && rich ? `${id}-help` : undefined,
+      onClick: show,
+    }),
+    onFocus: show,
+  }, restore ? h(RotateCcw, { size: 15, 'aria-hidden': true }) : label),
+  h('span', { id: `${id}-help`, className: `lcsl-help-text${rich ? ' lcsl-help-budget' : ''}`,
+    role: 'tooltip', hidden: !open, tabIndex: rich && open ? 0 : undefined,
+    onKeyDown: event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      trigger.current?.focus({ preventScroll: true });
+      close();
+    },
+  }, text));
+}
+
+function BudgetField({ id, label, helpLabel, note, current, shown, stops, disabled, busy,
+  unavailable, display, describe, renderRestore, onPreview, onCommit }) {
+  const head = useRef(null);
+  const refocus = useRef(false);
+  // Give custom values a real stop so an unchanged gesture cannot select another value.
+  const choices = current === null ? [] : [...new Set([...stops, current])].sort((a, b) => a - b);
+  const hasRange = choices.length > 1;
+  useLayoutEffect(() => {
+    if (!hasRange && refocus.current && document.activeElement === document.body) head.current?.focus({ preventScroll: true });
+    if (!busy) refocus.current = false;
+  }, [hasRange, busy]);
+  return h('div', { className: 'lcsl-section' },
+    h('div', { ref: head, className: 'lcsl-head lcsl-budget-head', tabIndex: -1 },
+      helpLabel ?? (hasRange ? h('label', { htmlFor: id }, label) : h('span', null, label)), note,
+      h('span', { className: 'lcsl-range-meta' },
+        renderRestore?.(() => { head.current.focus({ preventScroll: true }); onCommit(null); }),
+        h('span', { className: 'lcsl-value', title: shown === null ? undefined : describe(shown) },
+          shown === null ? unavailable : display(shown)))),
+    hasRange && h(RangeControl, {
+      id, choices, value: current, proposed: shown, hideHeading: true, describe, disabled, busy, onPreview,
+      labelledBy: helpLabel ? `${id}-label` : undefined, describedBy: note ? `${id}-note` : undefined,
+      onCommit: value => {
+        if (value !== current && stops.includes(value)) {
+          refocus.current = document.activeElement?.id === id;
+          onCommit(value);
+        }
+      },
+    }));
+}
+
+function estimateCompaction(policy, window, output) {
+  if (!policy?.auto || ![window, output, policy.ratio, policy.headroom].every(Number.isFinite)) return null;
+  const input = window - output;
+  const pressure = input - policy.headroom;
+  const threshold = Math.floor(Math.min(window * policy.ratio, pressure));
+  if (pressure <= 0 || threshold <= 0 || policy.retainTokens >= threshold
+    || Math.floor(policy.retainRatio * input) >= threshold) return null;
+  return threshold;
+}
+
+function BudgetControls({ id, t, data, status, pending, locked, busy, help, setHelp, onCommit }) {
+  const [preview, setPreview] = useState(null);
+  const { context, output, compaction } = data ?? {};
+  const changed = busy ? pending : preview;
+  const proposed = (field, current) => (changed?.field === field ? changed.value : null) ?? current ?? null;
+  const window = proposed('context', context?.current);
+  const maxTokens = proposed('output', output?.current);
+  const ratio = proposed('threshold', compaction?.next?.ratio);
+  const ratioDisplay = ratio ?? compaction?.active?.ratio ?? null;
+  const number = new Intl.NumberFormat();
+  const percent = new Intl.NumberFormat(undefined, { style: 'percent', maximumFractionDigits: 2 });
+  const tokens = count => t('tokens', { count: number.format(count) });
+  const displayTokens = count => count % 1000000 === 0 ? `${count / 1000000}M`
+    : count % 1000 === 0 ? `${count / 1000}K` : number.format(count);
+  const unavailable = t(status === 'loading' ? 'loading' : 'unavailable');
+  const hint = (id, label, text, note) => h(BudgetHelp, { id, label: t(label), text, note, help, setHelp });
+  const field = (name, state, shown, display, describe, helpLabel, note) => h(BudgetField, {
+    id: `${id}-${name}`, label: t(name), helpLabel, note, current: state?.current ?? null, shown,
+    stops: state?.stops ?? [], disabled: locked || !state?.canEdit,
+    busy, unavailable, display, describe: value => state?.stops.length && !state.stops.includes(value)
+      ? `${describe(value)}. ${t('exact')}` : describe(value),
+    renderRestore: state?.canRestore ? commit => h(BudgetHelp, {
+      id: `${id}-${name}-restore`, label: t('restoreField', { field: t(name) }),
+      text: t('originalValue', { value: describe(state.max) }), help, setHelp, restore: { locked, busy, commit },
+    }) : undefined,
+    onPreview: value => setPreview(value === null ? null : { field: name, value }),
+    onCommit: value => { setPreview(null); onCommit(name, value); },
+  });
+  const active = compaction?.active;
+  const next = compaction?.next && { ...compaction.next, ratio };
+  const futureOutput = maxTokens ?? (output?.current === null && context?.current != null ? 0 : null);
+  const effectiveOutput = output?.hasSessionOverride ? output.effective
+    : changed?.field === 'output' && changed.value !== null ? futureOutput
+    : output?.effective === undefined ? futureOutput : output.effective;
+  const currentThreshold = estimateCompaction(active, window, effectiveOutput);
+  const nextThreshold = estimateCompaction(next, window, futureOutput);
+  const showNext = next && (changed?.field === 'threshold' || active?.ratio !== next.ratio
+    || active?.auto !== next.auto || currentThreshold !== nextThreshold);
+  const summary = (label, policy, reservation, threshold) => h('span', { className: 'lcsl-help-case' },
+    h('strong', { className: 'lcsl-help-line' }, t(label)),
+    threshold !== null
+      ? h('span', { className: 'lcsl-help-line lcsl-help-formula' }, t('formula', {
+        window: number.format(window), ratio: percent.format(policy.ratio), output: number.format(reservation),
+        headroom: number.format(policy.headroom), result: tokens(threshold),
+      }))
+      : h('span', { className: 'lcsl-help-line' }, policy?.auto === false ? t('autoOff') : unavailable),
+    label === 'activeSession' && threshold !== null && h('span', { className: 'lcsl-help-line lcsl-help-title' },
+      t('activeEstimate', { amount: threshold >= 1000 ? `${Math.round(threshold / 1000)}K` : number.format(threshold) })));
+  const contextHelp = h('span', null,
+    h('strong', { className: 'lcsl-help-line lcsl-help-title' }, t('estimate')),
+    h('span', { className: 'lcsl-help-line' }, t('contextHelp')),
+    h('span', { className: 'lcsl-help-line lcsl-help-rule' }, t('formulaRule')),
+    summary('activeSession', active, effectiveOutput, currentThreshold),
+    showNext && summary('nextSession', next, futureOutput, nextThreshold));
+
+  return h('div', null,
+    field('context', context, window, displayTokens, tokens, hint(`${id}-context-label`, 'context', contextHelp)),
+    field('output', output, maxTokens, displayTokens, tokens),
+    field('threshold', { current: compaction?.next?.ratio, stops: compaction?.choices ?? [], canEdit: true },
+      ratioDisplay, percent.format, percent.format, null, hint(`${id}-threshold-note`, 'nextOnly', t('nextHelp'), true)),
+    status === 'saving' && h('p', { className: 'lcsl-status lcsl-subtle', role: 'status' }, t('working')));
+}
+
+function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit }) {
+  const levels = reasoning?.efforts ?? [];
+  const supportsDefault = reasoning != null && reasoning.defaultEffort === undefined;
+  const values = [...supportsDefault ? [undefined] : [], ...levels.map(level => level.id)];
+  const describe = value => value === undefined ? t('default') : levels.find(level => level.id === value)?.name ?? value;
+  const hasRange = values.length >= 2 && values.includes(effective);
+  return h('div', { className: 'lcsl-section' },
+    hasRange ? h(RangeControl, {
+      id, label: t('reasoning'), choices: values, value: effective, describe, disabled: locked, busy,
+      onCommit: value => { if (value !== effective) onCommit(value); },
+    }) : h('div', null,
+      h('div', { className: 'lcsl-head' }, h('span', null, t('reasoning')),
+        h('span', { className: 'lcsl-value' }, reasoning ? describe(effective) : t('noReasoning'))),
+      h('div', { className: 'lcsl-controls' }, values.filter(value => value !== effective).map(value => h('button', {
+        key: value ?? '', type: 'button', disabled: locked || busy, onClick: () => onCommit(value),
+      }, describe(value))))));
+}
+
+function Picker({ available, directory, locked, modelAccess, renderSlot, resolveText, sessionId, t }) {
+  const id = useId();
+  const root = useRef(null);
+  const trigger = useRef(null);
+  const panel = useRef(null);
+  const modelRow = useRef(null);
+  const search = useRef(null);
+  const backButton = useRef(null);
+  const operation = useRef(null);
+  const writingBudget = useRef(null);
+  const [pane, setPane] = useState(null);
+  const [help, setHelp] = useState(null);
+  const [query, setQuery] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState(null);
+  const [read, setRead] = useState({});
+  const [reload, setReload] = useState(0);
+  const subscribe = useMemo(() => fn => directory.store.subscribe(fn), [directory]);
+  const snapshot = useMemo(() => () => directory.store.getSnapshot(), [directory]);
+  const state = useSyncExternalStore(subscribe, snapshot);
+  const groups = useMemo(() => [...state.groups].sort((a, b) => providerRank(a.id) - providerRank(b.id)), [state.groups]);
+  const current = state.current;
+  const provider = groups.find(group => group.id === current?.provider);
+  const model = provider?.models.find(item => item.id === current?.model);
+  const reasoning = model?.reasoning;
+  const effective = current?.reasoningEffort ?? reasoning?.defaultEffort;
+  const effortLabel = effective === undefined ? (reasoning ? t('default') : state.retainedEffort)
+    : reasoning?.efforts.find(level => level.id === effective)?.name ?? effective;
+  const route = JSON.stringify([sessionId, current?.provider, current?.model]);
+  const open = pane !== null;
+  const mutationBusy = busy || state.pending !== null;
+  const controlsLocked = locked || !modelAccess;
+  const blocked = controlsLocked || mutationBusy;
+  const data = read.route === route ? read.data : null;
+  const readStatus = read.route === route ? read.status : model ? 'loading' : 'unavailable';
+  const identity = modelId => ({ sessionId, provider: modelId.provider, model: modelId.model });
+  const failure = error => t('failure', { message: error?.message ?? String(error) });
+  const dismiss = () => { setHelp(null); setPane(null); trigger.current?.focus(); };
+  const load = () => { void directory.load().catch(() => { /* The directory store shows catalog errors. */ }); };
+
+  useEffect(() => () => operation.current?.abort(), []);
+  useEffect(() => {
+    if (!open || !modelAccess || !current || writingBudget.current === route) return;
+    const controller = new AbortController();
+    setRead({ route, status: 'loading' });
+    request({ sessionId, provider: current.provider, model: current.model }, 'read', {}, controller.signal).then(
+      result => { if (!controller.signal.aborted) setRead({ route, status: 'ready', data: result }); },
+      error => { if (!controller.signal.aborted) setRead({ route, status: 'error', error: error.message }); },
+    );
+    return () => controller.abort();
+  }, [open, modelAccess, route, reload]);
+
+  useLayoutEffect(() => {
+    if (!open) return;
+    const position = () => {
+      if (!panel.current || !trigger.current) return;
+      const rect = trigger.current.getBoundingClientRect();
+      const width = document.documentElement.clientWidth;
+      const height = document.documentElement.clientHeight;
+      const cardWidth = panel.current.offsetWidth;
+      const above = rect.top - 18;
+      const below = height - rect.bottom - 18;
+      const placeAbove = above >= Math.min(375, below);
+      panel.current.style.left = `${Math.max(12, Math.min(width - cardWidth - 12, rect.right - cardWidth))}px`;
+      panel.current.style.top = placeAbove ? '' : `${rect.bottom + 6}px`;
+      panel.current.style.bottom = placeAbove ? `${height - rect.top + 6}px` : '';
+      panel.current.style.setProperty('--lcsl-space', `${Math.max(80, placeAbove ? above : below)}px`);
+    };
+    position();
+    const outside = event => {
+      if (!root.current?.contains(event.target) && !panel.current?.contains(event.target)) {
+        setHelp(null);
+        setPane(null);
+      }
+    };
+    window.addEventListener('resize', position);
+    window.addEventListener('scroll', position, true);
+    document.addEventListener('pointerdown', outside);
+    document.addEventListener('focusin', outside);
+    return () => {
+      window.removeEventListener('resize', position);
+      window.removeEventListener('scroll', position, true);
+      document.removeEventListener('pointerdown', outside);
+      document.removeEventListener('focusin', outside);
+    };
+  }, [open]);
+  useLayoutEffect(() => {
+    if (pane === 'root') modelRow.current?.focus();
+    if (pane === 'models') (window.matchMedia('(pointer: coarse)').matches ? backButton.current : search.current ?? backButton.current)?.focus();
+  }, [pane]);
+
+  const run = async action => {
+    if (blocked || operation.current !== null) return;
+    const controller = new AbortController();
+    operation.current = controller;
+    setBusy(true);
+    setError(null);
+    try { await action(controller.signal); }
+    catch (error) { if (!controller.signal.aborted) setError(failure(error)); }
+    finally {
+      operation.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  };
+  const select = async selection => {
+    const result = await directory.select(selection);
+    if (!result.ok) throw new Error(result.error.message);
+  };
+  const chooseModel = (group, option) => {
+    if (blocked) return;
+    if (sameRoute(current, group.id, option.id)) { dismiss(); return; }
+    const openedPane = backButton.current;
+    const target = { provider: group.id, model: option.id };
+    void run(async signal => {
+      const saved = await request(identity(target), 'read', {}, signal).catch(() => null);
+      const latest = snapshot().current;
+      if (signal.aborted || (latest !== current && !sameRoute(latest, current?.provider, current?.model))) return;
+      const options = snapshot().groups.find(item => item.id === group.id)?.models.find(item => item.id === option.id)?.reasoning;
+      const effort = options?.efforts.some(level => level.id === saved?.effort) ? saved.effort : options?.defaultEffort;
+      await select({ ...target, ...(effort === undefined ? {} : { reasoningEffort: effort }) });
+      if (!signal.aborted && backButton.current === openedPane) dismiss();
+    });
+  };
+  const chooseEffort = effort => {
+    if (!current) return;
+    void run(async signal => {
+      const selection = { provider: current.provider, model: current.model };
+      await select({ ...selection, ...(effort === undefined ? {} : { reasoningEffort: effort }) });
+      await request(identity(selection), 'rememberEffort', { effort: effort ?? null }, signal);
+    });
+  };
+  const chooseBudget = (field, value) => {
+    const expected = field === 'threshold' ? data?.compaction?.next?.ratio : data?.[field]?.current;
+    if (!current || readStatus !== 'ready' || expected == null) return;
+    const payload = field === 'context' ? { window: value, expectedCurrent: expected }
+      : field === 'output' ? { maxTokens: value, expectedCurrent: expected }
+      : { ratio: value, expectedRatio: expected };
+    void run(async signal => {
+      writingBudget.current = route;
+      setRead({ ...read, status: 'saving', pending: { field, value } });
+      try {
+        const result = await request(identity(current), field, payload, signal);
+        if (!signal.aborted) setRead(previous => previous.route === route
+          ? { route, status: 'ready', data: result } : previous);
+      } catch (error) {
+        if (!signal.aborted) {
+          const latest = await request(identity(current), 'read', {}, signal).then(
+            result => ({ route, status: 'ready', data: result }),
+            failure => ({ route, status: 'error', error: failure.message }),
+          );
+          if (!signal.aborted) setRead(previous => previous.route === route ? latest : previous);
+        }
+        throw error;
+      } finally { writingBudget.current = null; }
+    });
+  };
+  const modelName = model?.name ?? current?.model ?? t('select');
+  const groupName = group => group.id === 'deepseek-account' ? t('account') : group.name;
+  const label = (group, item, placement, selected) => {
+    if (!item || !group) return modelName;
+    const badge = item.badge && h('span', { className: 'lcsl-badge' }, resolveText(item.badge.text));
+    return h('span', { className: 'lcsl-model-name', 'data-provider-id': group.id, 'data-model-id': item.id },
+      renderSlot(LABEL, { provider: { id: group.id, name: groupName(group) }, model: item, placement, selected }, {
+        fallback: placement === 'trigger'
+          ? h('span', null, badge, badge && ' ', item.name)
+          : h('span', null, item.name, badge && ' ', badge),
+      }));
+  };
+  const matching = name => {
+    const needle = query.trim().toLocaleLowerCase();
+    let i = 0;
+    for (const character of name.toLocaleLowerCase()) if (character === needle[i]) i++;
+    return i === needle.length;
+  };
+  const filtered = groups.map(group => ({ ...group, models: group.models.filter(item => matching(item.name) || matching(item.id)) }))
+    .filter(group => group.models.length > 0);
+  const modelCount = groups.reduce((count, group) => count + group.models.length, 0);
+  const show = () => {
+    setError(null);
+    setHelp(null);
+    setQuery('');
+    setPane('root');
+    load();
+  };
+  const onKeyDown = event => {
+    if (event.nativeEvent.isComposing || event.defaultPrevented || event.target.closest('dialog[open]')) return;
+    if (open && event.key === 'Escape') {
+      event.preventDefault();
+      event.stopPropagation();
+      if (help) setHelp(null);
+      else if (pane === 'models') setPane('root');
+      else dismiss();
+    } else if (pane === 'models' && event.target === search.current && event.key === 'Enter') {
+      const first = filtered[0];
+      if (first) { event.preventDefault(); chooseModel(first, first.models[0]); }
+    } else if (pane === 'models' && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
+      const rows = [...panel.current.querySelectorAll('.lcsl-option:not(:disabled):not([aria-disabled="true"])')];
+      if (!rows.length) return;
+      event.preventDefault();
+      const index = rows.indexOf(document.activeElement);
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      rows[index < 0 ? (direction > 0 ? 0 : rows.length - 1) : (index + direction + rows.length) % rows.length].focus();
+    }
+  };
+  const title = [modelName, effortLabel].filter(Boolean).join(' · ');
+  if (!available) return null;
+  return h('div', { ref: root, className: 'lcsl', onKeyDown },
+    h('style', null, css),
+    h('button', {
+      ref: trigger, className: 'lcsl-trigger', type: 'button', disabled: locked || !modelAccess, title,
+      'aria-label': `${t('settings')}: ${title}`, 'aria-expanded': open, 'aria-controls': open ? id : undefined,
+      'aria-busy': busy || state.pending !== null,
+      onClick: open ? dismiss : show,
+    }, h('span', { className: 'lcsl-trigger-icon' }, icon('M3 4h10v8H3zM5 7h6M5 9h4', 16)),
+    h('span', { className: 'lcsl-trigger-label' }, label(provider, model, 'trigger', true)),
+    effortLabel && h('span', { className: 'lcsl-effort' }, effortLabel), icon(down)),
+    !open && error && h('span', { className: 'lcsl-status lcsl-error', role: 'alert' }, error),
+    open && createPortal(h('div', { ref: panel, id, className: 'lcsl-panel', role: 'group', 'aria-label': t('settings'),
+      onPointerDown: event => { if (!event.target.closest('.lcsl-budget-help')) setHelp(null); },
+    }, pane === 'root' ? h('div', null,
+        h('button', { ref: modelRow, className: 'lcsl-row', type: 'button', disabled: blocked,
+          onClick: () => { setHelp(null); setQuery(''); setPane('models'); } },
+          h('span', null, t('model')), h('span', { className: 'lcsl-value' }, label(provider, model, 'menu', true), icon(right))),
+        h(BudgetControls, { key: route, id, t, data, status: readStatus, pending: read.pending, locked: controlsLocked,
+          busy: mutationBusy, help, setHelp, onCommit: chooseBudget }),
+        readStatus === 'error' && h('div', { className: 'lcsl-status lcsl-error', role: 'status' },
+          t('readFailure', { message: read.error }), ' ', h('button', { type: 'button', onClick: () => setReload(n => n + 1) }, t('retry'))),
+         error && h('p', { className: 'lcsl-status lcsl-error', role: 'alert' }, error),
+         h(ReasoningControl, { id: `${id}-effort`, t, reasoning, effective, locked: controlsLocked, busy: mutationBusy, onCommit: chooseEffort }),
+        renderSlot(OPTIONS, { locked: blocked, dismiss, reportFailure: setError })) : h('div', null,
+        h('button', { ref: backButton, className: 'lcsl-nav', type: 'button', onClick: () => setPane('root') }, icon(back), ' ', t('back')),
+        modelCount > 4 && h('input', { ref: search, className: 'lcsl-search', type: 'search', value: query,
+          'aria-label': t('search'), placeholder: t('search'), onChange: event => setQuery(event.currentTarget.value) }),
+        state.status === 'loading' && h('p', { className: 'lcsl-status', role: 'status' }, t('loading')),
+        state.error && !error && h('p', { className: 'lcsl-status lcsl-error', role: 'status' }, state.error, ' ',
+          h('button', { type: 'button', onClick: load }, t('retry'))),
+        state.failures.map(failure => h('p', { key: failure.id, className: 'lcsl-status lcsl-error' }, `${groupName(failure)}: ${failure.message}`, ' ',
+          h('button', { type: 'button', onClick: load }, t('retry')))),
+        filtered.map(group => h('section', { key: group.id, 'aria-label': groupName(group) },
+          h('p', { className: 'lcsl-provider' }, groupName(group)),
+          group.models.map(item => {
+            const selected = sameRoute(current, group.id, item.id);
+            return h('button', {
+              key: item.id, type: 'button', className: 'lcsl-row lcsl-option', disabled: controlsLocked,
+              'aria-disabled': mutationBusy || undefined,
+              'aria-pressed': selected, title: item.name, onClick: () => chooseModel(group, item),
+            }, label(group, item, 'option', selected), selected && h('span', { className: 'lcsl-confirmed' }, icon(check)));
+          }))),
+        filtered.length === 0 && state.status === 'ready' && h('p', { className: 'lcsl-status', role: 'status' }, t('none'))),
+      busy && readStatus !== 'saving' && h('p', { className: 'lcsl-status lcsl-subtle', role: 'status' }, t('working')),
+      pane !== 'root' && error && h('p', { className: 'lcsl-status lcsl-error', role: 'alert' }, error)), document.body));
+}
+
+function TeamToggle({ locked, dismiss, reportFailure, sessionId, t, setEnabled, useAccess, useProjection, useSession, useSessions }) {
+  const mode = useProjection('agentTeam');
+  const projection = useProjection('modelSelection');
+  const allowed = useAccess('agentTeams/setEnabled');
+  const child = useSession(snapshot => snapshot.subagent !== null);
+  const listedChild = useSessions(state => state.byId[sessionId]?.origin === 'subagent');
+  const dialog = useRef(null);
+  const title = useId();
+  const [saving, setSaving] = useState(false);
+  const [confirmationError, setConfirmationError] = useState(null);
+  if (mode === undefined || child || listedChild) return null;
+  const change = async (enabled, confirm = false) => {
+    if (locked || saving || !allowed || projection === undefined) return;
+    if (!enabled && !confirm && projection.lastUsed !== null) {
+      setConfirmationError(null);
+      dialog.current?.showModal();
+      return;
+    }
+    setSaving(true);
+    let changed = false;
+    try {
+      const result = await setEnabled(sessionId, enabled);
+      if (!result.ok) throw new Error(result.error.message);
+      changed = true;
+      await request({ sessionId }, 'rememberTeam', { enabled });
+      if (confirm) { dialog.current?.close(); dismiss(); }
+    } catch (error) {
+      const caption = changed ? t('teamRememberFailure') : t('failure', { message: error.message });
+      if (confirm) setConfirmationError(caption);
+      else reportFailure(caption);
+    } finally { setSaving(false); }
+  };
+  return h('div', { className: 'lcsl-section' },
+    h('button', { type: 'button', className: 'lcsl-row', role: 'switch', 'aria-checked': mode.enabled,
+      'aria-busy': saving, title: t('teamInfo'), disabled: locked || saving || !allowed || projection === undefined,
+      onClick: () => { void change(!mode.enabled); } }, t('team'), h('span', { className: 'lcsl-switch', 'aria-hidden': true })),
+    h('dialog', { ref: dialog, className: 'lcsl-dialog', 'aria-labelledby': title, onCancel: event => { if (saving) event.preventDefault(); } },
+      h('h2', { id: title }, t('disableTitle')), h('p', null, t('disableText')),
+      confirmationError && h('p', { className: 'lcsl-error', role: 'alert' }, confirmationError),
+      h('div', { className: 'lcsl-controls' },
+        h('button', { type: 'button', autoFocus: true, disabled: saving, onClick: () => dialog.current?.close() }, t('cancel')),
+        h('button', { type: 'button', disabled: saving, onClick: () => { void change(false, true); } },
+        t(saving ? 'working' : confirmationError ? 'retry' : 'disable')))));
+}
+
+function ModelSeat(props) {
+  const modelAccess = props.useAccess('session/selectModel');
+  return h(Picker, { ...props, key: props.sessionId, modelAccess });
+}
+
+export const inject = ['slots', 'sessions', 'locale', 'modelDirectories'];
+
+export function apply(ctx) {
+  ctx.effect(() => ctx.locale.register(NS, messages));
+  ctx.slots.inject(SLOT, () => ctx.slots.register({
+    name: SLOT, locale: NS, priority: -50,
+    children: { [LABEL]: { kind: 'single', scope: 'session', inline: true }, [OPTIONS]: { kind: 'list', scope: 'session' } },
+    inject: sessionId => ({
+      available: ctx.sessions.subagentAddress(sessionId) === undefined,
+      directory: ctx.modelDirectories.directoryFor(sessionId),
+      resolveText: text => ctx.locale.resolveText(text),
+    }),
+  }, ModelSeat));
+  ctx.inject(['remote', 'remote.agentTeams'], scope => {
+    scope.slots.inject(OPTIONS, () => scope.slots.register({
+      name: OPTIONS, id: 'agent-team', locale: NS, priority: -50,
+      inject: () => ({ setEnabled: (id, enabled) => scope.remote.agentTeams.setEnabled(id, enabled) }),
+    }, TeamToggle));
+  });
+}

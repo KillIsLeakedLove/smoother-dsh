@@ -1,0 +1,7 @@
+{
+  "height": "Message input height",
+  "shorter": "Decrease message input height",
+  "taller": "Increase message input height",
+  "drag": "Drag up to expand. Click or double-click for automatic height.",
+  "reset": "Restore automatic message input height"
+}

@@ -1,0 +1,126 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { cropBounds, exportPng, inspectImageFormat, isEditableImage, previewSize } from './editor.js'
+
+const viewport = { x: 10, y: 20, width: 30, height: 40 }
+const point = (x, y) => ({ x, y })
+
+test('crop sorts both corners, snaps outward to pixel edges, and clamps to the active view', () => {
+  assert.deepEqual(cropBounds(point(99, 51.1), point(12.4, -5), viewport),
+    { x: 12, y: 20, width: 28, height: 32 })
+  assert.deepEqual(cropBounds(point(-1, -1), point(1000, 1000), viewport), viewport)
+})
+
+test('crop rejects zero-area selections before rounding, including outside the same edge', () => {
+  assert.equal(cropBounds(point(14.7, 30), point(14.7, 45.1), viewport), null)
+  assert.equal(cropBounds(point(99, 30), point(100, 40), viewport), null)
+})
+
+test('the preview is bounded without altering the source coordinate space', () => {
+  assert.deepEqual(previewSize(12000, 6000), { width: 1440, height: 720 })
+  assert.deepEqual(previewSize(1, 12000), { width: 1, height: 1440 })
+  assert.deepEqual(previewSize(300, 640), { width: 300, height: 640 })
+})
+
+function image(type, parts, name = 'test') {
+  return new File(parts, name, { type })
+}
+
+function pngChunk(name, data) {
+  const chunk = Buffer.alloc(12 + data.length)
+  chunk.writeUInt32BE(data.length)
+  chunk.write(name, 4, 'ascii')
+  Buffer.from(data).copy(chunk, 8)
+  // The browser decoder, not the container probe, validates CRCs and pixel data.
+  return chunk
+}
+
+function png(...chunks) {
+  return image('image/png', [Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), pngChunk('IHDR', Buffer.alloc(13)), ...chunks])
+}
+
+function webp(fourCC, data) {
+  const bytes = Buffer.alloc(20 + data.length + data.length % 2)
+  bytes.write('RIFF', 0, 'ascii')
+  bytes.writeUInt32LE(bytes.length - 8, 4)
+  bytes.write('WEBP', 8, 'ascii')
+  bytes.write(fourCC, 12, 'ascii')
+  bytes.writeUInt32LE(data.length, 16)
+  Buffer.from(data).copy(bytes, 20)
+  return image('image/webp', [bytes])
+}
+
+test('only PNG, JPEG and WebP MIME types make attachments editable', () => {
+  for (const mime of ['image/png', 'image/jpeg', 'image/webp']) assert.equal(isEditableImage(image(mime, [])), true)
+  for (const mime of ['image/gif', 'image/apng', 'image/svg+xml', '']) assert.equal(isEditableImage(image(mime, [], 'test.png')), false)
+  assert.equal(isEditableImage(null), false)
+})
+
+test('recognizes a GIF header even when mislabeled as an editable MIME type', async () => {
+  for (const signature of ['GIF87a', 'GIF89a']) {
+    assert.equal(await inspectImageFormat(image('image/gif', [signature])), 'animated')
+    assert.equal(await inspectImageFormat(image('image/png', [signature])), 'animated')
+  }
+})
+
+test('finds an APNG control chunk before IDAT, and skips metadata by its declared length', async () => {
+  const metadata = pngChunk('iTXt', Buffer.concat([Buffer.from('acTL'), Buffer.alloc(20000)]))
+  const firstFrame = pngChunk('IDAT', [1, 2, 3])
+  const animationControl = pngChunk('acTL', [0, 0, 0, 2, 0, 0, 0, 0])
+  assert.equal(await inspectImageFormat(png(metadata, animationControl, firstFrame)), 'animated')
+  assert.equal(await inspectImageFormat(png(metadata, firstFrame, animationControl)), 'static')
+  assert.equal(await inspectImageFormat(png(metadata, pngChunk('IEND', []))), 'invalid')
+})
+
+test('uses the animation bit in extended WebP, and handles simple WebP variants', async () => {
+  assert.equal(await inspectImageFormat(webp('VP8X', [2, ...Array(9).fill(0)])), 'animated')
+  assert.equal(await inspectImageFormat(webp('VP8X', [16, ...Array(9).fill(0)])), 'static')
+  assert.equal(await inspectImageFormat(webp('VP8 ', [1])), 'static')
+  assert.equal(await inspectImageFormat(webp('VP8L', [1])), 'static')
+  assert.equal(await inspectImageFormat(webp('VP8X', [2])), 'invalid')
+})
+
+test('PNG export uses the cropped pixel size and preserves the edited suffix', async () => {
+  const source = {}
+  const original = image('image/jpeg', ['unchanged'], 'sample.jpg')
+  const retained = image('image/png', ['unchanged'], 'sample-edited.png')
+  const ctx = {
+    clearRect() {},
+    drawImage: (...args) => assert.deepEqual(args, [source, 10, 20, 30, 40, 0, 0, 30, 40]),
+    translate: (...args) => assert.deepEqual(args, [-10, -20]),
+  }
+  const canvas = {
+    getContext: () => ctx,
+    toBlob(callback, type) {
+      assert.equal(type, 'image/png')
+      assert.equal(this.width, 30)
+      assert.equal(this.height, 40)
+      callback(new Blob(['mock PNG'], { type }))
+    },
+  }
+  const documentBefore = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  globalThis.document = { createElement: () => canvas }
+  try {
+    const output = await exportPng(source, original, viewport, [])
+    assert.equal(output.name, 'sample-edited.png')
+    assert.equal(output.type, 'image/png')
+    assert.equal(await original.text(), 'unchanged')
+    assert.equal((await exportPng(source, retained, viewport, [])).name, output.name)
+    assert.equal(canvas.width, 0)
+    assert.equal(canvas.height, 0)
+    await assert.rejects(exportPng(source, original, { ...viewport, width: 8193 }, []), /Canvas size limit/)
+  } finally {
+    if (documentBefore) Object.defineProperty(globalThis, 'document', documentBefore)
+    else delete globalThis.document
+  }
+})
+
+test('rejects truncated chunk headers and rejects a MIME/signature mismatch', async () => {
+  const validPng = png(pngChunk('IDAT', [1, 2, 3]))
+  const validWebp = webp('VP8X', [2, ...Array(9).fill(0)])
+  const jpeg = Buffer.from([255, 216, 255, 224])
+  assert.equal(await inspectImageFormat(image('image/jpeg', [jpeg])), 'static')
+  assert.equal(await inspectImageFormat(image('image/png', [jpeg])), 'invalid')
+  assert.equal(await inspectImageFormat(image('image/png', [validPng.slice(0, -3)])), 'invalid')
+  assert.equal(await inspectImageFormat(image('image/webp', [validWebp.slice(0, -1)])), 'invalid')
+})

@@ -1,0 +1,2978 @@
+window.__ModuleLoader__.load({id:"@local/smoother-dsh",factory(require){const module={exports:{}};
+var __create = Object.create;
+var __defProp = Object.defineProperty;
+var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+var __getOwnPropNames = Object.getOwnPropertyNames;
+var __getProtoOf = Object.getPrototypeOf;
+var __hasOwnProp = Object.prototype.hasOwnProperty;
+var __export = (target, all) => {
+  for (var name in all)
+    __defProp(target, name, { get: all[name], enumerable: true });
+};
+var __copyProps = (to, from, except, desc) => {
+  if (from && typeof from === "object" || typeof from === "function") {
+    for (let key of __getOwnPropNames(from))
+      if (!__hasOwnProp.call(to, key) && key !== except)
+        __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+  }
+  return to;
+};
+var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__getProtoOf(mod)) : {}, __copyProps(
+  // If the importer is in node compatibility mode or this is not an ESM
+  // file that has been converted to a CommonJS file using a Babel-
+  // compatible transform (i.e. "__esModule" has not been set), then set
+  // "default" to the CommonJS "module.exports" for node compatibility.
+  isNodeMode || !mod || !mod.__esModule ? __defProp(target, "default", { value: mod, enumerable: true }) : target,
+  mod
+));
+var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+// client-entry.js
+var client_entry_exports = {};
+__export(client_entry_exports, {
+  apply: () => apply4
+});
+module.exports = __toCommonJS(client_entry_exports);
+
+// modules/composer-sliders/client.js
+var import_react3 = require("react");
+var import_react_dom = require("react-dom");
+
+// node_modules/lucide-react/dist/esm/createLucideIcon.js
+var import_react2 = require("react");
+
+// node_modules/lucide-react/dist/esm/shared/src/utils/mergeClasses.js
+var mergeClasses = (...classes) => classes.filter((className, index, array) => {
+  return Boolean(className) && className.trim() !== "" && array.indexOf(className) === index;
+}).join(" ").trim();
+
+// node_modules/lucide-react/dist/esm/shared/src/utils/toKebabCase.js
+var toKebabCase = (string) => string.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
+
+// node_modules/lucide-react/dist/esm/shared/src/utils/toCamelCase.js
+var toCamelCase = (string) => string.replace(
+  /^([A-Z])|[\s-_]+(\w)/g,
+  (match, p1, p2) => p2 ? p2.toUpperCase() : p1.toLowerCase()
+);
+
+// node_modules/lucide-react/dist/esm/shared/src/utils/toPascalCase.js
+var toPascalCase = (string) => {
+  const camelCase = toCamelCase(string);
+  return camelCase.charAt(0).toUpperCase() + camelCase.slice(1);
+};
+
+// node_modules/lucide-react/dist/esm/Icon.js
+var import_react = require("react");
+
+// node_modules/lucide-react/dist/esm/defaultAttributes.js
+var defaultAttributes = {
+  xmlns: "http://www.w3.org/2000/svg",
+  width: 24,
+  height: 24,
+  viewBox: "0 0 24 24",
+  fill: "none",
+  stroke: "currentColor",
+  strokeWidth: 2,
+  strokeLinecap: "round",
+  strokeLinejoin: "round"
+};
+
+// node_modules/lucide-react/dist/esm/shared/src/utils/hasA11yProp.js
+var hasA11yProp = (props) => {
+  for (const prop in props) {
+    if (prop.startsWith("aria-") || prop === "role" || prop === "title") {
+      return true;
+    }
+  }
+  return false;
+};
+
+// node_modules/lucide-react/dist/esm/Icon.js
+var Icon = (0, import_react.forwardRef)(
+  ({
+    color = "currentColor",
+    size = 24,
+    strokeWidth = 2,
+    absoluteStrokeWidth,
+    className = "",
+    children,
+    iconNode,
+    ...rest
+  }, ref) => (0, import_react.createElement)(
+    "svg",
+    {
+      ref,
+      ...defaultAttributes,
+      width: size,
+      height: size,
+      stroke: color,
+      strokeWidth: absoluteStrokeWidth ? Number(strokeWidth) * 24 / Number(size) : strokeWidth,
+      className: mergeClasses("lucide", className),
+      ...!children && !hasA11yProp(rest) && { "aria-hidden": "true" },
+      ...rest
+    },
+    [
+      ...iconNode.map(([tag2, attrs]) => (0, import_react.createElement)(tag2, attrs)),
+      ...Array.isArray(children) ? children : [children]
+    ]
+  )
+);
+
+// node_modules/lucide-react/dist/esm/createLucideIcon.js
+var createLucideIcon = (iconName, iconNode) => {
+  const Component = (0, import_react2.forwardRef)(
+    ({ className, ...props }, ref) => (0, import_react2.createElement)(Icon, {
+      ref,
+      iconNode,
+      className: mergeClasses(
+        `lucide-${toKebabCase(toPascalCase(iconName))}`,
+        `lucide-${iconName}`,
+        className
+      ),
+      ...props
+    })
+  );
+  Component.displayName = toPascalCase(iconName);
+  return Component;
+};
+
+// node_modules/lucide-react/dist/esm/icons/arrow-up-right.js
+var __iconNode = [
+  ["path", { d: "M7 7h10v10", key: "1tivn9" }],
+  ["path", { d: "M7 17 17 7", key: "1vkiza" }]
+];
+var ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode);
+
+// node_modules/lucide-react/dist/esm/icons/check.js
+var __iconNode2 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
+var Check = createLucideIcon("check", __iconNode2);
+
+// node_modules/lucide-react/dist/esm/icons/chevron-left.js
+var __iconNode3 = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
+var ChevronLeft = createLucideIcon("chevron-left", __iconNode3);
+
+// node_modules/lucide-react/dist/esm/icons/chevron-right.js
+var __iconNode4 = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
+var ChevronRight = createLucideIcon("chevron-right", __iconNode4);
+
+// node_modules/lucide-react/dist/esm/icons/circle.js
+var __iconNode5 = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
+var Circle = createLucideIcon("circle", __iconNode5);
+
+// node_modules/lucide-react/dist/esm/icons/crop.js
+var __iconNode6 = [
+  ["path", { d: "M6 2v14a2 2 0 0 0 2 2h14", key: "ron5a4" }],
+  ["path", { d: "M18 22V8a2 2 0 0 0-2-2H2", key: "7s9ehn" }]
+];
+var Crop = createLucideIcon("crop", __iconNode6);
+
+// node_modules/lucide-react/dist/esm/icons/file-text.js
+var __iconNode7 = [
+  [
+    "path",
+    {
+      d: "M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z",
+      key: "1oefj6"
+    }
+  ],
+  ["path", { d: "M14 2v5a1 1 0 0 0 1 1h5", key: "wfsgrz" }],
+  ["path", { d: "M10 9H8", key: "b1mrlr" }],
+  ["path", { d: "M16 13H8", key: "t4e002" }],
+  ["path", { d: "M16 17H8", key: "z1uh3a" }]
+];
+var FileText = createLucideIcon("file-text", __iconNode7);
+
+// node_modules/lucide-react/dist/esm/icons/grip-horizontal.js
+var __iconNode8 = [
+  ["circle", { cx: "12", cy: "9", r: "1", key: "124mty" }],
+  ["circle", { cx: "19", cy: "9", r: "1", key: "1ruzo2" }],
+  ["circle", { cx: "5", cy: "9", r: "1", key: "1a8b28" }],
+  ["circle", { cx: "12", cy: "15", r: "1", key: "1e56xg" }],
+  ["circle", { cx: "19", cy: "15", r: "1", key: "1a92ep" }],
+  ["circle", { cx: "5", cy: "15", r: "1", key: "5r1jwy" }]
+];
+var GripHorizontal = createLucideIcon("grip-horizontal", __iconNode8);
+
+// node_modules/lucide-react/dist/esm/icons/image.js
+var __iconNode9 = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
+  ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
+  ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
+];
+var Image2 = createLucideIcon("image", __iconNode9);
+
+// node_modules/lucide-react/dist/esm/icons/minus.js
+var __iconNode10 = [["path", { d: "M5 12h14", key: "1ays0h" }]];
+var Minus = createLucideIcon("minus", __iconNode10);
+
+// node_modules/lucide-react/dist/esm/icons/pencil.js
+var __iconNode11 = [
+  [
+    "path",
+    {
+      d: "M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z",
+      key: "1a8usu"
+    }
+  ],
+  ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
+];
+var Pencil = createLucideIcon("pencil", __iconNode11);
+
+// node_modules/lucide-react/dist/esm/icons/plus.js
+var __iconNode12 = [
+  ["path", { d: "M5 12h14", key: "1ays0h" }],
+  ["path", { d: "M12 5v14", key: "s699le" }]
+];
+var Plus = createLucideIcon("plus", __iconNode12);
+
+// node_modules/lucide-react/dist/esm/icons/refresh-cw.js
+var __iconNode13 = [
+  ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
+  ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
+  ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
+  ["path", { d: "M8 16H3v5", key: "1cv678" }]
+];
+var RefreshCw = createLucideIcon("refresh-cw", __iconNode13);
+
+// node_modules/lucide-react/dist/esm/icons/rotate-ccw.js
+var __iconNode14 = [
+  ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
+  ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
+];
+var RotateCcw = createLucideIcon("rotate-ccw", __iconNode14);
+
+// node_modules/lucide-react/dist/esm/icons/square.js
+var __iconNode15 = [
+  ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
+];
+var Square = createLucideIcon("square", __iconNode15);
+
+// node_modules/lucide-react/dist/esm/icons/type.js
+var __iconNode16 = [
+  ["path", { d: "M12 4v16", key: "1654pz" }],
+  ["path", { d: "M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2", key: "e0r10z" }],
+  ["path", { d: "M9 20h6", key: "s66wpe" }]
+];
+var Type = createLucideIcon("type", __iconNode16);
+
+// node_modules/lucide-react/dist/esm/icons/undo-2.js
+var __iconNode17 = [
+  ["path", { d: "M9 14 4 9l5-5", key: "102s5s" }],
+  ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11", key: "f3b9sd" }]
+];
+var Undo2 = createLucideIcon("undo-2", __iconNode17);
+
+// node_modules/lucide-react/dist/esm/icons/x.js
+var __iconNode18 = [
+  ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
+  ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
+];
+var X = createLucideIcon("x", __iconNode18);
+
+// modules/composer-sliders/client.js
+var NS = "local-composer-sliders";
+var SLOT = "conversation.input.model";
+var LABEL = `${SLOT}.${NS}.label`;
+var OPTIONS = `${SLOT}.${NS}.options`;
+var messages = {
+  en: {
+    model: "Model",
+    models: "Models",
+    settings: "Model settings",
+    select: "Select model",
+    search: "Search models",
+    back: "Back",
+    none: "No matching models",
+    loading: "Loading\u2026",
+    retry: "Retry",
+    context: "Total context window",
+    output: "Max output tokens",
+    threshold: "Compaction ratio",
+    tokens: "{count} tokens",
+    contextHelp: "The total window includes input and reserved output.",
+    formulaRule: "Threshold = floor(min(window \xD7 ratio, window \u2212 reserved output \u2212 headroom)).",
+    formula: "floor(min({window} \xD7 {ratio}, {window} \u2212 {output} \u2212 {headroom})) = {result}",
+    nextOnly: "Only applies to new sessions",
+    nextHelp: "Changing the compaction ratio does not change the ratio in this session.",
+    estimate: "Estimated compaction trigger",
+    activeSession: "Current session",
+    nextSession: "New sessions",
+    activeEstimate: "The current configuration triggers compaction at around {amount} of total input.",
+    autoOff: "Auto-compaction is off",
+    originalValue: "Original value: {value}",
+    restoreField: "Restore original: {field}",
+    exact: "Custom value",
+    unavailable: "Unavailable",
+    reasoning: "Reasoning",
+    default: "Provider default",
+    noReasoning: "Not supported",
+    team: "Agent Teams",
+    teamInfo: "Coordinate multiple agents around a shared task board.",
+    disableTitle: "Disable Agent Teams?",
+    disableText: "Disabling Agent Teams stops shared task tools and team coordination in this conversation and may affect cache reuse.",
+    cancel: "Cancel",
+    disable: "Disable",
+    failure: "Change could not be completed: {message}",
+    teamRememberFailure: "Current session changed, but the new-session default could not be saved.",
+    working: "Saving\u2026",
+    account: "DeepSeek Account",
+    readFailure: "Model budget unavailable: {message}"
+  },
+  zh: {
+    model: "\u6A21\u578B",
+    models: "\u6A21\u578B\u5217\u8868",
+    settings: "\u6A21\u578B\u8BBE\u7F6E",
+    select: "\u9009\u62E9\u6A21\u578B",
+    search: "\u641C\u7D22\u6A21\u578B",
+    back: "\u8FD4\u56DE",
+    none: "\u6CA1\u6709\u5339\u914D\u7684\u6A21\u578B",
+    loading: "\u52A0\u8F7D\u4E2D\u2026",
+    retry: "\u91CD\u8BD5",
+    context: "\u603B\u4E0A\u4E0B\u6587\u7A97\u53E3",
+    output: "\u6700\u5927\u8F93\u51FA token",
+    threshold: "\u538B\u7F29\u6BD4\u4F8B",
+    tokens: "{count} \u4E2A token",
+    contextHelp: "\u603B\u4E0A\u4E0B\u6587\u7A97\u53E3\u5305\u542B\u8F93\u5165\u548C\u9884\u7559\u8F93\u51FA\u3002",
+    formulaRule: "\u9608\u503C = \u5411\u4E0B\u53D6\u6574\uFF08min(\u603B\u7A97\u53E3 \xD7 \u538B\u7F29\u6BD4\u4F8B, \u603B\u7A97\u53E3 \u2212 \u9884\u7559\u8F93\u51FA \u2212 \u5B89\u5168\u4F59\u91CF)\uFF09\u3002",
+    formula: "\u230Amin({window} \xD7 {ratio}, {window} \u2212 {output} \u2212 {headroom})\u230B = {result}",
+    nextOnly: "\u4EC5\u5BF9\u65B0\u4F1A\u8BDD\u751F\u6548",
+    nextHelp: "\u8C03\u6574\u538B\u7F29\u6BD4\u4F8B\u4E0D\u4F1A\u6539\u53D8\u5F53\u524D\u4F1A\u8BDD\u6B63\u5728\u4F7F\u7528\u7684\u6BD4\u4F8B\u3002",
+    estimate: "\u9884\u8BA1\u538B\u7F29\u89E6\u53D1\u70B9",
+    activeSession: "\u5F53\u524D\u4F1A\u8BDD",
+    nextSession: "\u65B0\u4F1A\u8BDD",
+    activeEstimate: "\u5F53\u524D\u914D\u7F6E\u5728\u7EA6 {amount} \u603B\u8F93\u5165\u65F6\u89E6\u53D1\u538B\u7F29",
+    autoOff: "\u5DF2\u5173\u95ED\u81EA\u52A8\u538B\u7F29",
+    originalValue: "\u539F\u59CB\u503C\uFF1A{value}",
+    restoreField: "\u6062\u590D\u539F\u59CB\u503C\uFF1A{field}",
+    exact: "\u81EA\u5B9A\u4E49\u503C",
+    unavailable: "\u4E0D\u53EF\u7528",
+    reasoning: "\u63A8\u7406\u7B49\u7EA7",
+    default: "\u4F9B\u5E94\u5546\u9ED8\u8BA4",
+    noReasoning: "\u4E0D\u652F\u6301",
+    team: "\u667A\u80FD\u4F53\u56E2\u961F\u534F\u4F5C",
+    teamInfo: "\u4F7F\u7528\u5171\u4EAB\u4EFB\u52A1\u677F\u534F\u8C03\u591A\u4E2A\u667A\u80FD\u4F53\u7684\u5206\u5DE5\u548C\u8FDB\u5EA6\u3002",
+    disableTitle: "\u505C\u7528\u667A\u80FD\u4F53\u56E2\u961F\u534F\u4F5C\uFF1F",
+    disableText: "\u505C\u7528\u540E\uFF0C\u672C\u5BF9\u8BDD\u5C06\u505C\u6B62\u4F7F\u7528\u5171\u4EAB\u4EFB\u52A1\u5DE5\u5177\u548C\u56E2\u961F\u534F\u8C03\u6307\u4EE4\uFF0C\u5E76\u53EF\u80FD\u5F71\u54CD\u7F13\u5B58\u590D\u7528\u3002",
+    cancel: "\u53D6\u6D88",
+    disable: "\u505C\u7528",
+    failure: "\u66F4\u6539\u672A\u5B8C\u6210\uFF1A{message}",
+    teamRememberFailure: "\u5F53\u524D\u4F1A\u8BDD\u5DF2\u66F4\u6539\uFF1B\u672A\u80FD\u4FDD\u5B58\u65B0\u4F1A\u8BDD\u9ED8\u8BA4\u503C\u3002",
+    working: "\u4FDD\u5B58\u4E2D\u2026",
+    account: "DeepSeek \u8D26\u53F7",
+    readFailure: "\u65E0\u6CD5\u8BFB\u53D6\u6A21\u578B\u9884\u7B97\uFF1A{message}"
+  }
+};
+var css = `
+  .lcsl { min-width: 0; }
+  .lcsl-trigger, .lcsl-panel button, .lcsl-dialog button { font: inherit; cursor: pointer; }
+  .lcsl-trigger, .lcsl-panel button { border: 0; background: transparent; color: inherit; border-radius: 6px; }
+  .lcsl-trigger { display: flex; align-items: center; gap: 5px; height: 28px; min-width: 0; max-width: 360px;
+    padding: 0 6px 0 8px; color: var(--dsw-alias-label-secondary); font-size: 13px; }
+  .lcsl-trigger-label, .lcsl-effort { display: var(--dsh-composer-model-text-display, block); min-width: 0;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+  .lcsl-trigger-icon { display: var(--dsh-composer-model-icon-display, none); }
+  .lcsl-effort { flex-shrink: 1000; color: var(--dsw-alias-label-caption); }
+  .lcsl-icon { flex: none; }
+  .lcsl-panel { box-sizing: border-box; position: fixed; z-index: 1100; width: min(320px, calc(100vw - 24px));
+    max-height: min(375px, var(--lcsl-space, calc(100dvh - 96px))); overflow: auto; padding: 4px;
+    font-size: 13px; line-height: 1.5; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2);
+    border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; box-shadow: var(--dsw-elevation-prominent); }
+  .lcsl-row, .lcsl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
+  .lcsl-panel .lcsl-row { width: 100%; padding: 5px 8px; text-align: start; }
+  .lcsl-panel button:not(:disabled):hover, .lcsl-trigger:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
+  .lcsl button:focus-visible, .lcsl-panel :is(button, input, .lcsl-budget-head, .lcsl-help-budget):focus-visible, .lcsl-dialog button:focus-visible {
+    outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+  .lcsl-panel button:disabled, .lcsl-trigger:disabled { cursor: default; color: var(--dsw-alias-label-dimmed); }
+  .lcsl-value { display: inline-flex; align-items: center; gap: 4px; min-width: 0; color: var(--dsw-alias-label-secondary); }
+  .lcsl-model-name { display: inline-block; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis;
+    white-space: nowrap; vertical-align: middle; }
+  .lcsl-badge { border-radius: 4px; padding: 0 3px; font-size: 11px;
+    background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); }
+  .lcsl-section { padding: 5px 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
+  .lcsl-section > .lcsl-head { min-height: 24px; }
+  .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
+  .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 5px; --lcsl-track-pad: 10px; }
+  .lcsl-range { position: relative; box-sizing: border-box; display: block; width: 100%; height: 28px;
+    margin: 0; border-radius: 6px; cursor: pointer; }
+  .lcsl-range-segments { display: none; }
+  @media (forced-colors: none) {
+    .lcsl-range-stage { --lcsl-rail: color-mix(in srgb, var(--dsw-alias-label-secondary) 70%, var(--dsw-alias-bg-layer-2));
+      --lcsl-fill: var(--dsw-alias-state-business-primary); }
+    .lcsl-range-stage[data-unset], .lcsl-range-stage:has(.lcsl-range:disabled) { --lcsl-fill: var(--dsw-alias-label-secondary); }
+    .lcsl-range-segments { position: absolute; inset-inline: calc(var(--lcsl-track-pad) + var(--lcsl-thumb-size) / 2);
+      inset-block-start: 50%; display: flex; gap: 3px; height: var(--lcsl-track-size);
+      transform: translateY(-50%); pointer-events: none; }
+    .lcsl-range-segments > span { flex: 1; border-radius: 99px; background: var(--lcsl-rail); }
+    .lcsl-range-segments > [data-filled] { background: var(--lcsl-fill); }
+    .lcsl-range { appearance: none; padding: 0 var(--lcsl-track-pad); border: 0; background: transparent;
+      --lcsl-thumb-halo: var(--dsw-alias-bg-layer-2); }
+    .lcsl-range:not(:disabled, [aria-disabled='true']):hover { --lcsl-thumb-halo: var(--dsw-alias-state-business-tertiary); }
+    .lcsl-range::-webkit-slider-runnable-track { height: var(--lcsl-track-size); background: transparent; }
+    .lcsl-range::-webkit-slider-thumb { appearance: none; box-sizing: border-box;
+      width: var(--lcsl-thumb-size); height: var(--lcsl-thumb-size);
+      margin-block-start: calc((var(--lcsl-track-size) - var(--lcsl-thumb-size)) / 2);
+      border: 2px solid var(--lcsl-fill); border-radius: 50%; background: var(--dsw-alias-bg-layer-2);
+      box-shadow: 0 0 0 2px var(--lcsl-thumb-halo); }
+    .lcsl-range::-moz-range-track { height: var(--lcsl-track-size); background: transparent; }
+    .lcsl-range::-moz-range-progress { background: transparent; }
+    .lcsl-range::-moz-range-thumb { box-sizing: border-box; width: var(--lcsl-thumb-size); height: var(--lcsl-thumb-size);
+      border: 2px solid var(--lcsl-fill); border-radius: 50%; background: var(--dsw-alias-bg-layer-2);
+      box-shadow: 0 0 0 2px var(--lcsl-thumb-halo); }
+  }
+  .lcsl-range:disabled { cursor: default; }
+  .lcsl-range[aria-disabled='true'], .lcsl-panel button[aria-disabled='true'] { cursor: progress; }
+  .lcsl-range-meta { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+  .lcsl-range-meta .lcsl-value { color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 650; }
+  .lcsl-budget-head { position: relative; flex-wrap: wrap; gap: 0 8px; margin-block-end: 3px; }
+  .lcsl-restore-help { position: relative; display: inline-flex; }
+  .lcsl-panel .lcsl-restore { display: inline-grid; place-items: center; padding: 0; width: 26px; min-height: 26px; }
+  .lcsl-restore-help > .lcsl-help-text { inset-inline: auto 0; width: max-content;
+    max-width: min(200px, calc(100vw - 60px)); padding: 4px 8px; font-size: 12px; }
+  .lcsl-panel .lcsl-help-button { min-height: 24px; padding: 0 2px; text-align: start;
+    text-decoration: underline; text-underline-offset: 3px; }
+  .lcsl-panel .lcsl-next-note { color: var(--dsw-alias-label-secondary); font-size: 12px; }
+  .lcsl-help-text { position: absolute; z-index: 1; inset-inline: 0; inset-block-start: 100%; padding: 8px;
+    max-height: min(150px, var(--lcsl-space, 150px)); overflow: auto; overflow-wrap: anywhere;
+    color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2);
+    border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; box-shadow: var(--dsw-elevation-prominent); }
+  .lcsl-budget-head > .lcsl-range-meta { margin-inline-start: auto; }
+  .lcsl-help-budget { box-sizing: border-box; padding: 10px;
+    max-height: min(260px, max(72px, calc(var(--lcsl-space, 375px) - 64px))); }
+  .lcsl-help-line { display: block; }
+  .lcsl-help-title { font-weight: 650; }
+  .lcsl-help-rule, .lcsl-help-formula { margin-block-start: 3px; color: var(--dsw-alias-label-secondary); }
+  .lcsl-help-case { display: block; margin-block-start: 8px; padding-block-start: 8px; border-block-start: 1px solid var(--dsw-alias-border-l1); }
+  .lcsl-help-formula { font-variant-numeric: tabular-nums; }
+  .lcsl-value { font-variant-numeric: tabular-nums; }
+  .lcsl-controls { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
+  .lcsl-controls button, .lcsl-nav, .lcsl-dialog button { min-height: 26px; padding: 2px 8px; }
+  .lcsl-search { box-sizing: border-box; width: calc(100% - 16px); min-height: 30px; margin: 4px 8px;
+    padding: 4px 8px; font: inherit; color: inherit; background: var(--dsw-alias-bg-module-platform);
+    border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; }
+  .lcsl-provider, .lcsl-status { margin: 0; padding: 5px 8px; }
+  .lcsl-provider { color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 600; }
+  .lcsl-error { color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
+  .lcsl-confirmed { color: var(--dsw-alias-state-business-primary); }
+  .lcsl-switch { position: relative; flex: none; width: 30px; height: 18px; border-radius: 12px;
+    background: var(--dsw-alias-bg-overlay); }
+  .lcsl-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 12px;
+    height: 12px; border-radius: 50%; background: var(--dsw-alias-bg-base); }
+  [aria-checked='true'] > .lcsl-switch { background: var(--dsw-alias-state-business-primary); }
+  [aria-checked='true'] > .lcsl-switch::after { left: 15px; }
+  .lcsl-dialog { box-sizing: border-box; max-width: min(380px, calc(100vw - 32px)); padding: 16px;
+    color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2);
+    border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; font: inherit; }
+  .lcsl-dialog::backdrop { background: var(--dsw-alias-bg-mask-1); }
+  .lcsl-dialog h2 { font-size: 16px; margin: 0; }
+  .lcsl-dialog .lcsl-controls { justify-content: flex-end; }
+  .lcsl-dialog button { border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; color: inherit;
+    background: var(--dsw-alias-bg-module-platform); }
+  @media (pointer: coarse) {
+    .lcsl-panel .lcsl-row, .lcsl-range { min-height: 44px; }
+    .lcsl-search { font-size: 16px; }
+  }
+`;
+async function request(identity, action, values = {}, signal) {
+  const response = await fetch("/api/local-composer-sliders", {
+    method: "POST",
+    credentials: "same-origin",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...identity, action, ...values }),
+    signal
+  });
+  const result = await response.json().catch(() => null);
+  if (!response.ok || result === null) throw new Error(result?.error ?? `HTTP ${response.status}`);
+  return result;
+}
+function icon(path, size = 14) {
+  return (0, import_react3.createElement)(
+    "svg",
+    { className: "lcsl-icon", width: size, height: size, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
+    (0, import_react3.createElement)("path", { d: path, stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
+  );
+}
+var down = "m4 6 4 4 4-4";
+var right = "m6 4 4 4-4 4";
+var back = "m10 4-4 4 4 4";
+var check = "m3 8 3 3 7-7";
+var providerRank = (id) => id === "deepseek-account" ? 0 : id === "deepseek-official" ? 1 : 2;
+var sameRoute = (current, provider, model) => current != null && current.provider === provider && current.model === model;
+function RangeControl({
+  id,
+  label,
+  choices,
+  value,
+  anchor = choices.indexOf(value),
+  describe,
+  display = describe,
+  disabled,
+  busy,
+  status,
+  hideHeading,
+  labelledBy,
+  describedBy,
+  proposed = value,
+  onPreview,
+  onCommit
+}) {
+  const input = (0, import_react3.useRef)(null);
+  const commit = (0, import_react3.useRef)(null);
+  const [preview, setPreview] = (0, import_react3.useState)(null);
+  const previewAt = (index2) => {
+    setPreview(index2);
+    onPreview?.(index2 === null ? null : choices[index2]);
+  };
+  commit.current = (index2) => {
+    if (!busy && !disabled) onCommit(choices[index2]);
+    previewAt(null);
+  };
+  (0, import_react3.useLayoutEffect)(() => setPreview(null), [value, anchor, choices.length, busy]);
+  (0, import_react3.useLayoutEffect)(() => {
+    const node = input.current;
+    const settle = () => commit.current(node.valueAsNumber);
+    node.addEventListener("change", settle);
+    return () => node.removeEventListener("change", settle);
+  }, []);
+  const showingPreview = !busy && preview !== null && preview < choices.length;
+  const shown = showingPreview ? choices[preview] : proposed;
+  const index = showingPreview ? preview : proposed === value ? anchor : choices.indexOf(proposed);
+  return (0, import_react3.createElement)(
+    "div",
+    null,
+    !hideHeading && (0, import_react3.createElement)(
+      "div",
+      { className: "lcsl-head" },
+      (0, import_react3.createElement)("label", { htmlFor: id }, label),
+      (0, import_react3.createElement)(
+        "span",
+        { className: "lcsl-range-meta" },
+        status,
+        (0, import_react3.createElement)("span", { className: "lcsl-value", title: describe(shown) }, display(shown))
+      )
+    ),
+    (0, import_react3.createElement)(
+      "div",
+      { className: "lcsl-range-stage", "data-unset": !showingPreview && !choices.includes(value) ? "" : void 0 },
+      (0, import_react3.createElement)(
+        "div",
+        { className: "lcsl-range-segments", "aria-hidden": true },
+        Array.from({ length: choices.length - 1 }, (_, step) => (0, import_react3.createElement)("span", {
+          key: step,
+          "data-filled": step < index ? "" : void 0
+        }))
+      ),
+      (0, import_react3.createElement)("input", {
+        ref: input,
+        id,
+        className: "lcsl-range",
+        type: "range",
+        min: 0,
+        max: choices.length - 1,
+        step: 1,
+        value: index,
+        disabled,
+        "aria-disabled": busy || void 0,
+        "aria-valuetext": describe(shown),
+        "aria-labelledby": labelledBy,
+        "aria-describedby": describedBy,
+        onPointerDown: (event) => {
+          if (busy) event.preventDefault();
+        },
+        onPointerCancel: onPreview ? () => previewAt(null) : void 0,
+        onKeyDown: (event) => {
+          if (busy && /^(Arrow|Home$|End$|Page)/.test(event.key)) event.preventDefault();
+        },
+        onChange: (event) => {
+          if (!busy) previewAt(event.currentTarget.valueAsNumber);
+        }
+      })
+    )
+  );
+}
+function BudgetHelp({ id, label, text, note, help, setHelp, restore }) {
+  const trigger = (0, import_react3.useRef)(null);
+  const wrapper = (0, import_react3.useRef)(null);
+  const open = help === id;
+  const timer = (0, import_react3.useRef)(null);
+  const close = () => setHelp((current) => current === id ? null : current);
+  const show = () => {
+    clearTimeout(timer.current);
+    setHelp(id);
+  };
+  (0, import_react3.useEffect)(() => () => clearTimeout(timer.current), []);
+  const rich = !note && !restore;
+  return (0, import_react3.createElement)(
+    "span",
+    {
+      ref: wrapper,
+      className: restore ? "lcsl-budget-help lcsl-restore-help" : "lcsl-budget-help",
+      onPointerEnter: (event) => {
+        if (event.pointerType !== "touch") show();
+      },
+      onPointerLeave: () => {
+        if (!wrapper.current?.contains(document.activeElement)) timer.current = setTimeout(close, 200);
+      },
+      onBlur: (event) => {
+        if (!event.currentTarget.contains(event.relatedTarget)) close();
+      }
+    },
+    (0, import_react3.createElement)("button", {
+      ref: trigger,
+      id,
+      type: "button",
+      ...restore ? {
+        className: "lcsl-restore",
+        "aria-label": label,
+        "aria-describedby": `${id}-help`,
+        disabled: restore.locked,
+        "aria-disabled": restore.busy || void 0,
+        onClick: () => {
+          if (!restore.busy) {
+            close();
+            restore.commit();
+          }
+        }
+      } : {
+        className: `lcsl-help-button${note ? " lcsl-next-note" : ""}`,
+        "aria-controls": `${id}-help`,
+        "aria-expanded": open,
+        "aria-details": open && rich ? `${id}-help` : void 0,
+        onClick: show
+      },
+      onFocus: show
+    }, restore ? (0, import_react3.createElement)(RotateCcw, { size: 15, "aria-hidden": true }) : label),
+    (0, import_react3.createElement)("span", {
+      id: `${id}-help`,
+      className: `lcsl-help-text${rich ? " lcsl-help-budget" : ""}`,
+      role: "tooltip",
+      hidden: !open,
+      tabIndex: rich && open ? 0 : void 0,
+      onKeyDown: (event) => {
+        if (event.key !== "Escape") return;
+        event.preventDefault();
+        event.stopPropagation();
+        trigger.current?.focus({ preventScroll: true });
+        close();
+      }
+    }, text)
+  );
+}
+function BudgetField({
+  id,
+  label,
+  helpLabel,
+  note,
+  current,
+  shown,
+  stops,
+  disabled,
+  busy,
+  unavailable,
+  display,
+  describe,
+  renderRestore,
+  onPreview,
+  onCommit
+}) {
+  const head = (0, import_react3.useRef)(null);
+  const refocus = (0, import_react3.useRef)(false);
+  const choices = current === null ? [] : [.../* @__PURE__ */ new Set([...stops, current])].sort((a, b) => a - b);
+  const hasRange = choices.length > 1;
+  (0, import_react3.useLayoutEffect)(() => {
+    if (!hasRange && refocus.current && document.activeElement === document.body) head.current?.focus({ preventScroll: true });
+    if (!busy) refocus.current = false;
+  }, [hasRange, busy]);
+  return (0, import_react3.createElement)(
+    "div",
+    { className: "lcsl-section" },
+    (0, import_react3.createElement)(
+      "div",
+      { ref: head, className: "lcsl-head lcsl-budget-head", tabIndex: -1 },
+      helpLabel ?? (hasRange ? (0, import_react3.createElement)("label", { htmlFor: id }, label) : (0, import_react3.createElement)("span", null, label)),
+      note,
+      (0, import_react3.createElement)(
+        "span",
+        { className: "lcsl-range-meta" },
+        renderRestore?.(() => {
+          head.current.focus({ preventScroll: true });
+          onCommit(null);
+        }),
+        (0, import_react3.createElement)(
+          "span",
+          { className: "lcsl-value", title: shown === null ? void 0 : describe(shown) },
+          shown === null ? unavailable : display(shown)
+        )
+      )
+    ),
+    hasRange && (0, import_react3.createElement)(RangeControl, {
+      id,
+      choices,
+      value: current,
+      proposed: shown,
+      hideHeading: true,
+      describe,
+      disabled,
+      busy,
+      onPreview,
+      labelledBy: helpLabel ? `${id}-label` : void 0,
+      describedBy: note ? `${id}-note` : void 0,
+      onCommit: (value) => {
+        if (value !== current && stops.includes(value)) {
+          refocus.current = document.activeElement?.id === id;
+          onCommit(value);
+        }
+      }
+    })
+  );
+}
+function estimateCompaction(policy, window2, output) {
+  if (!policy?.auto || ![window2, output, policy.ratio, policy.headroom].every(Number.isFinite)) return null;
+  const input = window2 - output;
+  const pressure = input - policy.headroom;
+  const threshold = Math.floor(Math.min(window2 * policy.ratio, pressure));
+  if (pressure <= 0 || threshold <= 0 || policy.retainTokens >= threshold || Math.floor(policy.retainRatio * input) >= threshold) return null;
+  return threshold;
+}
+function BudgetControls({ id, t, data, status, pending, locked, busy, help, setHelp, onCommit }) {
+  const [preview, setPreview] = (0, import_react3.useState)(null);
+  const { context, output, compaction } = data ?? {};
+  const changed = busy ? pending : preview;
+  const proposed = (field2, current) => (changed?.field === field2 ? changed.value : null) ?? current ?? null;
+  const window2 = proposed("context", context?.current);
+  const maxTokens = proposed("output", output?.current);
+  const ratio = proposed("threshold", compaction?.next?.ratio);
+  const ratioDisplay = ratio ?? compaction?.active?.ratio ?? null;
+  const number = new Intl.NumberFormat();
+  const percent = new Intl.NumberFormat(void 0, { style: "percent", maximumFractionDigits: 2 });
+  const tokens = (count) => t("tokens", { count: number.format(count) });
+  const displayTokens = (count) => count % 1e6 === 0 ? `${count / 1e6}M` : count % 1e3 === 0 ? `${count / 1e3}K` : number.format(count);
+  const unavailable = t(status === "loading" ? "loading" : "unavailable");
+  const hint = (id2, label, text, note) => (0, import_react3.createElement)(BudgetHelp, { id: id2, label: t(label), text, note, help, setHelp });
+  const field = (name, state, shown, display, describe, helpLabel, note) => (0, import_react3.createElement)(BudgetField, {
+    id: `${id}-${name}`,
+    label: t(name),
+    helpLabel,
+    note,
+    current: state?.current ?? null,
+    shown,
+    stops: state?.stops ?? [],
+    disabled: locked || !state?.canEdit,
+    busy,
+    unavailable,
+    display,
+    describe: (value) => state?.stops.length && !state.stops.includes(value) ? `${describe(value)}. ${t("exact")}` : describe(value),
+    renderRestore: state?.canRestore ? (commit) => (0, import_react3.createElement)(BudgetHelp, {
+      id: `${id}-${name}-restore`,
+      label: t("restoreField", { field: t(name) }),
+      text: t("originalValue", { value: describe(state.max) }),
+      help,
+      setHelp,
+      restore: { locked, busy, commit }
+    }) : void 0,
+    onPreview: (value) => setPreview(value === null ? null : { field: name, value }),
+    onCommit: (value) => {
+      setPreview(null);
+      onCommit(name, value);
+    }
+  });
+  const active = compaction?.active;
+  const next = compaction?.next && { ...compaction.next, ratio };
+  const futureOutput = maxTokens ?? (output?.current === null && context?.current != null ? 0 : null);
+  const effectiveOutput = output?.hasSessionOverride ? output.effective : changed?.field === "output" && changed.value !== null ? futureOutput : output?.effective === void 0 ? futureOutput : output.effective;
+  const currentThreshold = estimateCompaction(active, window2, effectiveOutput);
+  const nextThreshold = estimateCompaction(next, window2, futureOutput);
+  const showNext = next && (changed?.field === "threshold" || active?.ratio !== next.ratio || active?.auto !== next.auto || currentThreshold !== nextThreshold);
+  const summary = (label, policy, reservation, threshold) => (0, import_react3.createElement)(
+    "span",
+    { className: "lcsl-help-case" },
+    (0, import_react3.createElement)("strong", { className: "lcsl-help-line" }, t(label)),
+    threshold !== null ? (0, import_react3.createElement)("span", { className: "lcsl-help-line lcsl-help-formula" }, t("formula", {
+      window: number.format(window2),
+      ratio: percent.format(policy.ratio),
+      output: number.format(reservation),
+      headroom: number.format(policy.headroom),
+      result: tokens(threshold)
+    })) : (0, import_react3.createElement)("span", { className: "lcsl-help-line" }, policy?.auto === false ? t("autoOff") : unavailable),
+    label === "activeSession" && threshold !== null && (0, import_react3.createElement)(
+      "span",
+      { className: "lcsl-help-line lcsl-help-title" },
+      t("activeEstimate", { amount: threshold >= 1e3 ? `${Math.round(threshold / 1e3)}K` : number.format(threshold) })
+    )
+  );
+  const contextHelp = (0, import_react3.createElement)(
+    "span",
+    null,
+    (0, import_react3.createElement)("strong", { className: "lcsl-help-line lcsl-help-title" }, t("estimate")),
+    (0, import_react3.createElement)("span", { className: "lcsl-help-line" }, t("contextHelp")),
+    (0, import_react3.createElement)("span", { className: "lcsl-help-line lcsl-help-rule" }, t("formulaRule")),
+    summary("activeSession", active, effectiveOutput, currentThreshold),
+    showNext && summary("nextSession", next, futureOutput, nextThreshold)
+  );
+  return (0, import_react3.createElement)(
+    "div",
+    null,
+    field("context", context, window2, displayTokens, tokens, hint(`${id}-context-label`, "context", contextHelp)),
+    field("output", output, maxTokens, displayTokens, tokens),
+    field(
+      "threshold",
+      { current: compaction?.next?.ratio, stops: compaction?.choices ?? [], canEdit: true },
+      ratioDisplay,
+      percent.format,
+      percent.format,
+      null,
+      hint(`${id}-threshold-note`, "nextOnly", t("nextHelp"), true)
+    ),
+    status === "saving" && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-subtle", role: "status" }, t("working"))
+  );
+}
+function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit }) {
+  const levels = reasoning?.efforts ?? [];
+  const supportsDefault = reasoning != null && reasoning.defaultEffort === void 0;
+  const values = [...supportsDefault ? [void 0] : [], ...levels.map((level) => level.id)];
+  const describe = (value) => value === void 0 ? t("default") : levels.find((level) => level.id === value)?.name ?? value;
+  const hasRange = values.length >= 2 && values.includes(effective);
+  return (0, import_react3.createElement)(
+    "div",
+    { className: "lcsl-section" },
+    hasRange ? (0, import_react3.createElement)(RangeControl, {
+      id,
+      label: t("reasoning"),
+      choices: values,
+      value: effective,
+      describe,
+      disabled: locked,
+      busy,
+      onCommit: (value) => {
+        if (value !== effective) onCommit(value);
+      }
+    }) : (0, import_react3.createElement)(
+      "div",
+      null,
+      (0, import_react3.createElement)(
+        "div",
+        { className: "lcsl-head" },
+        (0, import_react3.createElement)("span", null, t("reasoning")),
+        (0, import_react3.createElement)("span", { className: "lcsl-value" }, reasoning ? describe(effective) : t("noReasoning"))
+      ),
+      (0, import_react3.createElement)("div", { className: "lcsl-controls" }, values.filter((value) => value !== effective).map((value) => (0, import_react3.createElement)("button", {
+        key: value ?? "",
+        type: "button",
+        disabled: locked || busy,
+        onClick: () => onCommit(value)
+      }, describe(value))))
+    )
+  );
+}
+function Picker({ available, directory, locked, modelAccess, renderSlot, resolveText, sessionId, t }) {
+  const id = (0, import_react3.useId)();
+  const root = (0, import_react3.useRef)(null);
+  const trigger = (0, import_react3.useRef)(null);
+  const panel = (0, import_react3.useRef)(null);
+  const modelRow = (0, import_react3.useRef)(null);
+  const search = (0, import_react3.useRef)(null);
+  const backButton = (0, import_react3.useRef)(null);
+  const operation = (0, import_react3.useRef)(null);
+  const writingBudget = (0, import_react3.useRef)(null);
+  const [pane, setPane] = (0, import_react3.useState)(null);
+  const [help, setHelp] = (0, import_react3.useState)(null);
+  const [query, setQuery] = (0, import_react3.useState)("");
+  const [busy, setBusy] = (0, import_react3.useState)(false);
+  const [error, setError] = (0, import_react3.useState)(null);
+  const [read, setRead] = (0, import_react3.useState)({});
+  const [reload, setReload] = (0, import_react3.useState)(0);
+  const subscribe2 = (0, import_react3.useMemo)(() => (fn) => directory.store.subscribe(fn), [directory]);
+  const snapshot2 = (0, import_react3.useMemo)(() => () => directory.store.getSnapshot(), [directory]);
+  const state = (0, import_react3.useSyncExternalStore)(subscribe2, snapshot2);
+  const groups = (0, import_react3.useMemo)(() => [...state.groups].sort((a, b) => providerRank(a.id) - providerRank(b.id)), [state.groups]);
+  const current = state.current;
+  const provider = groups.find((group) => group.id === current?.provider);
+  const model = provider?.models.find((item) => item.id === current?.model);
+  const reasoning = model?.reasoning;
+  const effective = current?.reasoningEffort ?? reasoning?.defaultEffort;
+  const effortLabel = effective === void 0 ? reasoning ? t("default") : state.retainedEffort : reasoning?.efforts.find((level) => level.id === effective)?.name ?? effective;
+  const route = JSON.stringify([sessionId, current?.provider, current?.model]);
+  const open = pane !== null;
+  const mutationBusy = busy || state.pending !== null;
+  const controlsLocked = locked || !modelAccess;
+  const blocked = controlsLocked || mutationBusy;
+  const data = read.route === route ? read.data : null;
+  const readStatus = read.route === route ? read.status : model ? "loading" : "unavailable";
+  const identity = (modelId) => ({ sessionId, provider: modelId.provider, model: modelId.model });
+  const failure = (error2) => t("failure", { message: error2?.message ?? String(error2) });
+  const dismiss = () => {
+    setHelp(null);
+    setPane(null);
+    trigger.current?.focus();
+  };
+  const load = () => {
+    void directory.load().catch(() => {
+    });
+  };
+  (0, import_react3.useEffect)(() => () => operation.current?.abort(), []);
+  (0, import_react3.useEffect)(() => {
+    if (!open || !modelAccess || !current || writingBudget.current === route) return;
+    const controller = new AbortController();
+    setRead({ route, status: "loading" });
+    request({ sessionId, provider: current.provider, model: current.model }, "read", {}, controller.signal).then(
+      (result) => {
+        if (!controller.signal.aborted) setRead({ route, status: "ready", data: result });
+      },
+      (error2) => {
+        if (!controller.signal.aborted) setRead({ route, status: "error", error: error2.message });
+      }
+    );
+    return () => controller.abort();
+  }, [open, modelAccess, route, reload]);
+  (0, import_react3.useLayoutEffect)(() => {
+    if (!open) return;
+    const position = () => {
+      if (!panel.current || !trigger.current) return;
+      const rect = trigger.current.getBoundingClientRect();
+      const width = document.documentElement.clientWidth;
+      const height = document.documentElement.clientHeight;
+      const cardWidth = panel.current.offsetWidth;
+      const above = rect.top - 18;
+      const below = height - rect.bottom - 18;
+      const placeAbove = above >= Math.min(375, below);
+      panel.current.style.left = `${Math.max(12, Math.min(width - cardWidth - 12, rect.right - cardWidth))}px`;
+      panel.current.style.top = placeAbove ? "" : `${rect.bottom + 6}px`;
+      panel.current.style.bottom = placeAbove ? `${height - rect.top + 6}px` : "";
+      panel.current.style.setProperty("--lcsl-space", `${Math.max(80, placeAbove ? above : below)}px`);
+    };
+    position();
+    const outside = (event) => {
+      if (!root.current?.contains(event.target) && !panel.current?.contains(event.target)) {
+        setHelp(null);
+        setPane(null);
+      }
+    };
+    window.addEventListener("resize", position);
+    window.addEventListener("scroll", position, true);
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      window.removeEventListener("resize", position);
+      window.removeEventListener("scroll", position, true);
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, [open]);
+  (0, import_react3.useLayoutEffect)(() => {
+    if (pane === "root") modelRow.current?.focus();
+    if (pane === "models") (window.matchMedia("(pointer: coarse)").matches ? backButton.current : search.current ?? backButton.current)?.focus();
+  }, [pane]);
+  const run = async (action) => {
+    if (blocked || operation.current !== null) return;
+    const controller = new AbortController();
+    operation.current = controller;
+    setBusy(true);
+    setError(null);
+    try {
+      await action(controller.signal);
+    } catch (error2) {
+      if (!controller.signal.aborted) setError(failure(error2));
+    } finally {
+      operation.current = null;
+      if (!controller.signal.aborted) setBusy(false);
+    }
+  };
+  const select = async (selection) => {
+    const result = await directory.select(selection);
+    if (!result.ok) throw new Error(result.error.message);
+  };
+  const chooseModel = (group, option) => {
+    if (blocked) return;
+    if (sameRoute(current, group.id, option.id)) {
+      dismiss();
+      return;
+    }
+    const openedPane = backButton.current;
+    const target = { provider: group.id, model: option.id };
+    void run(async (signal) => {
+      const saved = await request(identity(target), "read", {}, signal).catch(() => null);
+      const latest = snapshot2().current;
+      if (signal.aborted || latest !== current && !sameRoute(latest, current?.provider, current?.model)) return;
+      const options = snapshot2().groups.find((item) => item.id === group.id)?.models.find((item) => item.id === option.id)?.reasoning;
+      const effort = options?.efforts.some((level) => level.id === saved?.effort) ? saved.effort : options?.defaultEffort;
+      await select({ ...target, ...effort === void 0 ? {} : { reasoningEffort: effort } });
+      if (!signal.aborted && backButton.current === openedPane) dismiss();
+    });
+  };
+  const chooseEffort = (effort) => {
+    if (!current) return;
+    void run(async (signal) => {
+      const selection = { provider: current.provider, model: current.model };
+      await select({ ...selection, ...effort === void 0 ? {} : { reasoningEffort: effort } });
+      await request(identity(selection), "rememberEffort", { effort: effort ?? null }, signal);
+    });
+  };
+  const chooseBudget = (field, value) => {
+    const expected = field === "threshold" ? data?.compaction?.next?.ratio : data?.[field]?.current;
+    if (!current || readStatus !== "ready" || expected == null) return;
+    const payload = field === "context" ? { window: value, expectedCurrent: expected } : field === "output" ? { maxTokens: value, expectedCurrent: expected } : { ratio: value, expectedRatio: expected };
+    void run(async (signal) => {
+      writingBudget.current = route;
+      setRead({ ...read, status: "saving", pending: { field, value } });
+      try {
+        const result = await request(identity(current), field, payload, signal);
+        if (!signal.aborted) setRead((previous) => previous.route === route ? { route, status: "ready", data: result } : previous);
+      } catch (error2) {
+        if (!signal.aborted) {
+          const latest = await request(identity(current), "read", {}, signal).then(
+            (result) => ({ route, status: "ready", data: result }),
+            (failure2) => ({ route, status: "error", error: failure2.message })
+          );
+          if (!signal.aborted) setRead((previous) => previous.route === route ? latest : previous);
+        }
+        throw error2;
+      } finally {
+        writingBudget.current = null;
+      }
+    });
+  };
+  const modelName = model?.name ?? current?.model ?? t("select");
+  const groupName = (group) => group.id === "deepseek-account" ? t("account") : group.name;
+  const label = (group, item, placement, selected) => {
+    if (!item || !group) return modelName;
+    const badge = item.badge && (0, import_react3.createElement)("span", { className: "lcsl-badge" }, resolveText(item.badge.text));
+    return (0, import_react3.createElement)(
+      "span",
+      { className: "lcsl-model-name", "data-provider-id": group.id, "data-model-id": item.id },
+      renderSlot(LABEL, { provider: { id: group.id, name: groupName(group) }, model: item, placement, selected }, {
+        fallback: placement === "trigger" ? (0, import_react3.createElement)("span", null, badge, badge && " ", item.name) : (0, import_react3.createElement)("span", null, item.name, badge && " ", badge)
+      })
+    );
+  };
+  const matching = (name) => {
+    const needle = query.trim().toLocaleLowerCase();
+    let i = 0;
+    for (const character of name.toLocaleLowerCase()) if (character === needle[i]) i++;
+    return i === needle.length;
+  };
+  const filtered = groups.map((group) => ({ ...group, models: group.models.filter((item) => matching(item.name) || matching(item.id)) })).filter((group) => group.models.length > 0);
+  const modelCount = groups.reduce((count, group) => count + group.models.length, 0);
+  const show = () => {
+    setError(null);
+    setHelp(null);
+    setQuery("");
+    setPane("root");
+    load();
+  };
+  const onKeyDown = (event) => {
+    if (event.nativeEvent.isComposing || event.defaultPrevented || event.target.closest("dialog[open]")) return;
+    if (open && event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      if (help) setHelp(null);
+      else if (pane === "models") setPane("root");
+      else dismiss();
+    } else if (pane === "models" && event.target === search.current && event.key === "Enter") {
+      const first = filtered[0];
+      if (first) {
+        event.preventDefault();
+        chooseModel(first, first.models[0]);
+      }
+    } else if (pane === "models" && ["ArrowDown", "ArrowUp"].includes(event.key)) {
+      const rows = [...panel.current.querySelectorAll('.lcsl-option:not(:disabled):not([aria-disabled="true"])')];
+      if (!rows.length) return;
+      event.preventDefault();
+      const index = rows.indexOf(document.activeElement);
+      const direction = event.key === "ArrowDown" ? 1 : -1;
+      rows[index < 0 ? direction > 0 ? 0 : rows.length - 1 : (index + direction + rows.length) % rows.length].focus();
+    }
+  };
+  const title = [modelName, effortLabel].filter(Boolean).join(" \xB7 ");
+  if (!available) return null;
+  return (0, import_react3.createElement)(
+    "div",
+    { ref: root, className: "lcsl", onKeyDown },
+    (0, import_react3.createElement)("style", null, css),
+    (0, import_react3.createElement)(
+      "button",
+      {
+        ref: trigger,
+        className: "lcsl-trigger",
+        type: "button",
+        disabled: locked || !modelAccess,
+        title,
+        "aria-label": `${t("settings")}: ${title}`,
+        "aria-expanded": open,
+        "aria-controls": open ? id : void 0,
+        "aria-busy": busy || state.pending !== null,
+        onClick: open ? dismiss : show
+      },
+      (0, import_react3.createElement)("span", { className: "lcsl-trigger-icon" }, icon("M3 4h10v8H3zM5 7h6M5 9h4", 16)),
+      (0, import_react3.createElement)("span", { className: "lcsl-trigger-label" }, label(provider, model, "trigger", true)),
+      effortLabel && (0, import_react3.createElement)("span", { className: "lcsl-effort" }, effortLabel),
+      icon(down)
+    ),
+    !open && error && (0, import_react3.createElement)("span", { className: "lcsl-status lcsl-error", role: "alert" }, error),
+    open && (0, import_react_dom.createPortal)((0, import_react3.createElement)(
+      "div",
+      {
+        ref: panel,
+        id,
+        className: "lcsl-panel",
+        role: "group",
+        "aria-label": t("settings"),
+        onPointerDown: (event) => {
+          if (!event.target.closest(".lcsl-budget-help")) setHelp(null);
+        }
+      },
+      pane === "root" ? (0, import_react3.createElement)(
+        "div",
+        null,
+        (0, import_react3.createElement)(
+          "button",
+          {
+            ref: modelRow,
+            className: "lcsl-row",
+            type: "button",
+            disabled: blocked,
+            onClick: () => {
+              setHelp(null);
+              setQuery("");
+              setPane("models");
+            }
+          },
+          (0, import_react3.createElement)("span", null, t("model")),
+          (0, import_react3.createElement)("span", { className: "lcsl-value" }, label(provider, model, "menu", true), icon(right))
+        ),
+        (0, import_react3.createElement)(BudgetControls, {
+          key: route,
+          id,
+          t,
+          data,
+          status: readStatus,
+          pending: read.pending,
+          locked: controlsLocked,
+          busy: mutationBusy,
+          help,
+          setHelp,
+          onCommit: chooseBudget
+        }),
+        readStatus === "error" && (0, import_react3.createElement)(
+          "div",
+          { className: "lcsl-status lcsl-error", role: "status" },
+          t("readFailure", { message: read.error }),
+          " ",
+          (0, import_react3.createElement)("button", { type: "button", onClick: () => setReload((n) => n + 1) }, t("retry"))
+        ),
+        error && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-error", role: "alert" }, error),
+        (0, import_react3.createElement)(ReasoningControl, { id: `${id}-effort`, t, reasoning, effective, locked: controlsLocked, busy: mutationBusy, onCommit: chooseEffort }),
+        renderSlot(OPTIONS, { locked: blocked, dismiss, reportFailure: setError })
+      ) : (0, import_react3.createElement)(
+        "div",
+        null,
+        (0, import_react3.createElement)("button", { ref: backButton, className: "lcsl-nav", type: "button", onClick: () => setPane("root") }, icon(back), " ", t("back")),
+        modelCount > 4 && (0, import_react3.createElement)("input", {
+          ref: search,
+          className: "lcsl-search",
+          type: "search",
+          value: query,
+          "aria-label": t("search"),
+          placeholder: t("search"),
+          onChange: (event) => setQuery(event.currentTarget.value)
+        }),
+        state.status === "loading" && (0, import_react3.createElement)("p", { className: "lcsl-status", role: "status" }, t("loading")),
+        state.error && !error && (0, import_react3.createElement)(
+          "p",
+          { className: "lcsl-status lcsl-error", role: "status" },
+          state.error,
+          " ",
+          (0, import_react3.createElement)("button", { type: "button", onClick: load }, t("retry"))
+        ),
+        state.failures.map((failure2) => (0, import_react3.createElement)(
+          "p",
+          { key: failure2.id, className: "lcsl-status lcsl-error" },
+          `${groupName(failure2)}: ${failure2.message}`,
+          " ",
+          (0, import_react3.createElement)("button", { type: "button", onClick: load }, t("retry"))
+        )),
+        filtered.map((group) => (0, import_react3.createElement)(
+          "section",
+          { key: group.id, "aria-label": groupName(group) },
+          (0, import_react3.createElement)("p", { className: "lcsl-provider" }, groupName(group)),
+          group.models.map((item) => {
+            const selected = sameRoute(current, group.id, item.id);
+            return (0, import_react3.createElement)("button", {
+              key: item.id,
+              type: "button",
+              className: "lcsl-row lcsl-option",
+              disabled: controlsLocked,
+              "aria-disabled": mutationBusy || void 0,
+              "aria-pressed": selected,
+              title: item.name,
+              onClick: () => chooseModel(group, item)
+            }, label(group, item, "option", selected), selected && (0, import_react3.createElement)("span", { className: "lcsl-confirmed" }, icon(check)));
+          })
+        )),
+        filtered.length === 0 && state.status === "ready" && (0, import_react3.createElement)("p", { className: "lcsl-status", role: "status" }, t("none"))
+      ),
+      busy && readStatus !== "saving" && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-subtle", role: "status" }, t("working")),
+      pane !== "root" && error && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-error", role: "alert" }, error)
+    ), document.body)
+  );
+}
+function TeamToggle({ locked, dismiss, reportFailure, sessionId, t, setEnabled, useAccess, useProjection, useSession, useSessions }) {
+  const mode = useProjection("agentTeam");
+  const projection = useProjection("modelSelection");
+  const allowed = useAccess("agentTeams/setEnabled");
+  const child = useSession((snapshot2) => snapshot2.subagent !== null);
+  const listedChild = useSessions((state) => state.byId[sessionId]?.origin === "subagent");
+  const dialog = (0, import_react3.useRef)(null);
+  const title = (0, import_react3.useId)();
+  const [saving, setSaving] = (0, import_react3.useState)(false);
+  const [confirmationError, setConfirmationError] = (0, import_react3.useState)(null);
+  if (mode === void 0 || child || listedChild) return null;
+  const change = async (enabled, confirm = false) => {
+    if (locked || saving || !allowed || projection === void 0) return;
+    if (!enabled && !confirm && projection.lastUsed !== null) {
+      setConfirmationError(null);
+      dialog.current?.showModal();
+      return;
+    }
+    setSaving(true);
+    let changed = false;
+    try {
+      const result = await setEnabled(sessionId, enabled);
+      if (!result.ok) throw new Error(result.error.message);
+      changed = true;
+      await request({ sessionId }, "rememberTeam", { enabled });
+      if (confirm) {
+        dialog.current?.close();
+        dismiss();
+      }
+    } catch (error) {
+      const caption = changed ? t("teamRememberFailure") : t("failure", { message: error.message });
+      if (confirm) setConfirmationError(caption);
+      else reportFailure(caption);
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (0, import_react3.createElement)(
+    "div",
+    { className: "lcsl-section" },
+    (0, import_react3.createElement)("button", {
+      type: "button",
+      className: "lcsl-row",
+      role: "switch",
+      "aria-checked": mode.enabled,
+      "aria-busy": saving,
+      title: t("teamInfo"),
+      disabled: locked || saving || !allowed || projection === void 0,
+      onClick: () => {
+        void change(!mode.enabled);
+      }
+    }, t("team"), (0, import_react3.createElement)("span", { className: "lcsl-switch", "aria-hidden": true })),
+    (0, import_react3.createElement)(
+      "dialog",
+      { ref: dialog, className: "lcsl-dialog", "aria-labelledby": title, onCancel: (event) => {
+        if (saving) event.preventDefault();
+      } },
+      (0, import_react3.createElement)("h2", { id: title }, t("disableTitle")),
+      (0, import_react3.createElement)("p", null, t("disableText")),
+      confirmationError && (0, import_react3.createElement)("p", { className: "lcsl-error", role: "alert" }, confirmationError),
+      (0, import_react3.createElement)(
+        "div",
+        { className: "lcsl-controls" },
+        (0, import_react3.createElement)("button", { type: "button", autoFocus: true, disabled: saving, onClick: () => dialog.current?.close() }, t("cancel")),
+        (0, import_react3.createElement)(
+          "button",
+          { type: "button", disabled: saving, onClick: () => {
+            void change(false, true);
+          } },
+          t(saving ? "working" : confirmationError ? "retry" : "disable")
+        )
+      )
+    )
+  );
+}
+function ModelSeat(props) {
+  const modelAccess = props.useAccess("session/selectModel");
+  return (0, import_react3.createElement)(Picker, { ...props, key: props.sessionId, modelAccess });
+}
+var inject = ["slots", "sessions", "locale", "modelDirectories"];
+function apply(ctx) {
+  ctx.effect(() => ctx.locale.register(NS, messages));
+  ctx.slots.inject(SLOT, () => ctx.slots.register({
+    name: SLOT,
+    locale: NS,
+    priority: -50,
+    children: { [LABEL]: { kind: "single", scope: "session", inline: true }, [OPTIONS]: { kind: "list", scope: "session" } },
+    inject: (sessionId) => ({
+      available: ctx.sessions.subagentAddress(sessionId) === void 0,
+      directory: ctx.modelDirectories.directoryFor(sessionId),
+      resolveText: (text) => ctx.locale.resolveText(text)
+    })
+  }, ModelSeat));
+  ctx.inject(["remote", "remote.agentTeams"], (scope) => {
+    scope.slots.inject(OPTIONS, () => scope.slots.register({
+      name: OPTIONS,
+      id: "agent-team",
+      locale: NS,
+      priority: -50,
+      inject: () => ({ setEnabled: (id, enabled) => scope.remote.agentTeams.setEnabled(id, enabled) })
+    }, TeamToggle));
+  });
+}
+
+// modules/chat-image-editor/entry.js
+var import_react4 = __toESM(require("react"), 1);
+var import_react_dom2 = require("react-dom");
+
+// modules/chat-image-editor/locale/en.json
+var en_default = {
+  meta: {
+    title: "Chat image editor",
+    description: "Select the pencil on an unsent image to annotate or crop it. Supports still PNG, JPEG, and WebP. The edit replaces the draft image once ready and never sends the message."
+  },
+  ui: {
+    "rail.attachments": "Draft attachments",
+    "rail.image": "Image",
+    "rail.previous": "Previous attachments",
+    "rail.next": "Next attachments",
+    "rail.file": "File",
+    "rail.preview": "Preview: {name}",
+    "rail.edit": "Edit: {name}",
+    "rail.remove": "Remove: {name}",
+    "rail.retry": "Retry: {name}",
+    "rail.uploading": "Uploading: {name}",
+    "rail.uploadError": "Upload failed",
+    "rail.close": "Close",
+    "rail.drop": "Drop to add attachments",
+    "rail.dropBlocked": "Attachments are unavailable",
+    "rail.limits": "Up to {count} images, {size} each",
+    "rail.full": "Image attachments are full. The original is unchanged. Free one slot and edit again.",
+    "rail.notAdded": "The edit could not be added. The original is unchanged. Check the attachment size or count and retry.",
+    "rail.uploadFailed": "The edit could not be uploaded. The original is unchanged. Try again.",
+    "rail.sourceChanged": "The draft changed or is not editable. This image could not be replaced.",
+    "editor.title": "Edit image",
+    "editor.rectangle": "Rectangle",
+    "editor.ellipse": "Ellipse",
+    "editor.arrow": "Arrow",
+    "editor.freehand": "Freehand",
+    "editor.text": "Text",
+    "editor.crop": "Crop",
+    "editor.undo": "Undo",
+    "editor.cancel": "Cancel",
+    "editor.done": "Done",
+    "editor.saving": "Saving\u2026",
+    "editor.loading": "Loading image\u2026",
+    "editor.canvas": "Image canvas",
+    "editor.canvasHelp": "Use the arrow keys to move the cursor, then Enter or Space to select a point.",
+    "editor.freehandHelp": "Press Enter or Space to start a stroke. Draw with the arrow keys, then press Enter or Space to finish.",
+    "editor.textLabel": "Annotation text",
+    "editor.red": "Red",
+    "editor.yellow": "Yellow",
+    "editor.green": "Green",
+    "editor.blue": "Blue",
+    "editor.white": "White",
+    "editor.black": "Black",
+    "editor.animated": "Animated images cannot be edited.",
+    "editor.loadError": "This image could not be opened.",
+    "editor.exportError": "Could not export the image. It may be too large.",
+    "editor.saveError": "The edited image could not be saved."
+  }
+};
+
+// modules/chat-image-editor/locale/zh.json
+var zh_default = {
+  meta: {
+    title: "\u804A\u5929\u56FE\u7247\u7F16\u8F91",
+    description: "\u70B9\u5F85\u53D1\u9001\u56FE\u7247\u7F29\u7565\u56FE\u4E0A\u7684\u94C5\u7B14\u5373\u53EF\u6807\u6CE8\u548C\u88C1\u526A\u3002\u652F\u6301\u9759\u6001 PNG\u3001JPEG\u3001WebP\uFF1B\u7F16\u8F91\u7248\u786E\u8BA4\u53EF\u7528\u540E\u66FF\u6362\u8349\u7A3F\u56FE\u7247\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u3002"
+  },
+  ui: {
+    "rail.attachments": "\u5F85\u53D1\u9001\u9644\u4EF6",
+    "rail.image": "\u56FE\u7247",
+    "rail.previous": "\u4E0A\u4E00\u7EC4\u9644\u4EF6",
+    "rail.next": "\u4E0B\u4E00\u7EC4\u9644\u4EF6",
+    "rail.file": "\u6587\u4EF6",
+    "rail.preview": "\u9884\u89C8\uFF1A{name}",
+    "rail.edit": "\u7F16\u8F91\uFF1A{name}",
+    "rail.remove": "\u79FB\u9664\uFF1A{name}",
+    "rail.retry": "\u91CD\u8BD5\uFF1A{name}",
+    "rail.uploading": "\u6B63\u5728\u4E0A\u4F20\uFF1A{name}",
+    "rail.uploadError": "\u4E0A\u4F20\u5931\u8D25",
+    "rail.close": "\u5173\u95ED",
+    "rail.drop": "\u677E\u5F00\u4EE5\u6DFB\u52A0\u9644\u4EF6",
+    "rail.dropBlocked": "\u5F53\u524D\u65E0\u6CD5\u6DFB\u52A0\u9644\u4EF6",
+    "rail.limits": "\u6700\u591A {count} \u5F20\u56FE\u7247\uFF0C\u6BCF\u5F20\u4E0D\u8D85\u8FC7 {size}",
+    "rail.full": "\u56FE\u7247\u9644\u4EF6\u5DF2\u6EE1\uFF0C\u539F\u56FE\u672A\u6539\u52A8\u3002\u8BF7\u5148\u817E\u51FA\u4E00\u4E2A\u4F4D\u7F6E\uFF0C\u518D\u7F16\u8F91\u3002",
+    "rail.notAdded": "\u672A\u80FD\u6DFB\u52A0\u7F16\u8F91\u7248\uFF0C\u539F\u56FE\u672A\u6539\u52A8\u3002\u8BF7\u68C0\u67E5\u9644\u4EF6\u5927\u5C0F\u6216\u6570\u91CF\u540E\u91CD\u8BD5\u3002",
+    "rail.uploadFailed": "\u7F16\u8F91\u7248\u672A\u80FD\u4E0A\u4F20\uFF0C\u539F\u56FE\u672A\u6539\u52A8\u3002\u8BF7\u91CD\u8BD5\u3002",
+    "rail.sourceChanged": "\u8349\u7A3F\u5DF2\u53D8\u66F4\u6216\u5F53\u524D\u4E0D\u53EF\u7F16\u8F91\uFF0C\u65E0\u6CD5\u66FF\u6362\u8FD9\u5F20\u56FE\u7247\u3002",
+    "editor.title": "\u7F16\u8F91\u56FE\u7247",
+    "editor.rectangle": "\u77E9\u5F62",
+    "editor.ellipse": "\u692D\u5706",
+    "editor.arrow": "\u7BAD\u5934",
+    "editor.freehand": "\u753B\u7B14",
+    "editor.text": "\u6587\u5B57",
+    "editor.crop": "\u88C1\u526A",
+    "editor.undo": "\u64A4\u9500",
+    "editor.cancel": "\u53D6\u6D88",
+    "editor.done": "\u5B8C\u6210",
+    "editor.saving": "\u6B63\u5728\u4FDD\u5B58\u2026",
+    "editor.loading": "\u6B63\u5728\u52A0\u8F7D\u56FE\u7247\u2026",
+    "editor.canvas": "\u56FE\u7247\u7ED8\u677F",
+    "editor.canvasHelp": "\u65B9\u5411\u952E\u79FB\u52A8\u5149\u6807\uFF0CEnter \u6216\u7A7A\u683C\u9009\u62E9\u4F4D\u7F6E\u3002",
+    "editor.freehandHelp": "\u6309 Enter \u6216\u7A7A\u683C\u5F00\u59CB\u753B\u7EBF\uFF0C\u7528\u65B9\u5411\u952E\u753B\u7EBF\uFF0C\u518D\u6309 Enter \u6216\u7A7A\u683C\u7ED3\u675F\u3002",
+    "editor.textLabel": "\u6807\u6CE8\u6587\u5B57",
+    "editor.red": "\u7EA2\u8272",
+    "editor.yellow": "\u9EC4\u8272",
+    "editor.green": "\u7EFF\u8272",
+    "editor.blue": "\u84DD\u8272",
+    "editor.white": "\u767D\u8272",
+    "editor.black": "\u9ED1\u8272",
+    "editor.animated": "\u4E0D\u652F\u6301\u7F16\u8F91\u52A8\u56FE\u3002",
+    "editor.loadError": "\u65E0\u6CD5\u8BFB\u53D6\u8FD9\u5F20\u56FE\u7247\u3002",
+    "editor.exportError": "\u65E0\u6CD5\u5BFC\u51FA\u56FE\u7247\uFF0C\u56FE\u7247\u53EF\u80FD\u8FC7\u5927\u3002",
+    "editor.saveError": "\u65E0\u6CD5\u4FDD\u5B58\u7F16\u8F91\u540E\u7684\u56FE\u7247\u3002"
+  }
+};
+
+// modules/chat-image-editor/editor.js
+var MAX_PREVIEW_SIDE = 1440;
+var MAX_EXPORT_SIDE = 8192;
+var MAX_EXPORT_PIXELS = 32 * 1024 * 1024;
+var tools = { rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: Type, crop: Crop };
+var colors = { red: "#ed3434", yellow: "#ffce3a", green: "#24bf75", blue: "#3079f3", white: "#fff", black: "#161616" };
+var directions = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] };
+var pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
+var tag = (bytes, offset, length = 4) => String.fromCharCode(...bytes.subarray(offset, offset + length));
+var readBytes = async (file, offset, length) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
+function isEditableImage(file) {
+  return file?.type === "image/png" || file?.type === "image/jpeg" || file?.type === "image/webp";
+}
+async function inspectImageFormat(file) {
+  const head = await readBytes(file, 0, 30);
+  if (["GIF87a", "GIF89a"].includes(tag(head, 0, 6))) return "animated";
+  if (file.type === "image/png" && pngSignature.every((byte, i) => head[i] === byte)) {
+    let offset = 8;
+    let windowStart = 0;
+    let bytes = head;
+    while (offset + 12 <= file.size) {
+      if (offset + 8 > windowStart + bytes.length) {
+        windowStart = offset;
+        bytes = await readBytes(file, offset, 4096);
+      }
+      const i = offset - windowStart;
+      const length = new DataView(bytes.buffer).getUint32(i);
+      const chunk = tag(bytes, i + 4);
+      const end = offset + length + 12;
+      if (end > file.size || length > 2147483647) break;
+      if (offset === 8 && (chunk !== "IHDR" || length !== 13)) break;
+      if (chunk === "acTL" && length === 8) return "animated";
+      if (chunk === "IDAT") return "static";
+      if (chunk === "IEND") break;
+      offset = end;
+    }
+  }
+  if (file.type === "image/jpeg" && head[0] === 255 && head[1] === 216 && head[2] === 255) return "static";
+  if (file.type === "image/webp" && head.length >= 20 && tag(head, 0) === "RIFF" && tag(head, 8) === "WEBP") {
+    const size = new DataView(head.buffer);
+    const riffEnd = size.getUint32(4, true) + 8;
+    const chunkSize = size.getUint32(16, true);
+    if (riffEnd <= file.size && 20 + chunkSize + chunkSize % 2 <= riffEnd) {
+      const chunk = tag(head, 12);
+      if (chunk === "VP8X" && chunkSize === 10) return head[20] & 2 ? "animated" : "static";
+      if ((chunk === "VP8 " || chunk === "VP8L") && chunkSize > 0) return "static";
+    }
+  }
+  return "invalid";
+}
+function clampPoint({ x, y }, { x: left, y: top, width, height }) {
+  return { x: Math.max(left, Math.min(left + width, x)), y: Math.max(top, Math.min(top + height, y)) };
+}
+function cropBounds(start, end, viewport) {
+  const a = clampPoint(start, viewport);
+  const b = clampPoint(end, viewport);
+  if (a.x === b.x || a.y === b.y) return null;
+  const x = Math.floor(Math.min(a.x, b.x));
+  const y = Math.floor(Math.min(a.y, b.y));
+  return { x, y, width: Math.ceil(Math.max(a.x, b.x)) - x, height: Math.ceil(Math.max(a.y, b.y)) - y };
+}
+function previewSize(width, height) {
+  const scale = Math.min(1, MAX_PREVIEW_SIDE / Math.max(width, height));
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+function drawAnnotations(ctx, operations) {
+  for (const op of operations) {
+    if (op.kind === "crop") continue;
+    const { a, b, color, weight } = op;
+    ctx.strokeStyle = ctx.fillStyle = color;
+    ctx.lineWidth = weight;
+    ctx.lineJoin = ctx.lineCap = "round";
+    if (op.kind === "text") {
+      ctx.font = `600 ${op.size}px system-ui, sans-serif`;
+      ctx.textBaseline = "top";
+      const x = Math.max(op.view.x, Math.min(a.x, op.view.x + op.view.width - ctx.measureText(op.text).width));
+      const y = Math.max(op.view.y, Math.min(a.y, op.view.y + op.view.height - op.size * 1.25));
+      ctx.fillText(op.text, x, y, op.view.width);
+      continue;
+    }
+    ctx.beginPath();
+    if (op.kind === "rectangle") {
+      ctx.rect(a.x, a.y, b.x - a.x, b.y - a.y);
+    } else if (op.kind === "ellipse") {
+      ctx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(a.x - b.x) / 2, Math.abs(a.y - b.y) / 2, 0, 0, Math.PI * 2);
+    } else if (op.kind === "arrow") {
+      const angle = Math.atan2(b.y - a.y, b.x - a.x);
+      const head = Math.min(weight * 5, Math.hypot(b.x - a.x, b.y - a.y) / 2);
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
+      ctx.moveTo(b.x - head * Math.cos(angle - Math.PI / 6), b.y - head * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(b.x, b.y);
+      ctx.lineTo(b.x - head * Math.cos(angle + Math.PI / 6), b.y - head * Math.sin(angle + Math.PI / 6));
+    } else if (op.points.length === 1) {
+      ctx.arc(a.x, a.y, weight / 2, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    } else {
+      ctx.moveTo(a.x, a.y);
+      for (const point of op.points) ctx.lineTo(point.x, point.y);
+    }
+    ctx.stroke();
+  }
+}
+function drawBase(canvas, image, view) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(image, view.x, view.y, view.width, view.height, 0, 0, canvas.width, canvas.height);
+  return true;
+}
+function drawOverlay(canvas, view, operations, draft, anchor, cursor) {
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return;
+  const sx = canvas.width / view.width;
+  const sy = canvas.height / view.height;
+  const unit = 1 / Math.min(sx, sy);
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  ctx.setTransform(sx, 0, 0, sy, -view.x * sx, -view.y * sy);
+  drawAnnotations(ctx, operations);
+  if (draft?.kind === "crop") {
+    const box = cropBounds(draft.a, draft.b, view);
+    if (box) {
+      ctx.beginPath();
+      ctx.rect(view.x, view.y, view.width, view.height);
+      ctx.rect(box.x, box.y, box.width, box.height);
+      ctx.fillStyle = "#0008";
+      ctx.fill("evenodd");
+      ctx.strokeStyle = "#fff";
+      ctx.lineWidth = unit * 2;
+      ctx.setLineDash([unit * 5, unit * 4]);
+      ctx.strokeRect(box.x, box.y, box.width, box.height);
+      ctx.setLineDash([]);
+    }
+  } else if (draft) {
+    drawAnnotations(ctx, [draft]);
+  }
+  for (const p of [anchor, cursor]) {
+    if (!p) continue;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, 5 * unit, 0, Math.PI * 2);
+    ctx.fillStyle = "#fff";
+    ctx.strokeStyle = "#171717";
+    ctx.lineWidth = 2 * unit;
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+async function exportPng(image, original, view, operations) {
+  const { width, height } = view;
+  if (Math.max(width, height) > MAX_EXPORT_SIDE || width * height > MAX_EXPORT_PIXELS) throw new Error("Canvas size limit");
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  try {
+    if (!drawBase(canvas, image, view)) throw new Error("Canvas context unavailable");
+    const ctx = canvas.getContext("2d");
+    ctx.translate(-view.x, -view.y);
+    drawAnnotations(ctx, operations);
+    const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+    if (!blob) throw new Error("PNG encoding failed");
+    const name = original.name.replace(/\.[^.]+$/, "") || "image";
+    const stem = /-edited$/i.test(name) ? name : `${name}-edited`;
+    return new File([blob], `${stem}.png`, { type: "image/png" });
+  } finally {
+    canvas.width = canvas.height = 0;
+  }
+}
+function createEditor(React2, createPortal3) {
+  const { createElement: h3, useEffect: useEffect2, useId: useId3, useLayoutEffect: useLayoutEffect3, useRef: useRef3, useState: useState3 } = React2;
+  return function Editor({ attachment, t, onClose, onSave, busy, error, dismissFailed }) {
+    const dialog = useRef3(null);
+    const cancelButton = useRef3(null);
+    const base = useRef3(null);
+    const board = useRef3(null);
+    const pointer = useRef3(null);
+    const anchor = useRef3(null);
+    const cursor = useRef3(null);
+    const keyboardStroke = useRef3(null);
+    const draft = useRef3(null);
+    const frame = useRef3(0);
+    const savingLock = useRef3(false);
+    const id = useId3();
+    const file = attachment.file;
+    const [source, setSource] = useState3(null);
+    const [operations, setOperations] = useState3([]);
+    const [tool, setTool] = useState3("rectangle");
+    const [color, setColor] = useState3("red");
+    const [text, setText] = useState3("");
+    const [saving, setSaving] = useState3(false);
+    const [localError, setLocalError] = useState3("");
+    const image = source?.file === file ? source.image : null;
+    const startingView = image && { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight };
+    const view = operations.findLast((op) => op.kind === "crop")?.view ?? startingView;
+    const size = view && previewSize(view.width, view.height);
+    const locked = busy || saving;
+    const label = (key) => t(`editor.${key}`);
+    useLayoutEffect3(() => {
+      const node = dialog.current;
+      cancelButton.current.setAttribute("autofocus", "");
+      node.showModal();
+      return () => {
+        if (node.open) node.close();
+      };
+    }, []);
+    useEffect2(() => {
+      let alive = true;
+      let url;
+      let decoded;
+      setOperations([]);
+      setLocalError("");
+      anchor.current = cursor.current = draft.current = pointer.current = keyboardStroke.current = null;
+      void (async () => {
+        try {
+          const format = await inspectImageFormat(file);
+          if (!alive) return;
+          if (format !== "static") {
+            setLocalError(format === "animated" ? "animated" : "loadError");
+            return;
+          }
+          url = URL.createObjectURL(file);
+          decoded = new Image();
+          decoded.src = url;
+          await decoded.decode();
+          if (!decoded.naturalWidth || !decoded.naturalHeight) throw new Error("Image has no size");
+          if (alive) setSource({ image: decoded, file });
+        } catch {
+          if (alive) setLocalError("loadError");
+        }
+      })();
+      return () => {
+        alive = false;
+        decoded?.removeAttribute("src");
+        if (url) URL.revokeObjectURL(url);
+      };
+    }, [file]);
+    const paint = () => {
+      if (board.current && view) drawOverlay(board.current, view, operations, draft.current, anchor.current, cursor.current);
+    };
+    function repaint() {
+      if (!frame.current) frame.current = requestAnimationFrame(() => {
+        frame.current = 0;
+        paint();
+      });
+    }
+    useLayoutEffect3(() => {
+      if (!image || !view || !base.current) return;
+      if (!drawBase(base.current, image, view)) setLocalError("loadError");
+    }, [image, view?.x, view?.y, view?.width, view?.height]);
+    useLayoutEffect3(() => {
+      paint();
+      return () => {
+        cancelAnimationFrame(frame.current);
+        frame.current = 0;
+      };
+    }, [image, operations]);
+    function resetGesture() {
+      const active = pointer.current;
+      pointer.current = keyboardStroke.current = anchor.current = draft.current = null;
+      if (active && board.current?.hasPointerCapture(active.id)) board.current.releasePointerCapture(active.id);
+      repaint();
+    }
+    function operation(a, b, points) {
+      const kind = tool;
+      if (["rectangle", "ellipse", "crop"].includes(kind) && (a.x === b.x || a.y === b.y)) return null;
+      if (kind === "arrow" && a.x === b.x && a.y === b.y) return null;
+      if (kind === "text" && !text.trim()) return null;
+      const edge = Math.min(view.width, view.height);
+      return { kind, a, b, points, color: colors[color], weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), text: text.trim(), view };
+    }
+    function commit(op) {
+      if (!op) return false;
+      if (op.kind === "crop") {
+        const box = cropBounds(op.a, op.b, view);
+        if (!box || box.width === view.width && box.height === view.height) return false;
+        op = { kind: "crop", view: box };
+        if (cursor.current) cursor.current = clampPoint(cursor.current, box);
+      }
+      anchor.current = draft.current = null;
+      if (op.kind === "text") setText("");
+      setOperations((previous) => [...previous, op]);
+      setLocalError("");
+      repaint();
+      return true;
+    }
+    function selectPoint(point) {
+      if (tool === "text" || tool === "freehand") {
+        commit(operation(point, point, [point]));
+      } else if (anchor.current) {
+        if (!commit(operation(anchor.current, point))) {
+          anchor.current = point;
+          draft.current = null;
+        }
+      } else {
+        anchor.current = point;
+      }
+      repaint();
+    }
+    function pointAt(event) {
+      const rect = event.currentTarget.getBoundingClientRect();
+      return clampPoint({
+        x: view.x + (event.clientX - rect.left) / rect.width * view.width,
+        y: view.y + (event.clientY - rect.top) / rect.height * view.height
+      }, view);
+    }
+    function pointerDown(event) {
+      if (locked || savingLock.current || pointer.current || !event.isPrimary || event.button !== 0) return;
+      if (keyboardStroke.current) resetGesture();
+      const point = pointAt(event);
+      pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, start: point, points: [point], moved: false };
+      cursor.current = null;
+      if (tool === "freehand") draft.current = operation(point, point, pointer.current.points);
+      event.currentTarget.setPointerCapture(event.pointerId);
+      repaint();
+    }
+    function pointerMove(event) {
+      if (locked || !event.isPrimary || tool === "text") return;
+      const state = pointer.current;
+      if (state && state.id !== event.pointerId) return;
+      const point = pointAt(event);
+      if (state) {
+        state.moved ||= Math.hypot(event.clientX - state.x, event.clientY - state.y) >= 4;
+        if (tool === "freehand") state.points.push(point);
+      }
+      const start = anchor.current ?? (state?.moved || tool === "freehand" ? state?.start : null);
+      if (start) {
+        draft.current = operation(start, point, state?.points);
+        repaint();
+      }
+    }
+    function pointerUp(event) {
+      const state = pointer.current;
+      if (!state || state.id !== event.pointerId) return;
+      pointer.current = null;
+      const point = pointAt(event);
+      draft.current = null;
+      if (!locked && !savingLock.current) {
+        if (tool === "freehand") {
+          const last = state.points.at(-1);
+          if (point.x !== last.x || point.y !== last.y) state.points.push(point);
+          commit(operation(state.start, point, state.points));
+        } else if (tool !== "text" && (state.moved || Math.hypot(event.clientX - state.x, event.clientY - state.y) >= 4)) {
+          commit(operation(anchor.current ?? state.start, point));
+        } else {
+          selectPoint(point);
+        }
+      }
+      repaint();
+    }
+    function cancelPointer(event) {
+      if (pointer.current?.id !== event.pointerId) return;
+      pointer.current = draft.current = null;
+      repaint();
+    }
+    function keyboard(event, isKeyUp) {
+      if (locked || savingLock.current || pointer.current || event.altKey || event.ctrlKey || event.metaKey) return;
+      const dir = Object.hasOwn(directions, event.key) ? directions[event.key] : null;
+      if (!(dir && !isKeyUp) && event.key !== " " && (event.key !== "Enter" || isKeyUp)) return;
+      event.preventDefault();
+      if (event.repeat && event.key === "Enter") return;
+      const current = cursor.current ?? { x: view.x + view.width / 2, y: view.y + view.height / 2 };
+      if (dir) {
+        const dx = event.shiftKey ? 1 : Math.max(1, view.width / 40);
+        const dy = event.shiftKey ? 1 : Math.max(1, view.height / 40);
+        cursor.current = clampPoint({ x: current.x + dir[0] * dx, y: current.y + dir[1] * dy }, view);
+        const points = keyboardStroke.current;
+        if (points && (cursor.current.x !== current.x || cursor.current.y !== current.y)) {
+          points.push(cursor.current);
+          draft.current = operation(points[0], cursor.current, points);
+        } else if (anchor.current) draft.current = operation(anchor.current, cursor.current);
+      } else if (event.key === " " && isKeyUp || event.key === "Enter") {
+        cursor.current = current;
+        if (tool !== "freehand") selectPoint(current);
+        else if (keyboardStroke.current) {
+          const points = keyboardStroke.current;
+          keyboardStroke.current = null;
+          commit(operation(points[0], current, points));
+        } else {
+          keyboardStroke.current = [current];
+          draft.current = operation(current, current, keyboardStroke.current);
+        }
+      }
+      repaint();
+    }
+    async function save2() {
+      if (!image || locked || savingLock.current || !operations.length) return;
+      resetGesture();
+      savingLock.current = true;
+      setSaving(true);
+      setLocalError("");
+      let output;
+      try {
+        output = await exportPng(image, file, view, operations);
+      } catch {
+        setLocalError("exportError");
+      }
+      try {
+        if (output) await onSave(output);
+      } catch {
+        setLocalError("saveError");
+      } finally {
+        savingLock.current = false;
+        setSaving(false);
+      }
+    }
+    function button(key, Icon2, props, caption = false) {
+      const name = label(key);
+      return h3(
+        "button",
+        { key, type: "button", "aria-label": name, title: name, ...props },
+        h3(Icon2, { size: 18, strokeWidth: 1.8, "aria-hidden": true }),
+        caption && h3("span", null, name)
+      );
+    }
+    const canDraw = Boolean(image && view && localError !== "loadError");
+    const message = localError ? label(localError) : error;
+    const canSave = canDraw && operations.length > 0 && !locked;
+    const canDismiss = dismissFailed || !locked;
+    return createPortal3(h3(
+      "dialog",
+      {
+        ref: dialog,
+        className: "dsh-ie",
+        "aria-labelledby": `${id}-title`,
+        onCancel: (event) => {
+          if (!canDismiss || !dismissFailed && savingLock.current) event.preventDefault();
+        },
+        onClose: (event) => {
+          if (event.currentTarget === event.target && !event.currentTarget.open && event.currentTarget.isConnected) onClose();
+        },
+        onClick: (event) => event.stopPropagation(),
+        onKeyDown: (event) => event.stopPropagation(),
+        onKeyUp: (event) => event.stopPropagation()
+      },
+      h3(
+        "header",
+        { className: "dsh-ie-header" },
+        h3("h1", { id: `${id}-title` }, label("title")),
+        view && h3("span", { className: "dsh-ie-dimensions" }, `${view.width} \xD7 ${view.height}`)
+      ),
+      h3(
+        "div",
+        { className: "dsh-ie-toolbar" },
+        h3("div", { className: "dsh-ie-tools" }, Object.entries(tools).map(([kind, Icon2]) => button(kind, Icon2, {
+          "aria-pressed": tool === kind,
+          disabled: !canDraw || locked,
+          onClick: () => {
+            resetGesture();
+            setTool(kind);
+          }
+        }))),
+        h3("div", { className: "dsh-ie-colors" }, Object.entries(colors).map(([key, value]) => {
+          const name = label(key);
+          return h3("button", {
+            key,
+            type: "button",
+            className: "dsh-ie-swatch",
+            "aria-label": name,
+            title: name,
+            "aria-pressed": color === key,
+            disabled: !canDraw || locked || tool === "crop",
+            onClick: () => setColor(key)
+          }, h3(
+            "span",
+            { style: { backgroundColor: value, color: ["white", "yellow"].includes(key) ? "#161616" : "#fff" }, "aria-hidden": true },
+            color === key && h3(Check, { size: 14, strokeWidth: 2.5 })
+          ));
+        })),
+        button("undo", Undo2, { className: "dsh-ie-undo", disabled: !operations.length || locked, onClick: () => {
+          resetGesture();
+          setOperations((previous) => previous.slice(0, -1));
+          setLocalError("");
+        } })
+      ),
+      h3("div", null, canDraw && tool === "text" && h3(
+        "div",
+        { className: "dsh-ie-text" },
+        h3("label", { htmlFor: `${id}-text` }, label("textLabel")),
+        h3("input", { id: `${id}-text`, type: "text", maxLength: 150, value: text, disabled: locked, onChange: (event) => setText(event.target.value) })
+      )),
+      h3(
+        "div",
+        { className: "dsh-ie-stage" },
+        canDraw ? h3(
+          "div",
+          { className: "dsh-ie-board", style: { "--dsh-ie-ratio": view.width / view.height, aspectRatio: `${view.width} / ${view.height}` } },
+          h3("canvas", { ref: base, ...size, "aria-hidden": true }),
+          h3("canvas", {
+            ref: board,
+            ...size,
+            className: "dsh-ie-draw",
+            role: "button",
+            tabIndex: locked ? -1 : 0,
+            "aria-label": label("canvas"),
+            "aria-describedby": `${id}-help`,
+            "aria-disabled": locked || void 0,
+            onPointerDown: pointerDown,
+            onPointerMove: pointerMove,
+            onPointerUp: pointerUp,
+            onPointerCancel: cancelPointer,
+            onLostPointerCapture: cancelPointer,
+            onPointerLeave: () => {
+              if (!pointer.current) {
+                draft.current = null;
+                repaint();
+              }
+            },
+            onBlur: () => {
+              cursor.current = keyboardStroke.current = null;
+              if (!pointer.current) draft.current = null;
+              repaint();
+            },
+            onKeyDown: (event) => keyboard(event, false),
+            onKeyUp: (event) => keyboard(event, true)
+          }),
+          h3("span", { id: `${id}-help`, className: "dsh-ie-sr" }, label(tool === "freehand" ? "freehandHelp" : "canvasHelp"))
+        ) : !message && h3("span", { className: "dsh-ie-loading" }, label("loading"))
+      ),
+      h3("div", { role: "alert", className: "dsh-ie-error" }, message || ""),
+      h3(
+        "footer",
+        { className: "dsh-ie-footer" },
+        button("cancel", X, { ref: cancelButton, "aria-disabled": !canDismiss || void 0, onClick: () => {
+          if (canDismiss && (dismissFailed || !savingLock.current)) dialog.current.close();
+        } }, true),
+        button(locked ? "saving" : "done", Check, { key: "done", className: "dsh-ie-done", "aria-disabled": !canSave || void 0, onClick: save2 }, true)
+      )
+    ), document.body);
+  };
+}
+
+// modules/chat-image-editor/replacement.js
+function nextReplacement(tx, { attachments, uploads, inline, canAcceptDrop, mayRemove }) {
+  const edited = attachments.find((item) => item.kind === "image" && item.file === tx.file);
+  const original = attachments.some((item) => item.id === tx.originalId);
+  if (tx.removing && !original && edited) return { kind: "done" };
+  if (tx.failure) {
+    if (!edited) return { kind: "rolled-back" };
+    if (!mayRemove) return { kind: "rollback-blocked" };
+    return tx.rollbackRequested ? { kind: "rollback-pending" } : { kind: "rollback", id: edited.id };
+  }
+  if (!original) return { kind: "error", key: "rail.sourceChanged" };
+  if (!edited) return { kind: "admitting" };
+  const upload = uploads[edited.id];
+  if (upload?.status === "error") {
+    return { kind: "error", key: "rail.uploadFailed", ...upload.reason ? { reason: upload.reason } : {} };
+  }
+  if (!tx.removing && canAcceptDrop && (upload?.status === "ready" || inline && !upload)) {
+    return { kind: "remove-original" };
+  }
+  return { kind: "waiting" };
+}
+
+// modules/chat-image-editor/editor-css.js
+var editorCss = `
+.dsh-ie {
+  box-sizing: border-box;
+  inset: 0;
+  margin: auto;
+  inline-size: min(64rem, calc(100% - 1.5rem));
+  block-size: min(46rem, calc(100dvh - 1.5rem));
+  max-inline-size: none;
+  max-block-size: none;
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l2, #a7a7a7);
+  border-radius: 8px;
+  color: var(--dsw-alias-label-primary, CanvasText);
+  background: var(--dsw-alias-bg-layer-1, Canvas);
+  box-shadow: 0 12px 40px #0004;
+  font: inherit;
+}
+.dsh-ie[open] {
+  display: grid;
+  grid-template-rows: auto auto auto minmax(9rem, 1fr) auto auto;
+}
+.dsh-ie:modal { overscroll-behavior: contain; }
+.dsh-ie::backdrop {
+  background: var(--dsw-alias-bg-overlay, #0008);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+.dsh-ie-header,
+.dsh-ie-toolbar,
+.dsh-ie-footer {
+  display: flex;
+  min-inline-size: 0;
+  justify-content: space-between;
+  align-items: center;
+  gap: .5rem;
+  padding: .65rem 1rem;
+}
+.dsh-ie-header h1 {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 650;
+  line-height: 1.3;
+}
+.dsh-ie-dimensions {
+  color: var(--dsw-alias-label-secondary, CanvasText);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.dsh-ie-toolbar {
+  justify-content: start;
+  flex-wrap: wrap;
+  border-block: 1px solid var(--dsw-alias-border-l1, #8885);
+}
+.dsh-ie-tools,
+.dsh-ie-colors {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .25rem;
+}
+.dsh-ie-colors {
+  border-inline-start: 1px solid var(--dsw-alias-border-l1, #8885);
+  padding-inline-start: .5rem;
+}
+.dsh-ie-undo { margin-inline-start: auto; }
+.dsh-ie button {
+  box-sizing: border-box;
+  display: inline-flex;
+  min-inline-size: 2.25rem;
+  min-block-size: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: .375rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font: inherit;
+  line-height: 1.2;
+  padding: .25rem;
+}
+.dsh-ie button:enabled:not([aria-disabled='true']):hover { background: var(--dsw-alias-bg-layer-2, #8882); }
+.dsh-ie button[aria-pressed='true'] {
+  border-color: var(--dsw-alias-brand-primary, LinkText);
+  background: var(--dsw-alias-bg-layer-2, #8882);
+}
+.dsh-ie button:is(:disabled, [aria-disabled='true']) { opacity: .45; cursor: default; }
+.dsh-ie :is(button, input, .dsh-ie-draw):focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary, Highlight);
+  outline-offset: 2px;
+}
+.dsh-ie-swatch span {
+  display: grid;
+  place-items: center;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: 1px solid var(--dsw-alias-border-l2, #8889);
+  border-radius: 50%;
+}
+.dsh-ie-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .5rem;
+  padding: .5rem 1rem;
+  border-block-end: 1px solid var(--dsw-alias-border-l1, #8885);
+}
+.dsh-ie-text input {
+  flex: 1 1 10rem;
+  min-inline-size: 0;
+  min-block-size: 2.25rem;
+  box-sizing: border-box;
+  padding: .3rem .6rem;
+  color: inherit;
+  background: var(--dsw-alias-bg-base, Canvas);
+  border: 1px solid var(--dsw-alias-border-l2, #999);
+  border-radius: 6px;
+  font: inherit;
+}
+.dsh-ie-stage {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  padding: .75rem;
+  container-type: size;
+  background: var(--dsw-alias-bg-base, Canvas);
+}
+.dsh-ie-board {
+  position: relative;
+  inline-size: min(100%, calc(100cqh * var(--dsh-ie-ratio)));
+  background-color: var(--dsw-alias-bg-layer-1, Canvas);
+  background-image: conic-gradient(#8883 25%, transparent 0 50%, #8883 0 75%, transparent 0);
+  background-size: 1rem 1rem;
+  box-shadow: 0 0 0 1px var(--dsw-alias-border-l1, #8885);
+}
+.dsh-ie-board canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+.dsh-ie-draw { cursor: crosshair; touch-action: none; }
+.dsh-ie-draw[aria-disabled='true'] { cursor: wait; }
+.dsh-ie-loading { padding: .5rem; color: var(--dsw-alias-label-secondary, CanvasText); }
+.dsh-ie-error { color: var(--dsw-alias-state-error-primary, #c43b3b); overflow-wrap: anywhere; }
+.dsh-ie-error:not(:empty) { padding: .55rem 1rem; }
+.dsh-ie-footer {
+  justify-content: end;
+  flex-wrap: wrap;
+  border-block-start: 1px solid var(--dsw-alias-border-l1, #8885);
+}
+.dsh-ie-footer button { padding-inline: .75rem; border-color: var(--dsw-alias-border-l2, #999); }
+.dsh-ie-footer .dsh-ie-done,
+.dsh-ie-footer .dsh-ie-done:enabled:not([aria-disabled='true']):hover {
+  background: var(--dsw-alias-brand-primary, Highlight);
+  border-color: transparent;
+  color: var(--dsw-alias-label-on-brand, #fff);
+}
+.dsh-ie-footer .dsh-ie-done:enabled:not([aria-disabled='true']):hover { filter: brightness(.92); }
+.dsh-ie-sr {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (pointer: coarse) {
+  .dsh-ie button { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
+  .dsh-ie-text input { min-block-size: 2.75rem; font-size: max(1rem, 1em); }
+}
+@media (forced-colors: active) {
+  .dsh-ie-swatch span { forced-color-adjust: none; }
+  .dsh-ie button[aria-pressed='true'] { border-color: Highlight; }
+}
+`;
+
+// modules/chat-image-editor/rail-css.js
+var railCss = `
+.dci-rail,.dci-preview,.dci-drop {
+  color: var(--dsw-alias-label-primary);
+  font: inherit;
+}
+.dci-rail-line { display: flex; align-items: center; gap: 3px; }
+.dci-page { flex: none; }
+.dci-action[aria-disabled='true'] { opacity: .5; cursor: default; }
+.dci-rail-notice:not(:empty) {
+  margin: 0 3px 4px;
+  font-size: 12px;
+  color: var(--dsw-alias-state-error-primary);
+  overflow-wrap: anywhere;
+}
+.dci-items {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 8px;
+  list-style: none;
+  margin: 0;
+  padding: 4px 3px 10px;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.dci-image,.dci-file {
+  flex: none;
+  box-sizing: border-box;
+  position: relative;
+  block-size: 64px;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-2);
+  overflow: hidden;
+}
+.dci-image { inline-size: 80px; }
+.dci-file { inline-size: 216px; }
+.dci-thumb {
+  display: block;
+  width: 100%; height: 100%;
+  border: 0; padding: 0;
+  background: none;
+  cursor: zoom-in;
+}
+.dci-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.dci-file-body {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 8px 52px 8px 8px;
+  height: 100%;
+  box-sizing: border-box;
+}
+.dci-file-body > svg { flex: none; color: var(--dsw-alias-brand-primary); }
+.dci-file-info { min-width: 0; display: grid; gap: 2px; }
+.dci-file-info > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dci-file-info > small { color: var(--dsw-alias-label-secondary); }
+.dci-item-actions {
+  position: absolute;
+  display: flex;
+  gap: 2px;
+  inset: 3px 3px auto auto;
+}
+.dci-action {
+  display: inline-grid;
+  place-items: center;
+  min-width: 24px;
+  min-height: 24px;
+  padding: 0;
+  color: var(--dsw-alias-label-primary);
+  background: var(--dsw-alias-bg-overlay);
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.dci-action:hover:not(:disabled) { background: var(--dsw-alias-bg-layer-2); }
+.dci-action:disabled { opacity: .5; cursor: default; }
+.dci-action:focus-visible,.dci-thumb:focus-visible {
+  outline: 2px solid var(--dsw-alias-brand-primary);
+  outline-offset: -2px;
+}
+.dci-failure {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 1px 4px;
+  font-size: 11px;
+  line-height: 1.2;
+  color: var(--dsw-alias-state-error-primary);
+  background: var(--dsw-alias-bg-overlay);
+  overflow-wrap: anywhere;
+}
+.dci-upload {
+  position: absolute;
+  inset: auto 0 0;
+  display: block;
+  width: 100%; height: 4px;
+  accent-color: var(--dsw-alias-brand-primary);
+}
+.dci-preview {
+  padding: 0;
+  border: 1px solid var(--dsw-alias-border-l2);
+  border-radius: 8px;
+  max-width: min(92vw, 1080px);
+  max-height: 92dvh;
+  background: var(--dsw-alias-bg-layer-1);
+}
+.dci-preview:modal { overscroll-behavior: contain; }
+.dci-preview::backdrop {
+  overflow: hidden;
+  overscroll-behavior: contain;
+  background: color-mix(in srgb, var(--dsw-alias-label-primary) 36%, transparent);
+}
+.dci-preview header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--dsw-alias-border-l1);
+}
+.dci-preview h1 { margin: 0; min-width: 0; overflow-wrap: anywhere; font-size: 14px; }
+.dci-preview > img { display: block; max-width: 100%; max-height: 78dvh; object-fit: contain; margin: auto; }
+.dci-drop {
+  position: fixed;
+  inset: 10px;
+  z-index: 999;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 8px;
+  border: 2px dashed var(--dsw-alias-brand-primary);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--dsw-alias-bg-base) 90%, transparent);
+  pointer-events: none;
+}
+@media (pointer: coarse) {
+  .dci-action { min-width: 29px; min-height: 29px; }
+  .dci-image { inline-size: 97px; }
+}
+`;
+
+// modules/chat-image-editor/rail.js
+var DRAG_TOKEN = "application/x-dsh-file";
+var styles = railCss + editorCss;
+function droppedDirectories(transfer, files) {
+  let index = 0;
+  const directories = /* @__PURE__ */ new Set();
+  for (const item of transfer.items) {
+    if (item.kind !== "file") continue;
+    const file = files[index++];
+    if (file && item.webkitGetAsEntry?.()?.isDirectory) directories.add(file);
+  }
+  return directories;
+}
+function fileSize(bytes) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+}
+function createDropRouter(readFileDrag) {
+  const rails = /* @__PURE__ */ new Set();
+  let current = null;
+  let depth = 0;
+  let uninstall;
+  const reset = () => {
+    current?.setDrag(false);
+    current = null;
+    depth = 0;
+  };
+  function choose(target, internal) {
+    if (document.querySelector('dialog:modal, [role="dialog"][aria-modal="true"]')) return;
+    const card = target instanceof Element ? target.closest("[data-composer-card]") : null;
+    const visible = [...rails].filter((rail) => rail.root.isConnected && rail.root.getClientRects().length && !rail.root.closest("[inert], [hidden]"));
+    const addressed = visible.find((rail) => rail.card === card);
+    if (internal || addressed) return addressed;
+    return visible.find((rail) => rail.card?.contains(document.activeElement) && rail.props.current.canAcceptDrop) ?? visible.find((rail) => rail.props.current.canAcceptDrop) ?? visible[0];
+  }
+  function route(event) {
+    const transfer = event.dataTransfer;
+    if (!transfer) return;
+    const internal = transfer.types.includes(DRAG_TOKEN);
+    if (!internal && !transfer.types.includes("Files")) return;
+    event.preventDefault();
+    if (event.type === "dragleave") {
+      const outside = event.clientX <= 0 || event.clientY <= 0 || event.clientX >= window.innerWidth || event.clientY >= window.innerHeight;
+      if (--depth <= 0 || outside) reset();
+      return;
+    }
+    const rail = choose(event.target, internal);
+    const props = rail?.props.current;
+    if (event.type === "drop") {
+      reset();
+      if (!props?.canAcceptDrop) return;
+      const internalFile = internal ? readFileDrag(transfer) : void 0;
+      const files = internalFile ? [internalFile] : [...transfer.files];
+      if (files.length) props.onAddFiles(files, internalFile ? void 0 : droppedDirectories(transfer, files));
+      return;
+    }
+    transfer.dropEffect = props?.canAcceptDrop ? "copy" : "none";
+    if (!internal && rail !== current) {
+      reset();
+      current = rail;
+      current?.setDrag(true);
+    }
+    if (event.type === "dragenter") depth++;
+  }
+  const events = ["dragenter", "dragover", "dragleave", "drop"];
+  return (rail) => {
+    rails.add(rail);
+    if (!uninstall) {
+      for (const event of events) document.addEventListener(event, route);
+      window.addEventListener("dragend", reset);
+      uninstall = () => {
+        for (const event of events) document.removeEventListener(event, route);
+        window.removeEventListener("dragend", reset);
+      };
+    }
+    return () => {
+      if (rail === current) reset();
+      rails.delete(rail);
+      if (!rails.size) {
+        uninstall();
+        uninstall = void 0;
+      }
+    };
+  };
+}
+function createRail(React2, createPortal3, readFileDrag) {
+  const { createElement: h3, useEffect: useEffect2, useId: useId3, useLayoutEffect: useLayoutEffect3, useRef: useRef3, useState: useState3 } = React2;
+  const Editor = createEditor(React2, createPortal3);
+  const registerDrop = createDropRouter(readFileDrag);
+  function Preview({ image, onClose, t }) {
+    const dialog = useRef3(null);
+    const id = useId3();
+    useLayoutEffect3(() => {
+      const node = dialog.current;
+      node.showModal();
+      return () => {
+        if (node.open) node.close();
+      };
+    }, []);
+    const title = image.file.name || t("rail.image");
+    return createPortal3(h3(
+      "dialog",
+      { ref: dialog, className: "dci-preview", "aria-labelledby": id, closedby: "any", onClose },
+      h3("header", null, h3("h1", { id }, title), h3("button", {
+        type: "button",
+        autoFocus: true,
+        className: "dci-action",
+        "aria-label": t("rail.close"),
+        title: t("rail.close"),
+        onClick: () => dialog.current.close()
+      }, h3(X, { size: 18, "aria-hidden": true }))),
+      h3("img", { src: image.previewUrl, alt: title })
+    ), document.body);
+  }
+  function Rail(props) {
+    const {
+      attachments,
+      canAcceptDrop,
+      onAddFiles,
+      onRemoveAttachment,
+      uploads,
+      onRetryFile,
+      uploadFailureText,
+      dropLimits,
+      useSession,
+      useInput,
+      t
+    } = props;
+    const inline = useSession((state) => Boolean(state?.subagent));
+    const phase = useInput((state) => state?.phase);
+    const mayRemove = phase === "plain" || phase === "claimed";
+    const [preview, setPreview] = useState3(null);
+    const [selected, setSelected] = useState3(null);
+    const [drag, setDrag] = useState3(false);
+    const [busy, setBusy] = useState3(false);
+    const [error, setError] = useState3(null);
+    const [fullNotice, showFullNotice] = useState3(false);
+    const [edges, setEdges] = useState3({ previous: false, next: false });
+    const root = useRef3(null);
+    const track = useRef3(null);
+    const previousCount = useRef3(null);
+    const count = attachments.length;
+    const hasItems = count > 0;
+    const full = Boolean(dropLimits && attachments.filter((item) => item.kind === "image").length >= dropLimits.count);
+    const transaction = useRef3(null);
+    const latest = useRef3(null);
+    latest.current = { ...props, inline, mayRemove };
+    useEffect2(() => registerDrop({
+      root: root.current,
+      card: root.current.closest("[data-composer-card]"),
+      props: latest,
+      setDrag
+    }), []);
+    function updateEdges() {
+      const el = track.current;
+      if (!el) return;
+      const overflow = el.scrollWidth > el.parentElement.clientWidth + 1;
+      const previous = overflow && el.scrollLeft > 1;
+      const next = overflow && el.scrollLeft < el.scrollWidth - el.clientWidth - 1;
+      setEdges((old) => old.previous === previous && old.next === next ? old : { previous, next });
+    }
+    useLayoutEffect3(() => {
+      const el = track.current;
+      if (el && previousCount.current !== null && count > previousCount.current) el.scrollLeft = el.scrollWidth;
+      previousCount.current = count;
+      updateEdges();
+    }, [count]);
+    useEffect2(() => {
+      const el = track.current;
+      if (!el) return;
+      const observer = new ResizeObserver(updateEdges);
+      observer.observe(el);
+      observer.observe(el.parentElement);
+      const wheel = (event) => {
+        if (!event.deltaY || event.ctrlKey || el.scrollWidth <= el.clientWidth + 1) return;
+        event.preventDefault();
+        const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? el.clientWidth : 1;
+        el.scrollLeft += event.deltaX ? event.deltaX * scale : Math.max(-60, Math.min(60, event.deltaY * scale));
+      };
+      el.addEventListener("wheel", wheel, { passive: false });
+      return () => {
+        observer.disconnect();
+        el.removeEventListener("wheel", wheel);
+      };
+    }, [hasItems]);
+    useEffect2(() => {
+      if (!full) showFullNotice(false);
+    }, [full]);
+    useLayoutEffect3(() => () => {
+      const tx = transaction.current;
+      if (tx) {
+        clearTimeout(tx.timer);
+        transaction.current = null;
+        tx.resolve(false);
+      }
+    }, []);
+    function finish(tx, failure = null) {
+      if (transaction.current !== tx) return;
+      clearTimeout(tx.timer);
+      transaction.current = null;
+      setError(failure);
+      setBusy(false);
+      if (!failure) setSelected(null);
+      tx.resolve(!failure);
+    }
+    function fail(tx, failure) {
+      if (transaction.current !== tx || tx.failure) return;
+      clearTimeout(tx.timer);
+      tx.failure = failure;
+      setError(failure);
+    }
+    useLayoutEffect3(() => {
+      const tx = transaction.current;
+      if (!tx) return;
+      const next = nextReplacement(tx, latest.current);
+      if (next.kind === "done") return finish(tx);
+      if (next.kind === "rolled-back") return finish(tx, tx.failure);
+      if (next.kind === "error") return fail(tx, next);
+      if (next.kind === "rollback-blocked") tx.rollbackRequested = false;
+      if (next.kind === "rollback") {
+        tx.rollbackRequested = true;
+        onRemoveAttachment(next.id);
+        return;
+      }
+      if (tx.failure || next.kind === "admitting") return;
+      if (!tx.admitted) {
+        tx.admitted = true;
+        clearTimeout(tx.timer);
+        tx.timer = setTimeout(() => fail(tx, { key: "rail.uploadFailed" }), 45e3);
+      }
+      if (next.kind === "remove-original") {
+        tx.removing = true;
+        onRemoveAttachment(tx.originalId);
+      }
+    });
+    function closeEditor() {
+      if (!transaction.current || transaction.current.failure) {
+        setSelected(null);
+        setError(null);
+      }
+    }
+    function save2(file) {
+      if (!canAcceptDrop || !attachments.some((item) => item.id === selected?.id)) {
+        setError({ key: "rail.sourceChanged" });
+        return Promise.resolve(false);
+      }
+      if (full) {
+        setError({ key: "rail.full" });
+        return Promise.resolve(false);
+      }
+      if (transaction.current) return Promise.resolve(false);
+      setError(null);
+      setBusy(true);
+      return new Promise((resolve) => {
+        const tx = { file, originalId: selected.id, admitted: false, removing: false, resolve };
+        transaction.current = tx;
+        tx.timer = setTimeout(() => fail(tx, { key: "rail.notAdded" }), 1500);
+        try {
+          onAddFiles([file]);
+        } catch {
+          fail(tx, { key: "rail.notAdded" });
+        }
+      });
+    }
+    const action = (Icon2, label, onClick, disabled) => h3("button", {
+      type: "button",
+      className: "dci-action",
+      title: label,
+      "aria-label": label,
+      onClick,
+      disabled
+    }, h3(Icon2, { size: 15, "aria-hidden": true }));
+    const page = (direction, Icon2, key) => {
+      const available = direction < 0 ? edges.previous : edges.next;
+      const label = t(key);
+      return h3("button", {
+        type: "button",
+        className: "dci-action dci-page",
+        title: label,
+        "aria-label": label,
+        "aria-disabled": !available,
+        onClick: () => {
+          if (available) track.current.scrollLeft += direction * Math.max(track.current.clientWidth - 64, 64);
+        }
+      }, h3(Icon2, { size: 15, "aria-hidden": true }));
+    };
+    const itemView = (item) => {
+      const { id, file } = item;
+      const image = item.kind === "image";
+      const name = file.name || t(image ? "rail.image" : "rail.file");
+      const upload = uploads[id];
+      const failed = upload?.status === "error";
+      const message = failed ? upload.reason ? uploadFailureText(upload.reason) : t("rail.uploadError") : "";
+      const label = (key) => t(key, { name });
+      return h3(
+        "li",
+        { key: id, className: image ? "dci-image" : "dci-file", "aria-busy": upload?.status === "uploading" },
+        image ? h3(
+          "button",
+          {
+            type: "button",
+            className: "dci-thumb",
+            title: label("rail.preview"),
+            "aria-label": label("rail.preview"),
+            onClick: () => setPreview(item)
+          },
+          h3("img", { src: item.previewUrl, alt: "", draggable: false })
+        ) : h3(
+          "span",
+          { className: "dci-file-body" },
+          h3(FileText, { size: 20, "aria-hidden": true }),
+          h3(
+            "span",
+            { className: "dci-file-info" },
+            h3("span", { title: name }, name),
+            h3("small", null, fileSize(file.size))
+          )
+        ),
+        failed && h3("span", { className: "dci-failure", role: "status" }, message),
+        h3(
+          "span",
+          { className: "dci-item-actions" },
+          failed && !upload.reason && action(RefreshCw, label("rail.retry"), () => onRetryFile(id), !canAcceptDrop),
+          image && isEditableImage(file) && action(Pencil, label("rail.edit"), () => {
+            if (full) {
+              showFullNotice(true);
+              return;
+            }
+            setError(null);
+            setSelected(item);
+          }, !canAcceptDrop),
+          action(X, label("rail.remove"), () => onRemoveAttachment(id), !mayRemove)
+        ),
+        upload?.status === "uploading" && h3("progress", {
+          className: "dci-upload",
+          max: usableTotal(upload),
+          value: upload.total > 0 ? Math.min(upload.loaded, upload.total) : void 0,
+          "aria-label": label("rail.uploading")
+        })
+      );
+    };
+    return h3(
+      "div",
+      { className: "dci-rail", ref: root },
+      h3("style", null, styles),
+      hasItems && h3(
+        "div",
+        { className: "dci-rail-line" },
+        (edges.previous || edges.next) && page(-1, ChevronLeft, "rail.previous"),
+        h3("ul", { ref: track, className: "dci-items", "aria-label": t("rail.attachments"), onScroll: updateEdges }, attachments.map(itemView)),
+        (edges.previous || edges.next) && page(1, ChevronRight, "rail.next")
+      ),
+      hasItems && h3("div", { className: "dci-rail-notice", role: "status" }, full && fullNotice ? t("rail.full") : ""),
+      drag && createPortal3(h3(
+        "div",
+        { className: "dci-drop" },
+        h3(Image2, { size: 30, "aria-hidden": true }),
+        h3("strong", null, t(canAcceptDrop ? "rail.drop" : "rail.dropBlocked")),
+        canAcceptDrop && dropLimits && h3("small", null, t("rail.limits", dropLimits))
+      ), document.body),
+      preview && attachments.some((item) => item.id === preview.id) && h3(Preview, { image: preview, t, onClose: () => setPreview(null) }),
+      selected && h3(Editor, {
+        attachment: selected,
+        t,
+        onClose: closeEditor,
+        onSave: save2,
+        dismissFailed: Boolean(busy && error && !mayRemove),
+        busy,
+        error: error?.reason ? uploadFailureText(error.reason) : error ? t(error.key) : void 0
+      })
+    );
+  }
+  return (props) => h3(Rail, { ...props, key: props.sessionId ?? "" });
+}
+function usableTotal(upload) {
+  return upload.total > 0 ? upload.total : void 0;
+}
+
+// modules/chat-image-editor/entry.js
+var SLOT2 = "conversation.input.attachments";
+var NS2 = "local-chat-image-editor";
+var inject2 = ["slots", "locale"];
+function apply2(ctx) {
+  ctx.effect(() => ctx.locale.register(NS2, { en: en_default.ui, zh: zh_default.ui }), `${NS2}: translations`);
+  const Rail = createRail(import_react4.default, import_react_dom2.createPortal, (transfer) => ctx.get("fileDrag")?.read(transfer));
+  ctx.slots.inject(SLOT2, () => ctx.slots.register({ name: SLOT2, priority: -1, locale: NS2 }, Rail));
+}
+
+// modules/composer-resize/client.js
+var import_react5 = require("react");
+
+// modules/composer-resize/height.js
+var MIN_HEIGHT = 52;
+var MIN_TRANSCRIPT_SPACE = 48;
+function restoreHeight(value) {
+  const height = Number(value);
+  return Number.isSafeInteger(height) && height >= MIN_HEIGHT ? height : null;
+}
+function maxDraftHeight(availableHeight, chromeHeight) {
+  return Math.max(MIN_HEIGHT, Math.floor(Math.min(availableHeight * 0.6, availableHeight - chromeHeight - MIN_TRANSCRIPT_SPACE)));
+}
+function gripMove(gesture, x, y) {
+  const delta = gesture.startY - y;
+  gesture.resizing ||= Math.abs(delta) >= 3;
+  gesture.moved ||= gesture.resizing || Math.abs(gesture.startX - x) >= 3;
+  return gesture.resizing ? delta : 0;
+}
+function resizeHeight(start, delta, max) {
+  const target = Math.min(max, Math.max(MIN_HEIGHT, Math.round(start + delta)));
+  if (delta > 0) return Math.max(start, target);
+  if (delta < 0) return Math.min(start, target);
+  return start;
+}
+
+// modules/composer-resize/locale/en.json
+var en_default2 = {
+  height: "Message input height",
+  shorter: "Decrease message input height",
+  taller: "Increase message input height",
+  drag: "Drag up to expand. Click or double-click for automatic height.",
+  reset: "Restore automatic message input height"
+};
+
+// modules/composer-resize/locale/zh.json
+var zh_default2 = {
+  height: "\u8F93\u5165\u6846\u9AD8\u5EA6",
+  shorter: "\u964D\u4F4E\u8F93\u5165\u6846\u9AD8\u5EA6",
+  taller: "\u589E\u52A0\u8F93\u5165\u6846\u9AD8\u5EA6",
+  drag: "\u5411\u4E0A\u62D6\u52A8\u4EE5\u589E\u9AD8\uFF0C\u8F7B\u70B9\u6216\u53CC\u51FB\u6062\u590D\u81EA\u52A8\u9AD8\u5EA6\u3002",
+  reset: "\u6062\u590D\u8F93\u5165\u6846\u81EA\u52A8\u9AD8\u5EA6"
+};
+
+// modules/composer-resize/client.js
+var SLOT3 = "conversation.input.overlay";
+var NS3 = "smoother-dsh-composer-resize";
+var KEY = `${NS3}.height`;
+var MARK = "data-sdsh-composer-resize";
+var EDITOR = '[data-composer-input]:not([aria-haspopup="menu"])';
+var SCROLL = `[data-input-scroll]:has(${EDITOR})`;
+var CARD = `[data-composer-card]:has(> [data-composer-overlay] [${MARK}]):has(> ${SCROLL})`;
+var STEP = 32;
+var css2 = `
+  [${MARK}] { display: none; }
+  ${CARD} { --sdsh-resize-target: 24px; padding-block-start: var(--sdsh-resize-target); }
+  ${CARD} > [data-composer-overlay] [${MARK}] {
+    position: absolute; inset-block-start: 0; inset-inline: 0; display: flex;
+    justify-content: center; gap: 4px; pointer-events: none;
+  }
+  [${MARK}] button {
+    display: grid; place-items: center; pointer-events: auto; cursor: pointer;
+    min-inline-size: var(--sdsh-resize-target); min-block-size: var(--sdsh-resize-target);
+    appearance: none; padding: 0; border: 0; border-radius: 6px;
+    background: transparent; color: var(--dsw-alias-label-secondary);
+  }
+  [${MARK}] button:not([aria-disabled='true']):hover { background: var(--dsw-alias-interactive-bg-hover); }
+  [${MARK}] button[aria-disabled='true'] { opacity: .5; cursor: default; }
+  [${MARK}] button:focus-visible { outline: 2px solid var(--dsw-alias-state-business-primary); outline-offset: -2px; }
+  [${MARK}] .sdsh-resize-grip { cursor: ns-resize; touch-action: pan-x; user-select: none; min-inline-size: 52px; }
+  @media (pointer: coarse) { ${CARD} { --sdsh-resize-target: 44px; } }
+`;
+var listeners = /* @__PURE__ */ new Set();
+var savedHeight;
+function snapshot() {
+  if (savedHeight === void 0) {
+    try {
+      savedHeight = restoreHeight(window.localStorage.getItem(KEY));
+    } catch {
+      savedHeight = null;
+    }
+  }
+  return savedHeight;
+}
+function subscribe(listener) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+function save(height) {
+  if (height === snapshot()) return;
+  savedHeight = height;
+  try {
+    if (height === null) window.localStorage.removeItem(KEY);
+    else window.localStorage.setItem(KEY, String(height));
+  } catch {
+  }
+  for (const listener of listeners) listener();
+}
+function layoutAt(control) {
+  const card = control?.closest("[data-composer-card]");
+  const scroll = card?.querySelector(":scope > [data-input-scroll]");
+  if (!scroll) return null;
+  const seat = card.closest("[data-composer-seat]");
+  return { scroll, seat, pane: seat?.parentElement };
+}
+function measure({ scroll, seat, pane }) {
+  const height = scroll.offsetHeight;
+  const available = Math.min(
+    window.innerHeight,
+    window.visualViewport?.height ?? Infinity,
+    pane?.clientHeight || window.innerHeight
+  );
+  const chrome = Math.max(0, (seat?.offsetHeight ?? height) - height);
+  return { height, max: maxDraftHeight(available, chrome) };
+}
+function ComposerResize({ t }) {
+  const id = (0, import_react5.useId)();
+  const root = (0, import_react5.useRef)(null);
+  const saved = (0, import_react5.useSyncExternalStore)(subscribe, snapshot, () => null);
+  const [preview, setPreview] = (0, import_react5.useState)(null);
+  const [size, setSize] = (0, import_react5.useState)(null);
+  const drag = (0, import_react5.useRef)(null);
+  const dragged = (0, import_react5.useRef)(false);
+  const height = preview ?? saved;
+  (0, import_react5.useLayoutEffect)(() => {
+    const view = layoutAt(root.current);
+    if (!view) return;
+    const update = () => {
+      const next = measure(view);
+      setSize((previous) => previous?.height === next.height && previous?.max === next.max ? previous : next);
+    };
+    update();
+    const observer = new ResizeObserver(update);
+    for (const element of [view.scroll, view.seat, view.pane]) if (element) observer.observe(element);
+    window.visualViewport?.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.visualViewport?.removeEventListener("resize", update);
+    };
+  }, []);
+  const changeBy = (control, delta) => {
+    const view = layoutAt(control);
+    if (!view) return;
+    const { height: height2, max } = measure(view);
+    const next = resizeHeight(height2, delta, max);
+    if (next !== height2) save(next);
+  };
+  const onPointerDown = (event) => {
+    if (!event.isPrimary || event.button !== 0 || drag.current) return;
+    const view = layoutAt(event.currentTarget);
+    if (!view) return;
+    event.currentTarget.setPointerCapture(event.pointerId);
+    dragged.current = false;
+    drag.current = {
+      ...measure(view),
+      pointerId: event.pointerId,
+      startX: event.clientX,
+      startY: event.clientY,
+      resizing: false,
+      moved: false
+    };
+  };
+  const updateDrag = (event, done) => {
+    const start = drag.current;
+    if (!start || start.pointerId !== event.pointerId) return;
+    const delta = gripMove(start, event.clientX, event.clientY);
+    dragged.current = start.moved;
+    const next = resizeHeight(start.height, delta, size?.max ?? start.max);
+    if (done) {
+      drag.current = null;
+      if (next !== start.height) save(next);
+      setPreview(null);
+    } else setPreview(next === start.height ? null : next);
+  };
+  const cancelDrag = (event) => {
+    if (drag.current?.pointerId !== event.pointerId) return;
+    dragged.current = true;
+    drag.current = null;
+    setPreview(null);
+  };
+  const keepDraftFocus = (event) => event.preventDefault();
+  const stepButton = (key, Icon2, delta) => {
+    const atLimit = size !== null && resizeHeight(size.height, delta, size.max) === size.height;
+    return (0, import_react5.createElement)("button", {
+      type: "button",
+      title: t(key),
+      "aria-label": t(key),
+      "aria-disabled": atLimit,
+      onMouseDown: keepDraftFocus,
+      onClick: (event) => {
+        if (!atLimit) changeBy(event.currentTarget, delta);
+      }
+    }, (0, import_react5.createElement)(Icon2, { size: 14, "aria-hidden": true }));
+  };
+  const activeCard = `[data-composer-card]:has(> [data-composer-overlay] [${MARK}=${JSON.stringify(id)}])`;
+  const manual = height === null ? "" : `
+    ${activeCard} > ${SCROLL} {
+      --sdsh-draft-height: max(${MIN_HEIGHT}px, min(${Math.min(height, size?.max ?? height)}px, 60dvh));
+      height: var(--sdsh-draft-height); max-height: none;
+    }
+    ${activeCard} > ${SCROLL} ${EDITOR} { min-height: var(--sdsh-draft-height); }
+  `;
+  return (0, import_react5.createElement)(
+    "div",
+    { ref: root, [MARK]: id, role: "group", "aria-label": t("height") },
+    (0, import_react5.createElement)("style", null, css2 + manual),
+    stepButton("shorter", Minus, -STEP),
+    (0, import_react5.createElement)("button", {
+      type: "button",
+      className: "sdsh-resize-grip",
+      title: t("drag"),
+      "aria-label": t("reset"),
+      "aria-description": t("drag"),
+      "aria-keyshortcuts": "ArrowUp ArrowDown Home",
+      onMouseDown: keepDraftFocus,
+      onPointerDown,
+      onPointerMove: (event) => updateDrag(event, false),
+      onPointerUp: (event) => updateDrag(event, true),
+      onPointerCancel: cancelDrag,
+      onLostPointerCapture: cancelDrag,
+      onClick: (event) => {
+        if (event.detail === 0 || !dragged.current) save(null);
+      },
+      onKeyDown: (event) => {
+        if (event.key === "Home") save(null);
+        else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          changeBy(event.currentTarget, event.key === "ArrowUp" ? STEP : -STEP);
+        } else return;
+        event.preventDefault();
+      }
+    }, (0, import_react5.createElement)(GripHorizontal, { size: 16, "aria-hidden": true })),
+    stepButton("taller", Plus, STEP)
+  );
+}
+var inject3 = ["slots", "locale"];
+function apply3(ctx) {
+  if (!globalThis.CSS?.supports("selector(:has(*))")) return;
+  ctx.effect(() => ctx.locale.register(NS3, { en: en_default2, zh: zh_default2 }));
+  ctx.slots.inject(SLOT3, () => ctx.slots.register({ name: SLOT3, id: NS3, locale: NS3 }, ComposerResize));
+}
+
+// client-entry.js
+function apply4(ctx) {
+  ctx.inject(inject2, apply2);
+  ctx.inject(inject, apply);
+  ctx.inject(inject3, apply3);
+}
+/*! Bundled license information:
+
+lucide-react/dist/esm/shared/src/utils/mergeClasses.js:
+lucide-react/dist/esm/shared/src/utils/toKebabCase.js:
+lucide-react/dist/esm/shared/src/utils/toCamelCase.js:
+lucide-react/dist/esm/shared/src/utils/toPascalCase.js:
+lucide-react/dist/esm/defaultAttributes.js:
+lucide-react/dist/esm/shared/src/utils/hasA11yProp.js:
+lucide-react/dist/esm/Icon.js:
+lucide-react/dist/esm/createLucideIcon.js:
+lucide-react/dist/esm/icons/arrow-up-right.js:
+lucide-react/dist/esm/icons/check.js:
+lucide-react/dist/esm/icons/chevron-left.js:
+lucide-react/dist/esm/icons/chevron-right.js:
+lucide-react/dist/esm/icons/circle.js:
+lucide-react/dist/esm/icons/crop.js:
+lucide-react/dist/esm/icons/file-text.js:
+lucide-react/dist/esm/icons/grip-horizontal.js:
+lucide-react/dist/esm/icons/image.js:
+lucide-react/dist/esm/icons/minus.js:
+lucide-react/dist/esm/icons/pencil.js:
+lucide-react/dist/esm/icons/plus.js:
+lucide-react/dist/esm/icons/refresh-cw.js:
+lucide-react/dist/esm/icons/rotate-ccw.js:
+lucide-react/dist/esm/icons/square.js:
+lucide-react/dist/esm/icons/type.js:
+lucide-react/dist/esm/icons/undo-2.js:
+lucide-react/dist/esm/icons/x.js:
+lucide-react/dist/esm/lucide-react.js:
+  (**
+   * @license lucide-react v0.577.0 - ISC
+   *
+   * This source code is licensed under the ISC license.
+   * See the LICENSE file in the root directory of this source tree.
+   *)
+*/
+return module.exports;}});

@@ -1,0 +1,501 @@
+import { ArrowUpRight, Check, Circle, Crop, Pencil, Square, Type, Undo2, X } from 'lucide-react'
+
+const MAX_PREVIEW_SIDE = 1440
+const MAX_EXPORT_SIDE = 8192
+const MAX_EXPORT_PIXELS = 32 * 1024 * 1024
+const tools = { rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: Type, crop: Crop }
+const colors = { red: '#ed3434', yellow: '#ffce3a', green: '#24bf75', blue: '#3079f3', white: '#fff', black: '#161616' }
+const directions = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] }
+const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10]
+const tag = (bytes, offset, length = 4) => String.fromCharCode(...bytes.subarray(offset, offset + length))
+const readBytes = async (file, offset, length) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer())
+
+export function isEditableImage(file) {
+  return file?.type === 'image/png' || file?.type === 'image/jpeg' || file?.type === 'image/webp'
+}
+
+// Stop at the first decisive header; PNG metadata can be skipped without reading its payloads.
+export async function inspectImageFormat(file) {
+  const head = await readBytes(file, 0, 30)
+  if (['GIF87a', 'GIF89a'].includes(tag(head, 0, 6))) return 'animated'
+  if (file.type === 'image/png' && pngSignature.every((byte, i) => head[i] === byte)) {
+    let offset = 8
+    let windowStart = 0
+    let bytes = head
+    while (offset + 12 <= file.size) {
+      if (offset + 8 > windowStart + bytes.length) {
+        windowStart = offset
+        bytes = await readBytes(file, offset, 4096)
+      }
+      const i = offset - windowStart
+      const length = new DataView(bytes.buffer).getUint32(i)
+      const chunk = tag(bytes, i + 4)
+      const end = offset + length + 12
+      if (end > file.size || length > 0x7fffffff) break
+      if (offset === 8 && (chunk !== 'IHDR' || length !== 13)) break
+      if (chunk === 'acTL' && length === 8) return 'animated'
+      if (chunk === 'IDAT') return 'static'
+      if (chunk === 'IEND') break
+      offset = end
+    }
+  }
+  if (file.type === 'image/jpeg' && head[0] === 255 && head[1] === 216 && head[2] === 255) return 'static'
+  if (file.type === 'image/webp' && head.length >= 20 && tag(head, 0) === 'RIFF' && tag(head, 8) === 'WEBP') {
+    const size = new DataView(head.buffer)
+    const riffEnd = size.getUint32(4, true) + 8
+    const chunkSize = size.getUint32(16, true)
+    if (riffEnd <= file.size && 20 + chunkSize + (chunkSize % 2) <= riffEnd) {
+      const chunk = tag(head, 12)
+      if (chunk === 'VP8X' && chunkSize === 10) return head[20] & 2 ? 'animated' : 'static'
+      if ((chunk === 'VP8 ' || chunk === 'VP8L') && chunkSize > 0) return 'static'
+    }
+  }
+  return 'invalid'
+}
+
+function clampPoint({ x, y }, { x: left, y: top, width, height }) {
+  return { x: Math.max(left, Math.min(left + width, x)), y: Math.max(top, Math.min(top + height, y)) }
+}
+
+export function cropBounds(start, end, viewport) {
+  const a = clampPoint(start, viewport)
+  const b = clampPoint(end, viewport)
+  if (a.x === b.x || a.y === b.y) return null
+  const x = Math.floor(Math.min(a.x, b.x))
+  const y = Math.floor(Math.min(a.y, b.y))
+  return { x, y, width: Math.ceil(Math.max(a.x, b.x)) - x, height: Math.ceil(Math.max(a.y, b.y)) - y }
+}
+
+export function previewSize(width, height) {
+  const scale = Math.min(1, MAX_PREVIEW_SIDE / Math.max(width, height))
+  return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
+}
+
+function drawAnnotations(ctx, operations) {
+  for (const op of operations) {
+    if (op.kind === 'crop') continue
+    const { a, b, color, weight } = op
+    ctx.strokeStyle = ctx.fillStyle = color
+    ctx.lineWidth = weight
+    ctx.lineJoin = ctx.lineCap = 'round'
+    if (op.kind === 'text') {
+      ctx.font = `600 ${op.size}px system-ui, sans-serif`
+      ctx.textBaseline = 'top'
+      const x = Math.max(op.view.x, Math.min(a.x, op.view.x + op.view.width - ctx.measureText(op.text).width))
+      const y = Math.max(op.view.y, Math.min(a.y, op.view.y + op.view.height - op.size * 1.25))
+      ctx.fillText(op.text, x, y, op.view.width)
+      continue
+    }
+    ctx.beginPath()
+    if (op.kind === 'rectangle') {
+      ctx.rect(a.x, a.y, b.x - a.x, b.y - a.y)
+    } else if (op.kind === 'ellipse') {
+      ctx.ellipse((a.x + b.x) / 2, (a.y + b.y) / 2, Math.abs(a.x - b.x) / 2, Math.abs(a.y - b.y) / 2, 0, 0, Math.PI * 2)
+    } else if (op.kind === 'arrow') {
+      const angle = Math.atan2(b.y - a.y, b.x - a.x)
+      const head = Math.min(weight * 5, Math.hypot(b.x - a.x, b.y - a.y) / 2)
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
+      ctx.moveTo(b.x - head * Math.cos(angle - Math.PI / 6), b.y - head * Math.sin(angle - Math.PI / 6))
+      ctx.lineTo(b.x, b.y)
+      ctx.lineTo(b.x - head * Math.cos(angle + Math.PI / 6), b.y - head * Math.sin(angle + Math.PI / 6))
+    } else if (op.points.length === 1) {
+      ctx.arc(a.x, a.y, weight / 2, 0, Math.PI * 2)
+      ctx.fill()
+      continue
+    } else {
+      ctx.moveTo(a.x, a.y)
+      for (const point of op.points) ctx.lineTo(point.x, point.y)
+    }
+    ctx.stroke()
+  }
+}
+
+function drawBase(canvas, image, view) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return false
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.drawImage(image, view.x, view.y, view.width, view.height, 0, 0, canvas.width, canvas.height)
+  return true
+}
+
+function drawOverlay(canvas, view, operations, draft, anchor, cursor) {
+  const ctx = canvas.getContext('2d')
+  if (!ctx) return
+  const sx = canvas.width / view.width
+  const sy = canvas.height / view.height
+  const unit = 1 / Math.min(sx, sy)
+  ctx.setTransform(1, 0, 0, 1, 0, 0)
+  ctx.clearRect(0, 0, canvas.width, canvas.height)
+  ctx.setTransform(sx, 0, 0, sy, -view.x * sx, -view.y * sy)
+  drawAnnotations(ctx, operations)
+  if (draft?.kind === 'crop') {
+    const box = cropBounds(draft.a, draft.b, view)
+    if (box) {
+      ctx.beginPath()
+      ctx.rect(view.x, view.y, view.width, view.height)
+      ctx.rect(box.x, box.y, box.width, box.height)
+      ctx.fillStyle = '#0008'
+      ctx.fill('evenodd')
+      ctx.strokeStyle = '#fff'
+      ctx.lineWidth = unit * 2
+      ctx.setLineDash([unit * 5, unit * 4])
+      ctx.strokeRect(box.x, box.y, box.width, box.height)
+      ctx.setLineDash([])
+    }
+  } else if (draft) {
+    drawAnnotations(ctx, [draft])
+  }
+  for (const p of [anchor, cursor]) {
+    if (!p) continue
+    ctx.beginPath()
+    ctx.arc(p.x, p.y, 5 * unit, 0, Math.PI * 2)
+    ctx.fillStyle = '#fff'
+    ctx.strokeStyle = '#171717'
+    ctx.lineWidth = 2 * unit
+    ctx.fill()
+    ctx.stroke()
+  }
+}
+
+export async function exportPng(image, original, view, operations) {
+  const { width, height } = view
+  if (Math.max(width, height) > MAX_EXPORT_SIDE || width * height > MAX_EXPORT_PIXELS) throw new Error('Canvas size limit')
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  try {
+    if (!drawBase(canvas, image, view)) throw new Error('Canvas context unavailable')
+    const ctx = canvas.getContext('2d')
+    ctx.translate(-view.x, -view.y)
+    drawAnnotations(ctx, operations)
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, 'image/png'))
+    if (!blob) throw new Error('PNG encoding failed')
+    const name = original.name.replace(/\.[^.]+$/, '') || 'image'
+    const stem = /-edited$/i.test(name) ? name : `${name}-edited`
+    return new File([blob], `${stem}.png`, { type: 'image/png' })
+  } finally {
+    canvas.width = canvas.height = 0
+  }
+}
+
+export function createEditor(React, createPortal) {
+  const { createElement: h, useEffect, useId, useLayoutEffect, useRef, useState } = React
+
+  return function Editor({ attachment, t, onClose, onSave, busy, error, dismissFailed }) {
+    const dialog = useRef(null)
+    const cancelButton = useRef(null)
+    const base = useRef(null)
+    const board = useRef(null)
+    const pointer = useRef(null)
+    const anchor = useRef(null)
+    const cursor = useRef(null)
+    const keyboardStroke = useRef(null)
+    const draft = useRef(null)
+    const frame = useRef(0)
+    const savingLock = useRef(false)
+    const id = useId()
+    const file = attachment.file
+    const [source, setSource] = useState(null)
+    const [operations, setOperations] = useState([])
+    const [tool, setTool] = useState('rectangle')
+    const [color, setColor] = useState('red')
+    const [text, setText] = useState('')
+    const [saving, setSaving] = useState(false)
+    const [localError, setLocalError] = useState('')
+    const image = source?.file === file ? source.image : null
+    const startingView = image && { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight }
+    const view = operations.findLast(op => op.kind === 'crop')?.view ?? startingView
+    const size = view && previewSize(view.width, view.height)
+    const locked = busy || saving
+    const label = key => t(`editor.${key}`)
+
+    useLayoutEffect(() => {
+      const node = dialog.current
+      cancelButton.current.setAttribute('autofocus', '')
+      node.showModal()
+      return () => { if (node.open) node.close() }
+    }, [])
+
+    useEffect(() => {
+      let alive = true
+      let url
+      let decoded
+      setOperations([])
+      setLocalError('')
+      anchor.current = cursor.current = draft.current = pointer.current = keyboardStroke.current = null
+      void (async () => {
+        try {
+          const format = await inspectImageFormat(file)
+          if (!alive) return
+          if (format !== 'static') {
+            setLocalError(format === 'animated' ? 'animated' : 'loadError')
+            return
+          }
+          url = URL.createObjectURL(file)
+          decoded = new Image()
+          decoded.src = url
+          await decoded.decode()
+          if (!decoded.naturalWidth || !decoded.naturalHeight) throw new Error('Image has no size')
+          if (alive) setSource({ image: decoded, file })
+        } catch {
+          if (alive) setLocalError('loadError')
+        }
+      })()
+      return () => {
+        alive = false
+        decoded?.removeAttribute('src')
+        if (url) URL.revokeObjectURL(url)
+      }
+    }, [file])
+
+    const paint = () => {
+      if (board.current && view) drawOverlay(board.current, view, operations, draft.current, anchor.current, cursor.current)
+    }
+    function repaint() {
+      if (!frame.current) frame.current = requestAnimationFrame(() => { frame.current = 0; paint() })
+    }
+
+    useLayoutEffect(() => {
+      if (!image || !view || !base.current) return
+      if (!drawBase(base.current, image, view)) setLocalError('loadError')
+    }, [image, view?.x, view?.y, view?.width, view?.height])
+    useLayoutEffect(() => {
+      paint()
+      return () => {
+        cancelAnimationFrame(frame.current)
+        frame.current = 0
+      }
+    }, [image, operations])
+
+    function resetGesture() {
+      const active = pointer.current
+      pointer.current = keyboardStroke.current = anchor.current = draft.current = null
+      if (active && board.current?.hasPointerCapture(active.id)) board.current.releasePointerCapture(active.id)
+      repaint()
+    }
+
+    function operation(a, b, points) {
+      const kind = tool
+      if (['rectangle', 'ellipse', 'crop'].includes(kind) && (a.x === b.x || a.y === b.y)) return null
+      if (kind === 'arrow' && a.x === b.x && a.y === b.y) return null
+      if (kind === 'text' && !text.trim()) return null
+      const edge = Math.min(view.width, view.height)
+      return { kind, a, b, points, color: colors[color], weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), text: text.trim(), view }
+    }
+
+    function commit(op) {
+      if (!op) return false
+      if (op.kind === 'crop') {
+        const box = cropBounds(op.a, op.b, view)
+        if (!box || (box.width === view.width && box.height === view.height)) return false
+        op = { kind: 'crop', view: box }
+        if (cursor.current) cursor.current = clampPoint(cursor.current, box)
+      }
+      anchor.current = draft.current = null
+      if (op.kind === 'text') setText('')
+      setOperations(previous => [...previous, op])
+      setLocalError('')
+      repaint()
+      return true
+    }
+
+    function selectPoint(point) {
+      if (tool === 'text' || tool === 'freehand') {
+        commit(operation(point, point, [point]))
+      } else if (anchor.current) {
+        if (!commit(operation(anchor.current, point))) {
+          anchor.current = point
+          draft.current = null
+        }
+      } else {
+        anchor.current = point
+      }
+      repaint()
+    }
+
+    function pointAt(event) {
+      const rect = event.currentTarget.getBoundingClientRect()
+      return clampPoint({ x: view.x + (event.clientX - rect.left) / rect.width * view.width,
+        y: view.y + (event.clientY - rect.top) / rect.height * view.height }, view)
+    }
+
+    function pointerDown(event) {
+      if (locked || savingLock.current || pointer.current || !event.isPrimary || event.button !== 0) return
+      if (keyboardStroke.current) resetGesture()
+      const point = pointAt(event)
+      pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, start: point, points: [point], moved: false }
+      cursor.current = null
+      if (tool === 'freehand') draft.current = operation(point, point, pointer.current.points)
+      event.currentTarget.setPointerCapture(event.pointerId)
+      repaint()
+    }
+
+    function pointerMove(event) {
+      if (locked || !event.isPrimary || tool === 'text') return
+      const state = pointer.current
+      if (state && state.id !== event.pointerId) return
+      const point = pointAt(event)
+      if (state) {
+        state.moved ||= Math.hypot(event.clientX - state.x, event.clientY - state.y) >= 4
+        if (tool === 'freehand') state.points.push(point)
+      }
+      const start = anchor.current ?? (state?.moved || tool === 'freehand' ? state?.start : null)
+      if (start) {
+        draft.current = operation(start, point, state?.points)
+        repaint()
+      }
+    }
+
+    function pointerUp(event) {
+      const state = pointer.current
+      if (!state || state.id !== event.pointerId) return
+      pointer.current = null
+      const point = pointAt(event)
+      draft.current = null
+      if (!locked && !savingLock.current) {
+        if (tool === 'freehand') {
+          const last = state.points.at(-1)
+          if (point.x !== last.x || point.y !== last.y) state.points.push(point)
+          commit(operation(state.start, point, state.points))
+        } else if (tool !== 'text' && (state.moved || Math.hypot(event.clientX - state.x, event.clientY - state.y) >= 4)) {
+          commit(operation(anchor.current ?? state.start, point))
+        } else {
+          selectPoint(point)
+        }
+      }
+      repaint()
+    }
+
+    function cancelPointer(event) {
+      if (pointer.current?.id !== event.pointerId) return
+      pointer.current = draft.current = null
+      repaint()
+    }
+
+    function keyboard(event, isKeyUp) {
+      if (locked || savingLock.current || pointer.current || event.altKey || event.ctrlKey || event.metaKey) return
+      const dir = Object.hasOwn(directions, event.key) ? directions[event.key] : null
+      if (!(dir && !isKeyUp) && event.key !== ' ' && (event.key !== 'Enter' || isKeyUp)) return
+      event.preventDefault()
+      if (event.repeat && event.key === 'Enter') return
+      const current = cursor.current ?? { x: view.x + view.width / 2, y: view.y + view.height / 2 }
+      if (dir) {
+        const dx = event.shiftKey ? 1 : Math.max(1, view.width / 40)
+        const dy = event.shiftKey ? 1 : Math.max(1, view.height / 40)
+        cursor.current = clampPoint({ x: current.x + dir[0] * dx, y: current.y + dir[1] * dy }, view)
+        const points = keyboardStroke.current
+        if (points && (cursor.current.x !== current.x || cursor.current.y !== current.y)) {
+          points.push(cursor.current)
+          draft.current = operation(points[0], cursor.current, points)
+        } else if (anchor.current) draft.current = operation(anchor.current, cursor.current)
+      } else if ((event.key === ' ' && isKeyUp) || event.key === 'Enter') {
+        cursor.current = current
+        if (tool !== 'freehand') selectPoint(current)
+        else if (keyboardStroke.current) {
+          const points = keyboardStroke.current
+          keyboardStroke.current = null
+          commit(operation(points[0], current, points))
+        } else {
+          keyboardStroke.current = [current]
+          draft.current = operation(current, current, keyboardStroke.current)
+        }
+      }
+      repaint()
+    }
+
+    async function save() {
+      if (!image || locked || savingLock.current || !operations.length) return
+      resetGesture()
+      savingLock.current = true
+      setSaving(true)
+      setLocalError('')
+      let output
+      try {
+        output = await exportPng(image, file, view, operations)
+      } catch {
+        setLocalError('exportError')
+      }
+      try {
+        if (output) await onSave(output)
+      } catch {
+        setLocalError('saveError')
+      } finally {
+        savingLock.current = false
+        setSaving(false)
+      }
+    }
+
+    function button(key, Icon, props, caption = false) {
+      const name = label(key)
+      return h('button', { key, type: 'button', 'aria-label': name, title: name, ...props },
+        h(Icon, { size: 18, strokeWidth: 1.8, 'aria-hidden': true }), caption && h('span', null, name))
+    }
+
+    const canDraw = Boolean(image && view && localError !== 'loadError')
+    const message = localError ? label(localError) : error
+    const canSave = canDraw && operations.length > 0 && !locked
+    const canDismiss = dismissFailed || !locked
+    return createPortal(h('dialog', {
+      ref: dialog,
+      className: 'dsh-ie',
+      'aria-labelledby': `${id}-title`,
+      onCancel: event => { if (!canDismiss || (!dismissFailed && savingLock.current)) event.preventDefault() },
+      onClose: event => {
+        if (event.currentTarget === event.target && !event.currentTarget.open && event.currentTarget.isConnected) onClose()
+      },
+      onClick: event => event.stopPropagation(),
+      onKeyDown: event => event.stopPropagation(),
+      onKeyUp: event => event.stopPropagation(),
+    },
+    h('header', { className: 'dsh-ie-header' },
+      h('h1', { id: `${id}-title` }, label('title')),
+      view && h('span', { className: 'dsh-ie-dimensions' }, `${view.width} × ${view.height}`)),
+    h('div', { className: 'dsh-ie-toolbar' },
+      h('div', { className: 'dsh-ie-tools' }, Object.entries(tools).map(([kind, Icon]) => button(kind, Icon, {
+        'aria-pressed': tool === kind,
+        disabled: !canDraw || locked,
+        onClick: () => { resetGesture(); setTool(kind) },
+      }))),
+      h('div', { className: 'dsh-ie-colors' }, Object.entries(colors).map(([key, value]) => {
+        const name = label(key)
+        return h('button', {
+          key, type: 'button', className: 'dsh-ie-swatch', 'aria-label': name, title: name,
+          'aria-pressed': color === key, disabled: !canDraw || locked || tool === 'crop', onClick: () => setColor(key),
+        }, h('span', { style: { backgroundColor: value, color: ['white', 'yellow'].includes(key) ? '#161616' : '#fff' }, 'aria-hidden': true },
+          color === key && h(Check, { size: 14, strokeWidth: 2.5 })))
+      })),
+      button('undo', Undo2, { className: 'dsh-ie-undo', disabled: !operations.length || locked, onClick: () => {
+        resetGesture()
+        setOperations(previous => previous.slice(0, -1))
+        setLocalError('')
+      } })),
+    h('div', null, canDraw && tool === 'text' && h('div', { className: 'dsh-ie-text' },
+      h('label', { htmlFor: `${id}-text` }, label('textLabel')),
+      h('input', { id: `${id}-text`, type: 'text', maxLength: 150, value: text, disabled: locked, onChange: event => setText(event.target.value) }))),
+    h('div', { className: 'dsh-ie-stage' },
+      canDraw ? h('div', { className: 'dsh-ie-board', style: { '--dsh-ie-ratio': view.width / view.height, aspectRatio: `${view.width} / ${view.height}` } },
+        h('canvas', { ref: base, ...size, 'aria-hidden': true }),
+        h('canvas', {
+          ref: board, ...size, className: 'dsh-ie-draw', role: 'button', tabIndex: locked ? -1 : 0,
+          'aria-label': label('canvas'), 'aria-describedby': `${id}-help`, 'aria-disabled': locked || undefined,
+          onPointerDown: pointerDown, onPointerMove: pointerMove, onPointerUp: pointerUp,
+          onPointerCancel: cancelPointer, onLostPointerCapture: cancelPointer,
+          onPointerLeave: () => { if (!pointer.current) { draft.current = null; repaint() } },
+          onBlur: () => {
+            cursor.current = keyboardStroke.current = null
+            if (!pointer.current) draft.current = null
+            repaint()
+          },
+          onKeyDown: event => keyboard(event, false), onKeyUp: event => keyboard(event, true),
+        }),
+        h('span', { id: `${id}-help`, className: 'dsh-ie-sr' }, label(tool === 'freehand' ? 'freehandHelp' : 'canvasHelp')))
+        : !message && h('span', { className: 'dsh-ie-loading' }, label('loading'))),
+    h('div', { role: 'alert', className: 'dsh-ie-error' }, message || ''),
+    h('footer', { className: 'dsh-ie-footer' },
+      button('cancel', X, { ref: cancelButton, 'aria-disabled': !canDismiss || undefined, onClick: () => {
+        if (canDismiss && (dismissFailed || !savingLock.current)) dialog.current.close()
+      } }, true),
+      button(locked ? 'saving' : 'done', Check, { key: 'done', className: 'dsh-ie-done', 'aria-disabled': !canSave || undefined, onClick: save }, true))), document.body)
+  }
+}
