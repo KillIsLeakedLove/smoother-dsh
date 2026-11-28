@@ -71,6 +71,37 @@ export function previewSize(width, height) {
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
 }
 
+let measurer
+function measureText(op, text = op.text) {
+  measurer ??= document.createElement('canvas').getContext('2d')
+  measurer.font = `600 ${op.size}px system-ui, sans-serif`
+  return measurer.measureText(text).width
+}
+
+// Clamp the label inside the visible view so a click near an edge cannot push text off the image.
+export function textBox(op, measure = measureText) {
+  const lines = op.text ? op.text.split('\n') : ['']
+  const width = Math.max(...lines.map(line => measure(op, line)))
+  const height = op.size * 1.25 * lines.length
+  return {
+    x: Math.max(op.view.x, Math.min(op.a.x, op.view.x + op.view.width - width)),
+    y: Math.max(op.view.y, Math.min(op.a.y, op.view.y + op.view.height - height)),
+    width, height, lines,
+  }
+}
+
+export function textAt(operations, point, measure = measureText) {
+  for (let index = operations.length - 1; index >= 0; index--) {
+    const op = operations[index]
+    if (op.kind !== 'text') continue
+    const box = textBox(op, measure)
+    const slack = op.size / 2
+    if (point.x >= box.x - slack && point.x <= box.x + box.width + slack
+      && point.y >= box.y - slack && point.y <= box.y + box.height + slack) return index
+  }
+  return -1
+}
+
 function drawAnnotations(ctx, operations) {
   for (const op of operations) {
     if (op.kind === 'crop') continue
@@ -81,9 +112,9 @@ function drawAnnotations(ctx, operations) {
     if (op.kind === 'text') {
       ctx.font = `600 ${op.size}px system-ui, sans-serif`
       ctx.textBaseline = 'top'
-      const x = Math.max(op.view.x, Math.min(a.x, op.view.x + op.view.width - ctx.measureText(op.text).width))
-      const y = Math.max(op.view.y, Math.min(a.y, op.view.y + op.view.height - op.size * 1.25))
-      ctx.fillText(op.text, x, y, op.view.width)
+      const box = textBox(op)
+      const lineHeight = op.size * 1.25
+      box.lines.forEach((line, index) => ctx.fillText(line, box.x, box.y + index * lineHeight, op.view.width))
       continue
     }
     ctx.beginPath()
@@ -200,7 +231,9 @@ export function createEditor(React, createPortal) {
     const [operations, setOperations] = useState([])
     const [tool, setTool] = useState('rectangle')
     const [color, setColor] = useState('red')
-    const [text, setText] = useState('')
+    const [editing, setEditing] = useState(null)
+    const editingRef = useRef(null)
+    const noteInput = useRef(null)
     const [saving, setSaving] = useState(false)
     const [localError, setLocalError] = useState('')
     const image = source?.file === file ? source.image : null
@@ -250,7 +283,15 @@ export function createEditor(React, createPortal) {
     }, [file])
 
     const paint = () => {
-      if (board.current && view) drawOverlay(board.current, view, operations, draft.current, anchor.current, cursor.current)
+      if (!board.current || !view) return
+      const active = editingRef.current
+      const visible = active?.index != null ? operations.filter((_, index) => index !== active.index) : operations
+      let preview = draft.current
+      if (active?.value.trim()) {
+        preview = active.index === null ? textOperation(active.point, active.value)
+          : { ...operations[active.index], text: active.value }
+      }
+      drawOverlay(board.current, view, visible, preview, active ? active.point : anchor.current, active ? null : cursor.current)
     }
     function repaint() {
       if (!frame.current) frame.current = requestAnimationFrame(() => { frame.current = 0; paint() })
@@ -266,7 +307,14 @@ export function createEditor(React, createPortal) {
         cancelAnimationFrame(frame.current)
         frame.current = 0
       }
-    }, [image, operations])
+    }, [image, operations, editing])
+
+    useLayoutEffect(() => {
+      const input = noteInput.current
+      if (!input) return
+      input.focus({ preventScroll: true })
+      input.setSelectionRange(input.value.length, input.value.length)
+    }, [editing?.index, editing?.point.x, editing?.point.y])
 
     function resetGesture() {
       const active = pointer.current
@@ -279,9 +327,60 @@ export function createEditor(React, createPortal) {
       const kind = tool
       if (['rectangle', 'ellipse', 'crop'].includes(kind) && (a.x === b.x || a.y === b.y)) return null
       if (kind === 'arrow' && a.x === b.x && a.y === b.y) return null
-      if (kind === 'text' && !text.trim()) return null
       const edge = Math.min(view.width, view.height)
-      return { kind, a, b, points, color: colors[color], weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), text: text.trim(), view }
+      return { kind, a, b, points, color: colors[color], weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), view }
+    }
+
+    function textOperation(point, value) {
+      const edge = Math.min(view.width, view.height)
+      return { kind: 'text', a: point, b: point, points: [point], color: colors[color],
+        weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), text: value, view }
+    }
+
+    function pendingOperations(list, active = editingRef.current) {
+      const value = active?.value.trim()
+      if (!value) return list
+      if (active.index === null) return [...list, textOperation(active.point, value)]
+      return list.map((op, index) => index === active.index ? { ...op, text: value } : op)
+    }
+
+    function startEdit(next) {
+      editingRef.current = next
+      setEditing(next)
+      repaint()
+    }
+
+    function changeEdit(value) {
+      const active = editingRef.current
+      if (!active) return
+      editingRef.current = { ...active, value }
+      setEditing(editingRef.current)
+      repaint()
+    }
+
+    // A blur and the following pointerdown can both land here; the ref makes the commit happen once.
+    function finishEdit() {
+      const active = editingRef.current
+      if (!active) return null
+      editingRef.current = null
+      setEditing(null)
+      anchor.current = draft.current = null
+      const merged = pendingOperations(operations, active)
+      setOperations(merged)
+      if (active.value.trim()) setLocalError('')
+      repaint()
+      // Hand focus back to the canvas so arrow keys and Enter keep placing notes.
+      board.current?.focus({ preventScroll: true })
+      return merged
+    }
+
+    function cancelEdit() {
+      if (!editingRef.current) return false
+      editingRef.current = null
+      setEditing(null)
+      repaint()
+      board.current?.focus({ preventScroll: true })
+      return true
     }
 
     function commit(op) {
@@ -293,7 +392,6 @@ export function createEditor(React, createPortal) {
         if (cursor.current) cursor.current = clampPoint(cursor.current, box)
       }
       anchor.current = draft.current = null
-      if (op.kind === 'text') setText('')
       setOperations(previous => [...previous, op])
       setLocalError('')
       repaint()
@@ -301,8 +399,11 @@ export function createEditor(React, createPortal) {
     }
 
     function selectPoint(point) {
-      if (tool === 'text' || tool === 'freehand') {
+      if (tool === 'freehand') {
         commit(operation(point, point, [point]))
+      } else if (tool === 'text') {
+        const index = textAt(operations, point)
+        startEdit(index < 0 ? { index: null, point, value: '' } : { index, point: operations[index].a, value: operations[index].text })
       } else if (anchor.current) {
         if (!commit(operation(anchor.current, point))) {
           anchor.current = point
@@ -322,6 +423,11 @@ export function createEditor(React, createPortal) {
 
     function pointerDown(event) {
       if (locked || savingLock.current || pointer.current || !event.isPrimary || event.button !== 0) return
+      if (editingRef.current) {
+        finishEdit()
+        // One click commits the note; the text tool needs a second press to place the next one.
+        if (tool === 'text') return
+      }
       if (keyboardStroke.current) resetGesture()
       const point = pointAt(event)
       pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, start: point, points: [point], moved: false }
@@ -405,14 +511,17 @@ export function createEditor(React, createPortal) {
     }
 
     async function save() {
-      if (!image || locked || savingLock.current || !operations.length) return
+      const next = pendingOperations(operations)
+      if (!image || locked || savingLock.current || !next.length) return
+      editingRef.current = null
+      setEditing(null)
       resetGesture()
       savingLock.current = true
       setSaving(true)
       setLocalError('')
       let output
       try {
-        output = await exportPng(image, file, view, operations)
+        output = await exportPng(image, file, view, next)
       } catch {
         setLocalError('exportError')
       }
@@ -432,9 +541,33 @@ export function createEditor(React, createPortal) {
         h(Icon, { size: 18, strokeWidth: 1.8, 'aria-hidden': true }), caption && h('span', null, name))
     }
 
+    // Anchor the note at the annotation; flip it near an edge so the text stays on the image.
+    function note({ point, value }) {
+      const fx = (point.x - view.x) / view.width
+      const fy = (point.y - view.y) / view.height
+      return h('div', { className: 'dsh-ie-note', style: { left: `${fx * 100}%`, top: `${fy * 100}%` },
+        'data-flip-x': fx > 0.55 || undefined, 'data-flip-y': fy > 0.6 || undefined,
+        onPointerDown: event => event.stopPropagation(),
+        onClick: event => event.stopPropagation() },
+      h('label', { className: 'dsh-ie-sr', htmlFor: `${id}-note` }, label('textLabel')),
+      h('textarea', {
+        id: `${id}-note`, ref: noteInput, rows: 1, maxLength: 150, value, disabled: locked,
+        placeholder: label('textPlaceholder'), 'aria-label': label('textLabel'),
+        onInput: event => changeEdit(event.target.value),
+        onKeyDown: event => {
+          event.stopPropagation()
+          if (event.key === 'Escape') { event.preventDefault(); cancelEdit() }
+          else if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); finishEdit() }
+        },
+      }),
+      h('div', { className: 'dsh-ie-note-actions' },
+        h('button', { type: 'button', onClick: () => cancelEdit() }, label('cancel')),
+        h('button', { type: 'button', className: 'dsh-ie-note-ok', onClick: () => finishEdit() }, label('apply'))))
+    }
+
     const canDraw = Boolean(image && view && localError !== 'loadError')
     const message = localError ? label(localError) : error
-    const canSave = canDraw && operations.length > 0 && !locked
+    const canSave = canDraw && (operations.length > 0 || Boolean(editing?.value.trim())) && !locked
     const canDismiss = dismissFailed || !locked
     return createPortal(h('dialog', {
       ref: dialog,
@@ -465,14 +598,12 @@ export function createEditor(React, createPortal) {
         }, h('span', { style: { backgroundColor: value, color: ['white', 'yellow'].includes(key) ? '#161616' : '#fff' }, 'aria-hidden': true },
           color === key && h(Check, { size: 14, strokeWidth: 2.5 })))
       })),
-      button('undo', Undo2, { className: 'dsh-ie-undo', disabled: !operations.length || locked, onClick: () => {
+      button('undo', Undo2, { className: 'dsh-ie-undo', disabled: (!operations.length && !editing) || locked, onClick: () => {
         resetGesture()
+        if (cancelEdit()) return
         setOperations(previous => previous.slice(0, -1))
         setLocalError('')
       } })),
-    h('div', null, canDraw && tool === 'text' && h('div', { className: 'dsh-ie-text' },
-      h('label', { htmlFor: `${id}-text` }, label('textLabel')),
-      h('input', { id: `${id}-text`, type: 'text', maxLength: 150, value: text, disabled: locked, onChange: event => setText(event.target.value) }))),
     h('div', { className: 'dsh-ie-stage' },
       canDraw ? h('div', { className: 'dsh-ie-board', style: { '--dsh-ie-ratio': view.width / view.height, aspectRatio: `${view.width} / ${view.height}` } },
         h('canvas', { ref: base, ...size, 'aria-hidden': true }),
@@ -489,7 +620,8 @@ export function createEditor(React, createPortal) {
           },
           onKeyDown: event => keyboard(event, false), onKeyUp: event => keyboard(event, true),
         }),
-        h('span', { id: `${id}-help`, className: 'dsh-ie-sr' }, label(tool === 'freehand' ? 'freehandHelp' : 'canvasHelp')))
+        editing && note(editing),
+        h('span', { id: `${id}-help`, className: 'dsh-ie-sr' }, label(tool === 'freehand' ? 'freehandHelp' : tool === 'text' ? 'textHelp' : 'canvasHelp')))
         : !message && h('span', { className: 'dsh-ie-loading' }, label('loading'))),
     h('div', { role: 'alert', className: 'dsh-ie-error' }, message || ''),
     h('footer', { className: 'dsh-ie-footer' },

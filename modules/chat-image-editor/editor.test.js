@@ -1,9 +1,28 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cropBounds, exportPng, inspectImageFormat, isEditableImage, previewSize } from './editor.js'
+import { cropBounds, exportPng, inspectImageFormat, isEditableImage, previewSize, textAt, textBox } from './editor.js'
 
 const viewport = { x: 10, y: 20, width: 30, height: 40 }
 const point = (x, y) => ({ x, y })
+const measure = (_op, text) => String(text).length * 10
+const note = (a, text, size = 10) => ({ kind: 'text', a, b: a, points: [a], text, size, view: viewport })
+
+test('a note box keeps the clicked anchor readable and clamps itself to the view', () => {
+  assert.deepEqual(textBox(note(point(11, 21), 'hey'), measure),
+    { x: 10, y: 21, width: 30, height: 12.5, lines: ['hey'] })
+  assert.deepEqual(textBox(note(point(999, 999), 'hey'), measure),
+    { x: 10, y: 47.5, width: 30, height: 12.5, lines: ['hey'] })
+  assert.deepEqual(textBox(note(point(11, 21), 'a\nbb'), measure),
+    { x: 11, y: 21, width: 20, height: 25, lines: ['a', 'bb'] })
+})
+
+test('clicking a note hits the topmost box, and misses stay empty', () => {
+  const boxes = [note(point(11, 21), 'hey'), note(point(12, 22), 'yo')]
+  assert.equal(textAt(boxes, point(13, 23), measure), 1)
+  assert.equal(textAt(boxes, point(60, 60), measure), -1)
+  assert.equal(textAt([], point(13, 23), measure), -1)
+  assert.equal(textAt([{ kind: 'rectangle', a: point(11, 21), b: point(30, 30), points: [], size: 10, view: viewport }], point(13, 23), measure), -1)
+})
 
 test('crop sorts both corners, snaps outward to pixel edges, and clamps to the active view', () => {
   assert.deepEqual(cropBounds(point(99, 51.1), point(12.4, -5), viewport),

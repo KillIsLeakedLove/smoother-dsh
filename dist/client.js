@@ -1373,12 +1373,15 @@ var en_default = {
     "editor.undo": "Undo",
     "editor.cancel": "Cancel",
     "editor.done": "Done",
+    "editor.apply": "Apply",
     "editor.saving": "Saving\u2026",
     "editor.loading": "Loading image\u2026",
     "editor.canvas": "Image canvas",
     "editor.canvasHelp": "Use the arrow keys to move the cursor, then Enter or Space to select a point.",
     "editor.freehandHelp": "Press Enter or Space to start a stroke. Draw with the arrow keys, then press Enter or Space to finish.",
     "editor.textLabel": "Annotation text",
+    "editor.textPlaceholder": "Add a note\u2026",
+    "editor.textHelp": "Select a spot on the image, then type a note. Select an existing note to edit it.",
     "editor.red": "Red",
     "editor.yellow": "Yellow",
     "editor.green": "Green",
@@ -1428,12 +1431,15 @@ var zh_default = {
     "editor.undo": "\u64A4\u9500",
     "editor.cancel": "\u53D6\u6D88",
     "editor.done": "\u5B8C\u6210",
+    "editor.apply": "\u786E\u5B9A",
     "editor.saving": "\u6B63\u5728\u4FDD\u5B58\u2026",
     "editor.loading": "\u6B63\u5728\u52A0\u8F7D\u56FE\u7247\u2026",
     "editor.canvas": "\u56FE\u7247\u7ED8\u677F",
     "editor.canvasHelp": "\u65B9\u5411\u952E\u79FB\u52A8\u5149\u6807\uFF0CEnter \u6216\u7A7A\u683C\u9009\u62E9\u4F4D\u7F6E\u3002",
     "editor.freehandHelp": "\u6309 Enter \u6216\u7A7A\u683C\u5F00\u59CB\u753B\u7EBF\uFF0C\u7528\u65B9\u5411\u952E\u753B\u7EBF\uFF0C\u518D\u6309 Enter \u6216\u7A7A\u683C\u7ED3\u675F\u3002",
     "editor.textLabel": "\u6807\u6CE8\u6587\u5B57",
+    "editor.textPlaceholder": "\u6DFB\u52A0\u6807\u6CE8\u2026",
+    "editor.textHelp": "\u5728\u56FE\u7247\u4E0A\u9009\u4E00\u4E2A\u4F4D\u7F6E\uFF0C\u7136\u540E\u8F93\u5165\u6807\u6CE8\u6587\u5B57\uFF1B\u70B9\u5DF2\u6709\u6807\u6CE8\u53EF\u4FEE\u6539\u3002",
     "editor.red": "\u7EA2\u8272",
     "editor.yellow": "\u9EC4\u8272",
     "editor.green": "\u7EFF\u8272",
@@ -1512,6 +1518,34 @@ function previewSize(width, height) {
   const scale = Math.min(1, MAX_PREVIEW_SIDE / Math.max(width, height));
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
 }
+var measurer;
+function measureText(op, text = op.text) {
+  measurer ??= document.createElement("canvas").getContext("2d");
+  measurer.font = `600 ${op.size}px system-ui, sans-serif`;
+  return measurer.measureText(text).width;
+}
+function textBox(op, measure2 = measureText) {
+  const lines = op.text ? op.text.split("\n") : [""];
+  const width = Math.max(...lines.map((line) => measure2(op, line)));
+  const height = op.size * 1.25 * lines.length;
+  return {
+    x: Math.max(op.view.x, Math.min(op.a.x, op.view.x + op.view.width - width)),
+    y: Math.max(op.view.y, Math.min(op.a.y, op.view.y + op.view.height - height)),
+    width,
+    height,
+    lines
+  };
+}
+function textAt(operations, point, measure2 = measureText) {
+  for (let index = operations.length - 1; index >= 0; index--) {
+    const op = operations[index];
+    if (op.kind !== "text") continue;
+    const box = textBox(op, measure2);
+    const slack = op.size / 2;
+    if (point.x >= box.x - slack && point.x <= box.x + box.width + slack && point.y >= box.y - slack && point.y <= box.y + box.height + slack) return index;
+  }
+  return -1;
+}
 function drawAnnotations(ctx, operations) {
   for (const op of operations) {
     if (op.kind === "crop") continue;
@@ -1522,9 +1556,9 @@ function drawAnnotations(ctx, operations) {
     if (op.kind === "text") {
       ctx.font = `600 ${op.size}px system-ui, sans-serif`;
       ctx.textBaseline = "top";
-      const x = Math.max(op.view.x, Math.min(a.x, op.view.x + op.view.width - ctx.measureText(op.text).width));
-      const y = Math.max(op.view.y, Math.min(a.y, op.view.y + op.view.height - op.size * 1.25));
-      ctx.fillText(op.text, x, y, op.view.width);
+      const box = textBox(op);
+      const lineHeight = op.size * 1.25;
+      box.lines.forEach((line, index) => ctx.fillText(line, box.x, box.y + index * lineHeight, op.view.width));
       continue;
     }
     ctx.beginPath();
@@ -1636,7 +1670,9 @@ function createEditor(React2, createPortal3) {
     const [operations, setOperations] = useState3([]);
     const [tool, setTool] = useState3("rectangle");
     const [color, setColor] = useState3("red");
-    const [text, setText] = useState3("");
+    const [editing, setEditing] = useState3(null);
+    const editingRef = useRef3(null);
+    const noteInput = useRef3(null);
     const [saving, setSaving] = useState3(false);
     const [localError, setLocalError] = useState3("");
     const image = source?.file === file ? source.image : null;
@@ -1685,7 +1721,14 @@ function createEditor(React2, createPortal3) {
       };
     }, [file]);
     const paint = () => {
-      if (board.current && view) drawOverlay(board.current, view, operations, draft.current, anchor.current, cursor.current);
+      if (!board.current || !view) return;
+      const active = editingRef.current;
+      const visible = active?.index != null ? operations.filter((_, index) => index !== active.index) : operations;
+      let preview = draft.current;
+      if (active?.value.trim()) {
+        preview = active.index === null ? textOperation(active.point, active.value) : { ...operations[active.index], text: active.value };
+      }
+      drawOverlay(board.current, view, visible, preview, active ? active.point : anchor.current, active ? null : cursor.current);
     };
     function repaint() {
       if (!frame.current) frame.current = requestAnimationFrame(() => {
@@ -1703,7 +1746,13 @@ function createEditor(React2, createPortal3) {
         cancelAnimationFrame(frame.current);
         frame.current = 0;
       };
-    }, [image, operations]);
+    }, [image, operations, editing]);
+    useLayoutEffect3(() => {
+      const input = noteInput.current;
+      if (!input) return;
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+    }, [editing?.index, editing?.point.x, editing?.point.y]);
     function resetGesture() {
       const active = pointer.current;
       pointer.current = keyboardStroke.current = anchor.current = draft.current = null;
@@ -1714,9 +1763,61 @@ function createEditor(React2, createPortal3) {
       const kind = tool;
       if (["rectangle", "ellipse", "crop"].includes(kind) && (a.x === b.x || a.y === b.y)) return null;
       if (kind === "arrow" && a.x === b.x && a.y === b.y) return null;
-      if (kind === "text" && !text.trim()) return null;
       const edge = Math.min(view.width, view.height);
-      return { kind, a, b, points, color: colors[color], weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), text: text.trim(), view };
+      return { kind, a, b, points, color: colors[color], weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), view };
+    }
+    function textOperation(point, value) {
+      const edge = Math.min(view.width, view.height);
+      return {
+        kind: "text",
+        a: point,
+        b: point,
+        points: [point],
+        color: colors[color],
+        weight: Math.max(1, edge / 135),
+        size: Math.max(8, Math.round(edge / 18)),
+        text: value,
+        view
+      };
+    }
+    function pendingOperations(list, active = editingRef.current) {
+      const value = active?.value.trim();
+      if (!value) return list;
+      if (active.index === null) return [...list, textOperation(active.point, value)];
+      return list.map((op, index) => index === active.index ? { ...op, text: value } : op);
+    }
+    function startEdit(next) {
+      editingRef.current = next;
+      setEditing(next);
+      repaint();
+    }
+    function changeEdit(value) {
+      const active = editingRef.current;
+      if (!active) return;
+      editingRef.current = { ...active, value };
+      setEditing(editingRef.current);
+      repaint();
+    }
+    function finishEdit() {
+      const active = editingRef.current;
+      if (!active) return null;
+      editingRef.current = null;
+      setEditing(null);
+      anchor.current = draft.current = null;
+      const merged = pendingOperations(operations, active);
+      setOperations(merged);
+      if (active.value.trim()) setLocalError("");
+      repaint();
+      board.current?.focus({ preventScroll: true });
+      return merged;
+    }
+    function cancelEdit() {
+      if (!editingRef.current) return false;
+      editingRef.current = null;
+      setEditing(null);
+      repaint();
+      board.current?.focus({ preventScroll: true });
+      return true;
     }
     function commit(op) {
       if (!op) return false;
@@ -1727,15 +1828,17 @@ function createEditor(React2, createPortal3) {
         if (cursor.current) cursor.current = clampPoint(cursor.current, box);
       }
       anchor.current = draft.current = null;
-      if (op.kind === "text") setText("");
       setOperations((previous) => [...previous, op]);
       setLocalError("");
       repaint();
       return true;
     }
     function selectPoint(point) {
-      if (tool === "text" || tool === "freehand") {
+      if (tool === "freehand") {
         commit(operation(point, point, [point]));
+      } else if (tool === "text") {
+        const index = textAt(operations, point);
+        startEdit(index < 0 ? { index: null, point, value: "" } : { index, point: operations[index].a, value: operations[index].text });
       } else if (anchor.current) {
         if (!commit(operation(anchor.current, point))) {
           anchor.current = point;
@@ -1755,6 +1858,10 @@ function createEditor(React2, createPortal3) {
     }
     function pointerDown(event) {
       if (locked || savingLock.current || pointer.current || !event.isPrimary || event.button !== 0) return;
+      if (editingRef.current) {
+        finishEdit();
+        if (tool === "text") return;
+      }
       if (keyboardStroke.current) resetGesture();
       const point = pointAt(event);
       pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, start: point, points: [point], moved: false };
@@ -1833,14 +1940,17 @@ function createEditor(React2, createPortal3) {
       repaint();
     }
     async function save2() {
-      if (!image || locked || savingLock.current || !operations.length) return;
+      const next = pendingOperations(operations);
+      if (!image || locked || savingLock.current || !next.length) return;
+      editingRef.current = null;
+      setEditing(null);
       resetGesture();
       savingLock.current = true;
       setSaving(true);
       setLocalError("");
       let output;
       try {
-        output = await exportPng(image, file, view, operations);
+        output = await exportPng(image, file, view, next);
       } catch {
         setLocalError("exportError");
       }
@@ -1862,9 +1972,52 @@ function createEditor(React2, createPortal3) {
         caption && h3("span", null, name)
       );
     }
+    function note({ point, value }) {
+      const fx = (point.x - view.x) / view.width;
+      const fy = (point.y - view.y) / view.height;
+      return h3(
+        "div",
+        {
+          className: "dsh-ie-note",
+          style: { left: `${fx * 100}%`, top: `${fy * 100}%` },
+          "data-flip-x": fx > 0.55 || void 0,
+          "data-flip-y": fy > 0.6 || void 0,
+          onPointerDown: (event) => event.stopPropagation(),
+          onClick: (event) => event.stopPropagation()
+        },
+        h3("label", { className: "dsh-ie-sr", htmlFor: `${id}-note` }, label("textLabel")),
+        h3("textarea", {
+          id: `${id}-note`,
+          ref: noteInput,
+          rows: 1,
+          maxLength: 150,
+          value,
+          disabled: locked,
+          placeholder: label("textPlaceholder"),
+          "aria-label": label("textLabel"),
+          onInput: (event) => changeEdit(event.target.value),
+          onKeyDown: (event) => {
+            event.stopPropagation();
+            if (event.key === "Escape") {
+              event.preventDefault();
+              cancelEdit();
+            } else if (event.key === "Enter" && !event.shiftKey) {
+              event.preventDefault();
+              finishEdit();
+            }
+          }
+        }),
+        h3(
+          "div",
+          { className: "dsh-ie-note-actions" },
+          h3("button", { type: "button", onClick: () => cancelEdit() }, label("cancel")),
+          h3("button", { type: "button", className: "dsh-ie-note-ok", onClick: () => finishEdit() }, label("apply"))
+        )
+      );
+    }
     const canDraw = Boolean(image && view && localError !== "loadError");
     const message = localError ? label(localError) : error;
-    const canSave = canDraw && operations.length > 0 && !locked;
+    const canSave = canDraw && (operations.length > 0 || Boolean(editing?.value.trim())) && !locked;
     const canDismiss = dismissFailed || !locked;
     return createPortal3(h3(
       "dialog",
@@ -1916,18 +2069,13 @@ function createEditor(React2, createPortal3) {
             color === key && h3(Check, { size: 14, strokeWidth: 2.5 })
           ));
         })),
-        button("undo", Undo2, { className: "dsh-ie-undo", disabled: !operations.length || locked, onClick: () => {
+        button("undo", Undo2, { className: "dsh-ie-undo", disabled: !operations.length && !editing || locked, onClick: () => {
           resetGesture();
+          if (cancelEdit()) return;
           setOperations((previous) => previous.slice(0, -1));
           setLocalError("");
         } })
       ),
-      h3("div", null, canDraw && tool === "text" && h3(
-        "div",
-        { className: "dsh-ie-text" },
-        h3("label", { htmlFor: `${id}-text` }, label("textLabel")),
-        h3("input", { id: `${id}-text`, type: "text", maxLength: 150, value: text, disabled: locked, onChange: (event) => setText(event.target.value) })
-      )),
       h3(
         "div",
         { className: "dsh-ie-stage" },
@@ -1963,7 +2111,8 @@ function createEditor(React2, createPortal3) {
             onKeyDown: (event) => keyboard(event, false),
             onKeyUp: (event) => keyboard(event, true)
           }),
-          h3("span", { id: `${id}-help`, className: "dsh-ie-sr" }, label(tool === "freehand" ? "freehandHelp" : "canvasHelp"))
+          editing && note(editing),
+          h3("span", { id: `${id}-help`, className: "dsh-ie-sr" }, label(tool === "freehand" ? "freehandHelp" : tool === "text" ? "textHelp" : "canvasHelp"))
         ) : !message && h3("span", { className: "dsh-ie-loading" }, label("loading"))
       ),
       h3("div", { role: "alert", className: "dsh-ie-error" }, message || ""),
@@ -2021,7 +2170,7 @@ var editorCss = `
 }
 .dsh-ie[open] {
   display: grid;
-  grid-template-rows: auto auto auto minmax(9rem, 1fr) auto auto;
+  grid-template-rows: auto auto minmax(9rem, 1fr) auto auto;
 }
 .dsh-ie:modal { overscroll-behavior: contain; }
 .dsh-ie::backdrop {
@@ -2089,7 +2238,7 @@ var editorCss = `
   background: var(--dsw-alias-bg-layer-2, #8882);
 }
 .dsh-ie button:is(:disabled, [aria-disabled='true']) { opacity: .45; cursor: default; }
-.dsh-ie :is(button, input, .dsh-ie-draw):focus-visible {
+.dsh-ie :is(button, input, textarea, .dsh-ie-draw):focus-visible {
   outline: 2px solid var(--dsw-alias-brand-primary, Highlight);
   outline-offset: 2px;
 }
@@ -2101,25 +2250,50 @@ var editorCss = `
   border: 1px solid var(--dsw-alias-border-l2, #8889);
   border-radius: 50%;
 }
-.dsh-ie-text {
+.dsh-ie-note {
+  position: absolute;
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
-  align-items: center;
-  gap: .5rem;
-  padding: .5rem 1rem;
-  border-block-end: 1px solid var(--dsw-alias-border-l1, #8885);
+  align-items: end;
+  gap: .25rem;
+  inline-size: min(16rem, 60%);
+  padding: .35rem;
+  transform: translate(-.35rem, .35rem);
+  border: 1px solid var(--dsw-alias-border-l2, #999);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1, Canvas);
+  box-shadow: 0 6px 20px #0006;
 }
-.dsh-ie-text input {
-  flex: 1 1 10rem;
+.dsh-ie-note[data-flip-x] { transform: translate(calc(-100% + .35rem), .35rem); }
+.dsh-ie-note[data-flip-y] { transform: translate(-.35rem, calc(-100% - .35rem)); }
+.dsh-ie-note[data-flip-x][data-flip-y] {
+  transform: translate(calc(-100% + .35rem), calc(-100% - .35rem));
+}
+.dsh-ie-note textarea {
+  flex: 1 1 100%;
   min-inline-size: 0;
-  min-block-size: 2.25rem;
   box-sizing: border-box;
-  padding: .3rem .6rem;
+  field-sizing: content;
+  min-block-size: 2.25rem;
+  max-block-size: 8rem;
+  resize: none;
+  padding: .3rem .5rem;
   color: inherit;
   background: var(--dsw-alias-bg-base, Canvas);
   border: 1px solid var(--dsw-alias-border-l2, #999);
   border-radius: 6px;
   font: inherit;
+}
+.dsh-ie-note-actions {
+  display: flex;
+  justify-content: end;
+  gap: .25rem;
+  inline-size: 100%;
+}
+.dsh-ie-note-actions .dsh-ie-note-ok {
+  background: var(--dsw-alias-button-primary-fill, Highlight);
+  color: var(--dsw-alias-label-primary-foreground, #fff);
 }
 .dsh-ie-stage {
   display: grid;
@@ -2169,7 +2343,7 @@ var editorCss = `
 }
 @media (pointer: coarse) {
   .dsh-ie button { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
-  .dsh-ie-text input { min-block-size: 2.75rem; font-size: max(1rem, 1em); }
+  .dsh-ie-note textarea { min-block-size: 2.75rem; font-size: max(1rem, 1em); }
 }
 @media (forced-colors: active) {
   .dsh-ie-swatch span { forced-color-adjust: none; }
