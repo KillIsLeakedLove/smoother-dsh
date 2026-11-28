@@ -11,7 +11,7 @@
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
-  "files": ["dist", "cordis.patch.yml", "locale/*.json", "icon.svg", "NOTICE"],
+  "files": ["dist", "cordis.patch.yml", "locale/*.json", "icon.svg", "NOTICE", "CHANGELOG.md"],
   "scripts": { "build": "node bundle.mjs", "test": "node --test --test-isolation=none" },
   "devDependencies": { "esbuild": "0.25.12", "lucide-react": "0.577.0", "zod": "4.6.7" },
   "dsh": {
