@@ -81,7 +81,9 @@ test('separates the mounted engine from the editable preset and uses exact provi
     choices: [0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1],
   })
   bound.engine = undefined
-  assert.deepEqual(read(), closed, 'a bound preset without an engine does not inherit the host one')
+  assert.deepEqual(read(), {
+    active: { auto: false }, next: { ratio: 1, headroom: 50000, retainTokens: 512, auto: true }, choices,
+  }, 'a preset without a mounted engine keeps its declared policy and does not inherit the host one')
   bound.preset = undefined
   assert.deepEqual(read(), { ...closed, active: { ...defaults, ratio: 0.55 } })
   assert.deepEqual(readCompaction(ctx, undefined, 'BearLab', 'nova'), closed)
@@ -125,6 +127,20 @@ test('adds a route override to an existing configless Basic backend at native de
   assert.deepEqual(backend(chosen.options.config).config, {
     modelPolicies: [{ provider: 'BearLab', model: 'nova', thresholdRatio: 0.8 }],
   })
+})
+
+test('keeps the declared ratio editable while another plugin gates the native backend', async () => {
+  const { bound, chosen, read, set, overrides } = fixture()
+  backend(chosen.options.config).disabled = true
+  bound.engine = undefined
+  assert.deepEqual(read(), { active: { auto: false }, next: defaults, choices },
+    'the declaration still names the ratio native compaction would use')
+  await set(0.75, 0.8)
+  assert.deepEqual(read().next, { ...defaults, ratio: 0.75 })
+  assert.equal(overrides.size, 2, 'the gated row is still writable')
+  backend(chosen.options.config).disabled = { __jsExpr: 'process.platform === "linux"' }
+  assert.deepEqual(read(), { ...closed, active: { auto: false } })
+  await assert.rejects(set(0.7, 0.8), ContextWindowError)
 })
 
 test('fails closed for ambiguous declarations, unknown expressions and unsupported or disabled backends', async () => {

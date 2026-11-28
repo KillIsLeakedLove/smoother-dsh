@@ -93,8 +93,11 @@ function compactionRow(raw, preset) {
   }
   if (!scan(raw.plugins) || candidates.length !== 1) return null
   const [row] = candidates
+  // Another plugin can gate the native row with a literal `disabled: true`; the ratio it declares
+  // still applies once that plugin lets go. Expressions cannot be evaluated from here.
+  const off = row.disabled === undefined || typeof row.disabled === 'boolean'
   return group.config.includes(row) && row.id === 'compaction-basic' && row.name === BASIC
-    && !row.group && enabled(row) ? { group, row } : null
+    && !row.group && off ? { group, row } : null
 }
 
 function inspect(ctx, agent, provider, model) {
@@ -105,8 +108,13 @@ function inspect(ctx, agent, provider, model) {
   const service = preset === undefined ? ctx.get?.('compaction') : presets.serviceFor(agent, 'compaction')
   const engine = service?.[ORIGINAL] ?? service
   const backend = engine?.ctx?.fiber?.entry?.options?.name
-  if (backend !== BASIC && (backend !== undefined || engine?.constructor?.name !== 'BasicCompactionEngine')) return { state }
-  state.active = locatePolicy(engine.config, provider, model)?.policy ?? null
+  // A missing engine means another plugin switched native compaction off for this preset; the
+  // declaration still names the policy it would run with, so keep it readable and editable.
+  const native = engine === undefined || backend === BASIC
+    || (backend === undefined && engine?.constructor?.name === 'BasicCompactionEngine')
+  if (!native) return { state }
+  state.active = engine === undefined ? preset === undefined ? null : { auto: false }
+    : locatePolicy(engine.config, provider, model)?.policy ?? null
   if (!state.active || preset === undefined) return { state }
   const editor = ctx.configEditor
   const entry = presetEntry(editor, preset)

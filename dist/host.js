@@ -20066,7 +20066,8 @@ function compactionRow(raw, preset) {
   }
   if (!scan(raw.plugins) || candidates.length !== 1) return null;
   const [row] = candidates;
-  return group.config.includes(row) && row.id === "compaction-basic" && row.name === BASIC && !row.group && enabled(row) ? { group, row } : null;
+  const off = row.disabled === void 0 || typeof row.disabled === "boolean";
+  return group.config.includes(row) && row.id === "compaction-basic" && row.name === BASIC && !row.group && off ? { group, row } : null;
 }
 function inspect(ctx, agent, provider, model) {
   const state = { active: null, next: null, choices: [] };
@@ -20076,8 +20077,9 @@ function inspect(ctx, agent, provider, model) {
   const service = preset === void 0 ? ctx.get?.("compaction") : presets.serviceFor(agent, "compaction");
   const engine = service?.[ORIGINAL] ?? service;
   const backend = engine?.ctx?.fiber?.entry?.options?.name;
-  if (backend !== BASIC && (backend !== void 0 || engine?.constructor?.name !== "BasicCompactionEngine")) return { state };
-  state.active = locatePolicy(engine.config, provider, model)?.policy ?? null;
+  const native = engine === void 0 || backend === BASIC || backend === void 0 && engine?.constructor?.name === "BasicCompactionEngine";
+  if (!native) return { state };
+  state.active = engine === void 0 ? preset === void 0 ? null : { auto: false } : locatePolicy(engine.config, provider, model)?.policy ?? null;
   if (!state.active || preset === void 0) return { state };
   const editor = ctx.configEditor;
   const entry = presetEntry(editor, preset);
