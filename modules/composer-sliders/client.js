@@ -15,7 +15,9 @@ const messages = {
     formulaRule: 'Threshold = floor(min(window × ratio, window − reserved output − headroom)).',
     formula: 'floor(min({window} × {ratio}, {window} − {output} − {headroom})) = {result}',
     nextOnly: 'Only applies to new sessions', nextHelp: 'Changing the compaction ratio does not change the ratio in this session.',
+    gatedHelp: 'Another plugin turned native auto-compaction off, so this ratio is stored but not used; it applies once native compaction runs again.',
     estimate: 'Estimated compaction trigger', activeSession: 'Current session', nextSession: 'New sessions',
+    afterResume: 'Once native compaction resumes',
     activeEstimate: 'The current configuration triggers compaction at around {amount} of total input.',
     autoOff: 'Auto-compaction is off', originalValue: 'Original value: {value}', restoreField: 'Restore original: {field}', exact: 'Custom value', unavailable: 'Unavailable',
     reasoning: 'Reasoning', default: 'Provider default', noReasoning: 'Not supported',
@@ -34,7 +36,9 @@ const messages = {
     formulaRule: '阈值 = 向下取整（min(总窗口 × 压缩比例, 总窗口 − 预留输出 − 安全余量)）。',
     formula: '⌊min({window} × {ratio}, {window} − {output} − {headroom})⌋ = {result}',
     nextOnly: '仅对新会话生效', nextHelp: '调整压缩比例不会改变当前会话正在使用的比例。',
+    gatedHelp: '自动压缩当前已关闭；比例会被保存，待自动压缩重新启用后生效。',
     estimate: '预计压缩触发点', activeSession: '当前会话', nextSession: '新会话',
+    afterResume: '自动压缩恢复后',
     activeEstimate: '当前配置在约 {amount} 总输入时触发压缩',
     autoOff: '已关闭自动压缩', originalValue: '原始值：{value}', restoreField: '恢复原始值：{field}', exact: '自定义值', unavailable: '不可用',
     reasoning: '推理等级', default: '供应商默认', noReasoning: '不支持',
@@ -344,6 +348,7 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
   const effectiveOutput = output?.hasSessionOverride ? output.effective
     : changed?.field === 'output' && changed.value !== null ? futureOutput
     : output?.effective === undefined ? futureOutput : output.effective;
+  const gated = active?.auto === false;
   const currentThreshold = estimateCompaction(active, window, effectiveOutput);
   const nextThreshold = estimateCompaction(next, window, futureOutput);
   const showNext = next && (changed?.field === 'threshold' || active?.ratio !== next.ratio
@@ -363,13 +368,14 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
     h('span', { className: 'lcsl-help-line' }, t('contextHelp')),
     h('span', { className: 'lcsl-help-line lcsl-help-rule' }, t('formulaRule')),
     summary('activeSession', active, effectiveOutput, currentThreshold),
-    showNext && summary('nextSession', next, futureOutput, nextThreshold));
+    showNext && summary(gated ? 'afterResume' : 'nextSession', next, futureOutput, nextThreshold));
 
   return h('div', null,
     field('context', context, window, displayTokens, tokens, hint(`${id}-context-label`, 'context', contextHelp)),
     field('output', output, maxTokens, displayTokens, tokens),
     field('threshold', { current: compaction?.next?.ratio, stops: compaction?.choices ?? [], canEdit: true },
-      ratioDisplay, percent.format, percent.format, null, hint(`${id}-threshold-note`, 'nextOnly', t('nextHelp'), true)),
+      ratioDisplay, percent.format, percent.format, null,
+      hint(`${id}-threshold-note`, gated ? 'autoOff' : 'nextOnly', t(gated ? 'gatedHelp' : 'nextHelp'), true)),
     status === 'saving' && h('p', { className: 'lcsl-status lcsl-subtle', role: 'status' }, t('working')));
 }
 

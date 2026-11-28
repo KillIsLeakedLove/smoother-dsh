@@ -294,9 +294,11 @@ var messages = {
     formula: "floor(min({window} \xD7 {ratio}, {window} \u2212 {output} \u2212 {headroom})) = {result}",
     nextOnly: "Only applies to new sessions",
     nextHelp: "Changing the compaction ratio does not change the ratio in this session.",
+    gatedHelp: "Another plugin turned native auto-compaction off, so this ratio is stored but not used; it applies once native compaction runs again.",
     estimate: "Estimated compaction trigger",
     activeSession: "Current session",
     nextSession: "New sessions",
+    afterResume: "Once native compaction resumes",
     activeEstimate: "The current configuration triggers compaction at around {amount} of total input.",
     autoOff: "Auto-compaction is off",
     originalValue: "Original value: {value}",
@@ -337,9 +339,11 @@ var messages = {
     formula: "\u230Amin({window} \xD7 {ratio}, {window} \u2212 {output} \u2212 {headroom})\u230B = {result}",
     nextOnly: "\u4EC5\u5BF9\u65B0\u4F1A\u8BDD\u751F\u6548",
     nextHelp: "\u8C03\u6574\u538B\u7F29\u6BD4\u4F8B\u4E0D\u4F1A\u6539\u53D8\u5F53\u524D\u4F1A\u8BDD\u6B63\u5728\u4F7F\u7528\u7684\u6BD4\u4F8B\u3002",
+    gatedHelp: "\u81EA\u52A8\u538B\u7F29\u5F53\u524D\u5DF2\u5173\u95ED\uFF1B\u6BD4\u4F8B\u4F1A\u88AB\u4FDD\u5B58\uFF0C\u5F85\u81EA\u52A8\u538B\u7F29\u91CD\u65B0\u542F\u7528\u540E\u751F\u6548\u3002",
     estimate: "\u9884\u8BA1\u538B\u7F29\u89E6\u53D1\u70B9",
     activeSession: "\u5F53\u524D\u4F1A\u8BDD",
     nextSession: "\u65B0\u4F1A\u8BDD",
+    afterResume: "\u81EA\u52A8\u538B\u7F29\u6062\u590D\u540E",
     activeEstimate: "\u5F53\u524D\u914D\u7F6E\u5728\u7EA6 {amount} \u603B\u8F93\u5165\u65F6\u89E6\u53D1\u538B\u7F29",
     autoOff: "\u5DF2\u5173\u95ED\u81EA\u52A8\u538B\u7F29",
     originalValue: "\u539F\u59CB\u503C\uFF1A{value}",
@@ -786,6 +790,7 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
   const next = compaction?.next && { ...compaction.next, ratio };
   const futureOutput = maxTokens ?? (output?.current === null && context?.current != null ? 0 : null);
   const effectiveOutput = output?.hasSessionOverride ? output.effective : changed?.field === "output" && changed.value !== null ? futureOutput : output?.effective === void 0 ? futureOutput : output.effective;
+  const gated = active?.auto === false;
   const currentThreshold = estimateCompaction(active, window2, effectiveOutput);
   const nextThreshold = estimateCompaction(next, window2, futureOutput);
   const showNext = next && (changed?.field === "threshold" || active?.ratio !== next.ratio || active?.auto !== next.auto || currentThreshold !== nextThreshold);
@@ -813,7 +818,7 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
     (0, import_react3.createElement)("span", { className: "lcsl-help-line" }, t("contextHelp")),
     (0, import_react3.createElement)("span", { className: "lcsl-help-line lcsl-help-rule" }, t("formulaRule")),
     summary("activeSession", active, effectiveOutput, currentThreshold),
-    showNext && summary("nextSession", next, futureOutput, nextThreshold)
+    showNext && summary(gated ? "afterResume" : "nextSession", next, futureOutput, nextThreshold)
   );
   return (0, import_react3.createElement)(
     "div",
@@ -827,7 +832,7 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
       percent.format,
       percent.format,
       null,
-      hint(`${id}-threshold-note`, "nextOnly", t("nextHelp"), true)
+      hint(`${id}-threshold-note`, gated ? "autoOff" : "nextOnly", t(gated ? "gatedHelp" : "nextHelp"), true)
     ),
     status === "saving" && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-subtle", role: "status" }, t("working"))
   );
