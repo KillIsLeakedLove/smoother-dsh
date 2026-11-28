@@ -373,10 +373,15 @@ var css = `
   .lcsl-trigger-icon { display: var(--dsh-composer-model-icon-display, none); }
   .lcsl-effort { flex-shrink: 1000; color: var(--dsw-alias-label-caption); }
   .lcsl-icon { flex: none; }
-  .lcsl-panel { box-sizing: border-box; position: fixed; z-index: 1100; width: min(320px, calc(100vw - 24px));
-    max-height: min(375px, var(--lcsl-space, calc(100dvh - 96px))); overflow: auto; padding: 4px;
+  .lcsl-panel { box-sizing: border-box; position: fixed; z-index: 1100; display: flex; flex-direction: column;
+    width: min(320px, calc(100vw - 24px));
+    max-height: min(375px, var(--lcsl-space, calc(100dvh - 96px))); overflow: hidden; padding: 4px;
     font-size: 13px; line-height: 1.5; color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2);
     border: 1px solid var(--dsw-alias-border-l1); border-radius: 8px; box-shadow: var(--dsw-elevation-prominent); }
+  .lcsl-pane { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+  .lcsl-pane-head { flex: none; }
+  .lcsl-scroll { flex: 1; min-height: 0; overflow: auto; }
+  .lcsl-panel > .lcsl-status { flex: none; }
   .lcsl-row, .lcsl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 34px; }
   .lcsl-panel .lcsl-row { width: 100%; padding: 5px 8px; text-align: start; }
   .lcsl-panel button:not(:disabled):hover, .lcsl-trigger:not(:disabled):hover { background: var(--dsw-alias-interactive-bg-hover); }
@@ -450,7 +455,9 @@ var css = `
     padding: 4px 8px; font: inherit; color: inherit; background: var(--dsw-alias-bg-module-platform);
     border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; }
   .lcsl-provider, .lcsl-status { margin: 0; padding: 5px 8px; }
-  .lcsl-provider { color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 600; }
+  .lcsl-provider { display: flex; align-items: center; gap: 8px; padding-inline-end: 0;
+    color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 600; }
+  .lcsl-provider::after { content: ''; flex: 1; height: 1px; background: var(--dsw-alias-border-l1); }
   .lcsl-error { color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
   .lcsl-confirmed { color: var(--dsw-alias-state-business-primary); }
   .lcsl-switch { position: relative; flex: none; width: 30px; height: 18px; border-radius: 12px;
@@ -1119,9 +1126,9 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
           if (!event.target.closest(".lcsl-budget-help")) setHelp(null);
         }
       },
-      pane === "root" ? (0, import_react3.createElement)(
+      pane === "root" ? (0, import_react3.createElement)("div", { className: "lcsl-pane" }, (0, import_react3.createElement)(
         "div",
-        null,
+        { className: "lcsl-scroll" },
         (0, import_react3.createElement)(
           "button",
           {
@@ -1161,53 +1168,61 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
         error && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-error", role: "alert" }, error),
         (0, import_react3.createElement)(ReasoningControl, { id: `${id}-effort`, t, reasoning, effective, locked: controlsLocked, busy: mutationBusy, onCommit: chooseEffort }),
         renderSlot(OPTIONS, { locked: blocked, dismiss, reportFailure: setError })
-      ) : (0, import_react3.createElement)(
+      )) : (0, import_react3.createElement)(
         "div",
-        null,
-        (0, import_react3.createElement)("button", { ref: backButton, className: "lcsl-nav", type: "button", onClick: () => setPane("root") }, icon(back), " ", t("back")),
-        modelCount > 4 && (0, import_react3.createElement)("input", {
-          ref: search,
-          className: "lcsl-search",
-          type: "search",
-          value: query,
-          "aria-label": t("search"),
-          placeholder: t("search"),
-          onChange: (event) => setQuery(event.currentTarget.value)
-        }),
-        state.status === "loading" && (0, import_react3.createElement)("p", { className: "lcsl-status", role: "status" }, t("loading")),
-        state.error && !error && (0, import_react3.createElement)(
-          "p",
-          { className: "lcsl-status lcsl-error", role: "status" },
-          state.error,
-          " ",
-          (0, import_react3.createElement)("button", { type: "button", onClick: load }, t("retry"))
-        ),
-        state.failures.map((failure2) => (0, import_react3.createElement)(
-          "p",
-          { key: failure2.id, className: "lcsl-status lcsl-error" },
-          `${groupName(failure2)}: ${failure2.message}`,
-          " ",
-          (0, import_react3.createElement)("button", { type: "button", onClick: load }, t("retry"))
-        )),
-        filtered.map((group) => (0, import_react3.createElement)(
-          "section",
-          { key: group.id, "aria-label": groupName(group) },
-          (0, import_react3.createElement)("p", { className: "lcsl-provider" }, groupName(group)),
-          group.models.map((item) => {
-            const selected = sameRoute(current, group.id, item.id);
-            return (0, import_react3.createElement)("button", {
-              key: item.id,
-              type: "button",
-              className: "lcsl-row lcsl-option",
-              disabled: controlsLocked,
-              "aria-disabled": mutationBusy || void 0,
-              "aria-pressed": selected,
-              title: item.name,
-              onClick: () => chooseModel(group, item)
-            }, label(group, item, "option", selected), selected && (0, import_react3.createElement)("span", { className: "lcsl-confirmed" }, icon(check)));
+        { className: "lcsl-pane" },
+        (0, import_react3.createElement)(
+          "div",
+          { className: "lcsl-pane-head" },
+          (0, import_react3.createElement)("button", { ref: backButton, className: "lcsl-nav", type: "button", onClick: () => setPane("root") }, icon(back), " ", t("back")),
+          modelCount > 4 && (0, import_react3.createElement)("input", {
+            ref: search,
+            className: "lcsl-search",
+            type: "search",
+            value: query,
+            "aria-label": t("search"),
+            placeholder: t("search"),
+            onChange: (event) => setQuery(event.currentTarget.value)
           })
-        )),
-        filtered.length === 0 && state.status === "ready" && (0, import_react3.createElement)("p", { className: "lcsl-status", role: "status" }, t("none"))
+        ),
+        (0, import_react3.createElement)(
+          "div",
+          { className: "lcsl-scroll" },
+          state.status === "loading" && (0, import_react3.createElement)("p", { className: "lcsl-status", role: "status" }, t("loading")),
+          state.error && !error && (0, import_react3.createElement)(
+            "p",
+            { className: "lcsl-status lcsl-error", role: "status" },
+            state.error,
+            " ",
+            (0, import_react3.createElement)("button", { type: "button", onClick: load }, t("retry"))
+          ),
+          state.failures.map((failure2) => (0, import_react3.createElement)(
+            "p",
+            { key: failure2.id, className: "lcsl-status lcsl-error" },
+            `${groupName(failure2)}: ${failure2.message}`,
+            " ",
+            (0, import_react3.createElement)("button", { type: "button", onClick: load }, t("retry"))
+          )),
+          filtered.map((group) => (0, import_react3.createElement)(
+            "section",
+            { key: group.id, "aria-label": groupName(group) },
+            (0, import_react3.createElement)("p", { className: "lcsl-provider" }, groupName(group)),
+            group.models.map((item) => {
+              const selected = sameRoute(current, group.id, item.id);
+              return (0, import_react3.createElement)("button", {
+                key: item.id,
+                type: "button",
+                className: "lcsl-row lcsl-option",
+                disabled: controlsLocked,
+                "aria-disabled": mutationBusy || void 0,
+                "aria-pressed": selected,
+                title: item.name,
+                onClick: () => chooseModel(group, item)
+              }, label(group, item, "option", selected), selected && (0, import_react3.createElement)("span", { className: "lcsl-confirmed" }, icon(check)));
+            })
+          )),
+          filtered.length === 0 && state.status === "ready" && (0, import_react3.createElement)("p", { className: "lcsl-status", role: "status" }, t("none"))
+        )
       ),
       busy && readStatus !== "saving" && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-subtle", role: "status" }, t("working")),
       pane !== "root" && error && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-error", role: "alert" }, error)
