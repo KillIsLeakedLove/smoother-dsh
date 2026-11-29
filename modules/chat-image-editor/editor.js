@@ -484,22 +484,25 @@ export function createEditor(React, createPortal) {
     }
 
     function pointerDown(event) {
-      if (locked || savingLock.current || pointer.current || !event.isPrimary || event.button !== 0) return
+      if (locked || savingLock.current || pointer.current || !event.isPrimary) return
+      const rightDrag = event.pointerType === 'mouse' && event.button === 2
+      if (!rightDrag && event.button !== 0) return
+      if (rightDrag || tool === 'pan') {
+        const vp = viewport.current
+        if (!vp) return
+        if (rightDrag) event.preventDefault()
+        pointer.current = { id: event.pointerId, pan: true, rightDrag, x: event.clientX, y: event.clientY,
+          scrollLeft: vp.scrollLeft, scrollTop: vp.scrollTop }
+        event.currentTarget.setPointerCapture(event.pointerId)
+        board.current?.setAttribute('data-panning', '')
+        return
+      }
       if (editingRef.current) {
         finishEdit()
         // One click commits the note; the text tool needs a second press to place the next one.
         if (tool === 'text') return
       }
       if (keyboardStroke.current) resetGesture()
-      if (tool === 'pan') {
-        const vp = viewport.current
-        if (!vp) return
-        pointer.current = { id: event.pointerId, pan: true, x: event.clientX, y: event.clientY,
-          scrollLeft: vp.scrollLeft, scrollTop: vp.scrollTop }
-        event.currentTarget.setPointerCapture(event.pointerId)
-        board.current?.setAttribute('data-panning', '')
-        return
-      }
       const point = pointAt(event)
       pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, start: point, points: [point], moved: false }
       cursor.current = null
@@ -513,6 +516,12 @@ export function createEditor(React, createPortal) {
       const state = pointer.current
       if (state && state.id !== event.pointerId) return
       if (state?.pan) {
+        // Pointerup waits for the last mouse button when both are pressed.
+        if (state.rightDrag && (event.buttons & 2) === 0) {
+          cancelPointer(event)
+          event.currentTarget.releasePointerCapture(event.pointerId)
+          return
+        }
         const vp = viewport.current
         if (vp) {
           vp.scrollLeft = state.scrollLeft - (event.clientX - state.x)
@@ -536,11 +545,8 @@ export function createEditor(React, createPortal) {
     function pointerUp(event) {
       const state = pointer.current
       if (!state || state.id !== event.pointerId) return
+      if (state.pan) return cancelPointer(event)
       pointer.current = null
-      if (state.pan) {
-        board.current?.removeAttribute('data-panning')
-        return
-      }
       const point = pointAt(event)
       draft.current = null
       if (!locked && !savingLock.current) {
@@ -558,9 +564,14 @@ export function createEditor(React, createPortal) {
     }
 
     function cancelPointer(event) {
-      if (pointer.current?.id !== event.pointerId) return
-      pointer.current = draft.current = null
-      board.current?.removeAttribute('data-panning')
+      const state = pointer.current
+      if (state?.id !== event.pointerId) return
+      pointer.current = null
+      if (state.pan) {
+        board.current?.removeAttribute('data-panning')
+        return
+      }
+      draft.current = null
       repaint()
     }
 
@@ -678,6 +689,7 @@ export function createEditor(React, createPortal) {
     h('div', { className: 'dsh-ie-toolbar' },
       h('div', { className: 'dsh-ie-tools' }, Object.entries(tools).map(([kind, Icon]) => button(kind, Icon, {
         'aria-pressed': tool === kind,
+        ...(kind === 'pan' ? { title: label('panShortcut') } : {}),
         disabled: !canDraw || locked,
         onClick: () => { resetGesture(); setTool(kind) },
       }))),
@@ -712,6 +724,9 @@ export function createEditor(React, createPortal) {
             'aria-label': label('canvas'), 'aria-describedby': `${id}-help`, 'aria-disabled': locked || undefined,
             onPointerDown: pointerDown, onPointerMove: pointerMove, onPointerUp: pointerUp,
             onPointerCancel: cancelPointer, onLostPointerCapture: cancelPointer,
+            onContextMenu: event => {
+              if (event.button === 2 && event.nativeEvent.pointerType === 'mouse') event.preventDefault()
+            },
             onPointerLeave: () => { if (!pointer.current) { draft.current = null; repaint() } },
             onBlur: () => {
               cursor.current = keyboardStroke.current = null

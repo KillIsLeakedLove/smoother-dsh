@@ -25,6 +25,7 @@
     "rail.sourceChanged": "The draft changed or is not editable. This image could not be replaced.",
     "editor.title": "Edit image",
     "editor.pan": "Pan",
+    "editor.panShortcut": "Pan (right-drag the image in any tool)",
     "editor.rectangle": "Rectangle",
     "editor.ellipse": "Ellipse",
     "editor.arrow": "Arrow",

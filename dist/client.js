@@ -1385,6 +1385,7 @@ var en_default = {
     "rail.sourceChanged": "The draft changed or is not editable. This image could not be replaced.",
     "editor.title": "Edit image",
     "editor.pan": "Pan",
+    "editor.panShortcut": "Pan (right-drag the image in any tool)",
     "editor.rectangle": "Rectangle",
     "editor.ellipse": "Ellipse",
     "editor.arrow": "Arrow",
@@ -1448,6 +1449,7 @@ var zh_default = {
     "rail.sourceChanged": "\u8349\u7A3F\u5DF2\u53D8\u66F4\u6216\u5F53\u524D\u4E0D\u53EF\u7F16\u8F91\uFF0C\u65E0\u6CD5\u66FF\u6362\u8FD9\u5F20\u56FE\u7247\u3002",
     "editor.title": "\u7F16\u8F91\u56FE\u7247",
     "editor.pan": "\u62D6\u52A8",
+    "editor.panShortcut": "\u62D6\u52A8\uFF08\u4EFB\u610F\u5DE5\u5177\u4E0B\u90FD\u53EF\u4EE5\u6309\u4F4F\u9F20\u6807\u53F3\u952E\u62D6\u52A8\u56FE\u7247\uFF09",
     "editor.rectangle": "\u77E9\u5F62",
     "editor.ellipse": "\u692D\u5706",
     "editor.arrow": "\u7BAD\u5934",
@@ -1942,18 +1944,17 @@ function createEditor(React2, createPortal3) {
       }, view);
     }
     function pointerDown(event) {
-      if (locked || savingLock.current || pointer.current || !event.isPrimary || event.button !== 0) return;
-      if (editingRef.current) {
-        finishEdit();
-        if (tool === "text") return;
-      }
-      if (keyboardStroke.current) resetGesture();
-      if (tool === "pan") {
+      if (locked || savingLock.current || pointer.current || !event.isPrimary) return;
+      const rightDrag = event.pointerType === "mouse" && event.button === 2;
+      if (!rightDrag && event.button !== 0) return;
+      if (rightDrag || tool === "pan") {
         const vp = viewport.current;
         if (!vp) return;
+        if (rightDrag) event.preventDefault();
         pointer.current = {
           id: event.pointerId,
           pan: true,
+          rightDrag,
           x: event.clientX,
           y: event.clientY,
           scrollLeft: vp.scrollLeft,
@@ -1963,6 +1964,11 @@ function createEditor(React2, createPortal3) {
         board.current?.setAttribute("data-panning", "");
         return;
       }
+      if (editingRef.current) {
+        finishEdit();
+        if (tool === "text") return;
+      }
+      if (keyboardStroke.current) resetGesture();
       const point = pointAt(event);
       pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, start: point, points: [point], moved: false };
       cursor.current = null;
@@ -1975,6 +1981,11 @@ function createEditor(React2, createPortal3) {
       const state = pointer.current;
       if (state && state.id !== event.pointerId) return;
       if (state?.pan) {
+        if (state.rightDrag && (event.buttons & 2) === 0) {
+          cancelPointer(event);
+          event.currentTarget.releasePointerCapture(event.pointerId);
+          return;
+        }
         const vp = viewport.current;
         if (vp) {
           vp.scrollLeft = state.scrollLeft - (event.clientX - state.x);
@@ -1997,11 +2008,8 @@ function createEditor(React2, createPortal3) {
     function pointerUp(event) {
       const state = pointer.current;
       if (!state || state.id !== event.pointerId) return;
+      if (state.pan) return cancelPointer(event);
       pointer.current = null;
-      if (state.pan) {
-        board.current?.removeAttribute("data-panning");
-        return;
-      }
       const point = pointAt(event);
       draft.current = null;
       if (!locked && !savingLock.current) {
@@ -2018,9 +2026,14 @@ function createEditor(React2, createPortal3) {
       repaint();
     }
     function cancelPointer(event) {
-      if (pointer.current?.id !== event.pointerId) return;
-      pointer.current = draft.current = null;
-      board.current?.removeAttribute("data-panning");
+      const state = pointer.current;
+      if (state?.id !== event.pointerId) return;
+      pointer.current = null;
+      if (state.pan) {
+        board.current?.removeAttribute("data-panning");
+        return;
+      }
+      draft.current = null;
       repaint();
     }
     function keyboard(event, isKeyUp) {
@@ -2166,6 +2179,7 @@ function createEditor(React2, createPortal3) {
         { className: "dsh-ie-toolbar" },
         h3("div", { className: "dsh-ie-tools" }, Object.entries(tools).map(([kind, Icon2]) => button(kind, Icon2, {
           "aria-pressed": tool === kind,
+          ...kind === "pan" ? { title: label("panShortcut") } : {},
           disabled: !canDraw || locked,
           onClick: () => {
             resetGesture();
@@ -2243,6 +2257,9 @@ function createEditor(React2, createPortal3) {
               onPointerUp: pointerUp,
               onPointerCancel: cancelPointer,
               onLostPointerCapture: cancelPointer,
+              onContextMenu: (event) => {
+                if (event.button === 2 && event.nativeEvent.pointerType === "mouse") event.preventDefault();
+              },
               onPointerLeave: () => {
                 if (!pointer.current) {
                   draft.current = null;

@@ -25,6 +25,7 @@
     "rail.sourceChanged": "草稿已变更或当前不可编辑，无法替换这张图片。",
     "editor.title": "编辑图片",
     "editor.pan": "拖动",
+    "editor.panShortcut": "拖动（任意工具下都可以按住鼠标右键拖动图片）",
     "editor.rectangle": "矩形",
     "editor.ellipse": "椭圆",
     "editor.arrow": "箭头",
