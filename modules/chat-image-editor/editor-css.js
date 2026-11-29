@@ -62,6 +62,18 @@ export const editorCss = `
   padding-inline-start: .5rem;
 }
 .dsh-ie-undo { margin-inline-start: auto; }
+.dsh-ie-zoom {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  border-inline-start: 1px solid var(--dsw-alias-border-l1, #8885);
+  padding-inline-start: .5rem;
+}
+.dsh-ie-zoom-value {
+  min-inline-size: 3.25rem;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
 .dsh-ie button {
   box-sizing: border-box;
   display: inline-flex;
@@ -144,15 +156,26 @@ export const editorCss = `
 }
 .dsh-ie-stage {
   display: grid;
-  place-items: center;
+  grid-template-rows: minmax(0, 1fr);
   min-inline-size: 0;
   padding: .75rem;
   container-type: size;
   background: var(--dsw-alias-bg-base, Canvas);
 }
+.dsh-ie-viewport {
+  display: flex;
+  overflow: auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsw-alias-border-l2, #8888) transparent;
+}
 .dsh-ie-board {
   position: relative;
-  inline-size: min(100%, calc(100cqh * var(--dsh-ie-ratio)));
+  flex: none;
+  margin: auto;
+  inline-size: calc(min(100cqw - var(--dsh-ie-sb, 0px), (100cqh - var(--dsh-ie-sb, 0px)) * var(--dsh-ie-ratio)) * var(--dsh-ie-zoom, 1));
   background-color: var(--dsw-alias-bg-layer-1, Canvas);
   background-image: conic-gradient(#8883 25%, transparent 0 50%, #8883 0 75%, transparent 0);
   background-size: 1rem 1rem;
@@ -160,8 +183,10 @@ export const editorCss = `
 }
 .dsh-ie-board canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .dsh-ie-draw { cursor: crosshair; touch-action: none; }
+.dsh-ie-draw[data-tool='pan'] { cursor: grab; }
+.dsh-ie-draw[data-panning] { cursor: grabbing; }
 .dsh-ie-draw[aria-disabled='true'] { cursor: wait; }
-.dsh-ie-loading { padding: .5rem; color: var(--dsw-alias-label-secondary, CanvasText); }
+.dsh-ie-loading { margin: auto; padding: .5rem; color: var(--dsw-alias-label-secondary, CanvasText); }
 .dsh-ie-error { color: var(--dsw-alias-state-error-primary, #c43b3b); overflow-wrap: anywhere; }
 .dsh-ie-error:not(:empty) { padding: .55rem 1rem; }
 .dsh-ie-footer {

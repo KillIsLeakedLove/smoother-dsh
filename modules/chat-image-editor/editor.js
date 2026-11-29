@@ -1,9 +1,11 @@
-import { ArrowUpRight, Check, Circle, Crop, Pencil, Square, Type, Undo2, X } from 'lucide-react'
+import { ArrowUpRight, Check, Circle, Crop, Hand, Minus, Pencil, Plus, Square, Type, Undo2, X } from 'lucide-react'
 
 const MAX_PREVIEW_SIDE = 1440
+const MAX_ZOOM_SIDE = 4096
+const MAX_ZOOM = 8
 const MAX_EXPORT_SIDE = 8192
 const MAX_EXPORT_PIXELS = 32 * 1024 * 1024
-const tools = { rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: Type, crop: Crop }
+const tools = { pan: Hand, rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: Type, crop: Crop }
 const colors = { red: '#ed3434', yellow: '#ffce3a', green: '#24bf75', blue: '#3079f3', white: '#fff', black: '#161616' }
 const directions = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] }
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10]
@@ -66,9 +68,24 @@ export function cropBounds(start, end, viewport) {
   return { x, y, width: Math.ceil(Math.max(a.x, b.x)) - x, height: Math.ceil(Math.max(a.y, b.y)) - y }
 }
 
-export function previewSize(width, height) {
-  const scale = Math.min(1, MAX_PREVIEW_SIDE / Math.max(width, height))
+// Zoom raises the backing-store cap so magnified detail stays sharp, never beyond the source pixels.
+export function previewSize(width, height, zoom = 1) {
+  const cap = Math.min(MAX_ZOOM_SIDE, Math.max(MAX_PREVIEW_SIDE, Math.round(MAX_PREVIEW_SIDE * zoom)))
+  const scale = Math.min(1, cap / Math.max(width, height))
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) }
+}
+
+// Reserve scrollbar space in the fit size so appearing scrollbars never resize the board (no jitter).
+let scrollbarSide
+function scrollbarGutter() {
+  if (scrollbarSide == null) {
+    const probe = document.createElement('div')
+    probe.style.cssText = 'position:absolute;top:-9999px;inline-size:100px;block-size:100px;overflow:scroll;scrollbar-width:thin'
+    document.body.appendChild(probe)
+    scrollbarSide = probe.offsetWidth - probe.clientWidth
+    probe.remove()
+  }
+  return scrollbarSide
 }
 
 let measurer
@@ -218,6 +235,9 @@ export function createEditor(React, createPortal) {
     const cancelButton = useRef(null)
     const base = useRef(null)
     const board = useRef(null)
+    const boardBox = useRef(null)
+    const viewport = useRef(null)
+    const zoomAnchor = useRef(null)
     const pointer = useRef(null)
     const anchor = useRef(null)
     const cursor = useRef(null)
@@ -231,6 +251,7 @@ export function createEditor(React, createPortal) {
     const [operations, setOperations] = useState([])
     const [tool, setTool] = useState('rectangle')
     const [color, setColor] = useState('red')
+    const [zoom, setZoom] = useState(1)
     const [editing, setEditing] = useState(null)
     const editingRef = useRef(null)
     const noteInput = useRef(null)
@@ -239,12 +260,14 @@ export function createEditor(React, createPortal) {
     const image = source?.file === file ? source.image : null
     const startingView = image && { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight }
     const view = operations.findLast(op => op.kind === 'crop')?.view ?? startingView
-    const size = view && previewSize(view.width, view.height)
+    const size = view && previewSize(view.width, view.height, zoom)
     const locked = busy || saving
+    const canDraw = Boolean(image && view && localError !== 'loadError')
     const label = key => t(`editor.${key}`)
 
     useLayoutEffect(() => {
       const node = dialog.current
+      node.style.setProperty('--dsh-ie-sb', `${scrollbarGutter()}px`)
       cancelButton.current.setAttribute('autofocus', '')
       node.showModal()
       return () => { if (node.open) node.close() }
@@ -282,6 +305,44 @@ export function createEditor(React, createPortal) {
       }
     }, [file])
 
+    // Zoom keeps the image point under the anchor (cursor or viewport center) fixed while scrolling.
+    function applyZoom(next, clientX, clientY) {
+      const value = Math.min(MAX_ZOOM, Math.max(1, next))
+      if (value === zoom || !boardBox.current || !viewport.current) return
+      const box = boardBox.current.getBoundingClientRect()
+      const vp = viewport.current
+      const rect = vp.getBoundingClientRect()
+      const x = clientX ?? rect.left + vp.clientWidth / 2
+      const y = clientY ?? rect.top + vp.clientHeight / 2
+      zoomAnchor.current = { fx: (x - box.left) / box.width, fy: (y - box.top) / box.height, x, y }
+      setZoom(value)
+    }
+
+    useLayoutEffect(() => {
+      const a = zoomAnchor.current
+      zoomAnchor.current = null
+      if (!a || !viewport.current || !boardBox.current) return
+      const box = boardBox.current.getBoundingClientRect()
+      viewport.current.scrollLeft += box.left + a.fx * box.width - a.x
+      viewport.current.scrollTop += box.top + a.fy * box.height - a.y
+    }, [zoom])
+
+    // A new crop (or its undo) changes the view; show the result fitted again.
+    useLayoutEffect(() => { setZoom(1) }, [view?.x, view?.y, view?.width, view?.height])
+
+    useEffect(() => {
+      const vp = viewport.current
+      if (!vp || !canDraw) return
+      const wheel = event => {
+        if (locked || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
+        event.preventDefault()
+        const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? vp.clientHeight : 1
+        applyZoom(zoom * Math.exp(-event.deltaY * scale * 0.002), event.clientX, event.clientY)
+      }
+      vp.addEventListener('wheel', wheel, { passive: false })
+      return () => vp.removeEventListener('wheel', wheel)
+    }, [canDraw, locked, zoom])
+
     const paint = () => {
       if (!board.current || !view) return
       const active = editingRef.current
@@ -300,14 +361,14 @@ export function createEditor(React, createPortal) {
     useLayoutEffect(() => {
       if (!image || !view || !base.current) return
       if (!drawBase(base.current, image, view)) setLocalError('loadError')
-    }, [image, view?.x, view?.y, view?.width, view?.height])
+    }, [image, view?.x, view?.y, view?.width, view?.height, size?.width, size?.height])
     useLayoutEffect(() => {
       paint()
       return () => {
         cancelAnimationFrame(frame.current)
         frame.current = 0
       }
-    }, [image, operations, editing])
+    }, [image, operations, editing, size?.width, size?.height])
 
     useLayoutEffect(() => {
       const input = noteInput.current
@@ -320,6 +381,7 @@ export function createEditor(React, createPortal) {
       const active = pointer.current
       pointer.current = keyboardStroke.current = anchor.current = draft.current = null
       if (active && board.current?.hasPointerCapture(active.id)) board.current.releasePointerCapture(active.id)
+      board.current?.removeAttribute('data-panning')
       repaint()
     }
 
@@ -429,6 +491,15 @@ export function createEditor(React, createPortal) {
         if (tool === 'text') return
       }
       if (keyboardStroke.current) resetGesture()
+      if (tool === 'pan') {
+        const vp = viewport.current
+        if (!vp) return
+        pointer.current = { id: event.pointerId, pan: true, x: event.clientX, y: event.clientY,
+          scrollLeft: vp.scrollLeft, scrollTop: vp.scrollTop }
+        event.currentTarget.setPointerCapture(event.pointerId)
+        board.current?.setAttribute('data-panning', '')
+        return
+      }
       const point = pointAt(event)
       pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, start: point, points: [point], moved: false }
       cursor.current = null
@@ -438,9 +509,18 @@ export function createEditor(React, createPortal) {
     }
 
     function pointerMove(event) {
-      if (locked || !event.isPrimary || tool === 'text') return
+      if (locked || !event.isPrimary) return
       const state = pointer.current
       if (state && state.id !== event.pointerId) return
+      if (state?.pan) {
+        const vp = viewport.current
+        if (vp) {
+          vp.scrollLeft = state.scrollLeft - (event.clientX - state.x)
+          vp.scrollTop = state.scrollTop - (event.clientY - state.y)
+        }
+        return
+      }
+      if (tool === 'text') return
       const point = pointAt(event)
       if (state) {
         state.moved ||= Math.hypot(event.clientX - state.x, event.clientY - state.y) >= 4
@@ -457,6 +537,10 @@ export function createEditor(React, createPortal) {
       const state = pointer.current
       if (!state || state.id !== event.pointerId) return
       pointer.current = null
+      if (state.pan) {
+        board.current?.removeAttribute('data-panning')
+        return
+      }
       const point = pointAt(event)
       draft.current = null
       if (!locked && !savingLock.current) {
@@ -476,12 +560,20 @@ export function createEditor(React, createPortal) {
     function cancelPointer(event) {
       if (pointer.current?.id !== event.pointerId) return
       pointer.current = draft.current = null
+      board.current?.removeAttribute('data-panning')
       repaint()
     }
 
     function keyboard(event, isKeyUp) {
       if (locked || savingLock.current || pointer.current || event.altKey || event.ctrlKey || event.metaKey) return
       const dir = Object.hasOwn(directions, event.key) ? directions[event.key] : null
+      if (tool === 'pan') {
+        if (dir && !isKeyUp) {
+          event.preventDefault()
+          viewport.current?.scrollBy({ left: dir[0] * 60, top: dir[1] * 60 })
+        } else if (event.key === ' ') event.preventDefault()
+        return
+      }
       if (!(dir && !isKeyUp) && event.key !== ' ' && (event.key !== 'Enter' || isKeyUp)) return
       event.preventDefault()
       if (event.repeat && event.key === 'Enter') return
@@ -565,7 +657,6 @@ export function createEditor(React, createPortal) {
         h('button', { type: 'button', className: 'dsh-ie-note-ok', onClick: () => finishEdit() }, label('apply'))))
     }
 
-    const canDraw = Boolean(image && view && localError !== 'loadError')
     const message = localError ? label(localError) : error
     const canSave = canDraw && (operations.length > 0 || Boolean(editing?.value.trim())) && !locked
     const canDismiss = dismissFailed || !locked
@@ -594,7 +685,7 @@ export function createEditor(React, createPortal) {
         const name = label(key)
         return h('button', {
           key, type: 'button', className: 'dsh-ie-swatch', 'aria-label': name, title: name,
-          'aria-pressed': color === key, disabled: !canDraw || locked || tool === 'crop', onClick: () => setColor(key),
+          'aria-pressed': color === key, disabled: !canDraw || locked || tool === 'crop' || tool === 'pan', onClick: () => setColor(key),
         }, h('span', { style: { backgroundColor: value, color: ['white', 'yellow'].includes(key) ? '#161616' : '#fff' }, 'aria-hidden': true },
           color === key && h(Check, { size: 14, strokeWidth: 2.5 })))
       })),
@@ -603,26 +694,35 @@ export function createEditor(React, createPortal) {
         if (cancelEdit()) return
         setOperations(previous => previous.slice(0, -1))
         setLocalError('')
-      } })),
+      } }),
+      h('div', { className: 'dsh-ie-zoom' },
+        button('zoomOut', Minus, { disabled: !canDraw || locked || zoom <= 1, onClick: () => applyZoom(zoom / 1.25) }),
+        h('button', { type: 'button', className: 'dsh-ie-zoom-value', disabled: !canDraw || locked,
+          title: label('zoomReset'), 'aria-label': label('zoomReset'), onClick: () => applyZoom(1) },
+        `${Math.round(zoom * 100)}%`),
+        button('zoomIn', Plus, { disabled: !canDraw || locked || zoom >= MAX_ZOOM, onClick: () => applyZoom(zoom * 1.25) }))),
     h('div', { className: 'dsh-ie-stage' },
-      canDraw ? h('div', { className: 'dsh-ie-board', style: { '--dsh-ie-ratio': view.width / view.height, aspectRatio: `${view.width} / ${view.height}` } },
-        h('canvas', { ref: base, ...size, 'aria-hidden': true }),
-        h('canvas', {
-          ref: board, ...size, className: 'dsh-ie-draw', role: 'button', tabIndex: locked ? -1 : 0,
-          'aria-label': label('canvas'), 'aria-describedby': `${id}-help`, 'aria-disabled': locked || undefined,
-          onPointerDown: pointerDown, onPointerMove: pointerMove, onPointerUp: pointerUp,
-          onPointerCancel: cancelPointer, onLostPointerCapture: cancelPointer,
-          onPointerLeave: () => { if (!pointer.current) { draft.current = null; repaint() } },
-          onBlur: () => {
-            cursor.current = keyboardStroke.current = null
-            if (!pointer.current) draft.current = null
-            repaint()
-          },
-          onKeyDown: event => keyboard(event, false), onKeyUp: event => keyboard(event, true),
-        }),
-        editing && note(editing),
-        h('span', { id: `${id}-help`, className: 'dsh-ie-sr' }, label(tool === 'freehand' ? 'freehandHelp' : tool === 'text' ? 'textHelp' : 'canvasHelp')))
-        : !message && h('span', { className: 'dsh-ie-loading' }, label('loading'))),
+      h('div', { className: 'dsh-ie-viewport', ref: viewport },
+        canDraw ? h('div', { className: 'dsh-ie-board', ref: boardBox,
+          style: { '--dsh-ie-ratio': view.width / view.height, '--dsh-ie-zoom': zoom, aspectRatio: `${view.width} / ${view.height}` } },
+          h('canvas', { ref: base, ...size, 'aria-hidden': true }),
+          h('canvas', {
+            ref: board, ...size, className: 'dsh-ie-draw', role: 'button', tabIndex: locked ? -1 : 0,
+            'data-tool': tool,
+            'aria-label': label('canvas'), 'aria-describedby': `${id}-help`, 'aria-disabled': locked || undefined,
+            onPointerDown: pointerDown, onPointerMove: pointerMove, onPointerUp: pointerUp,
+            onPointerCancel: cancelPointer, onLostPointerCapture: cancelPointer,
+            onPointerLeave: () => { if (!pointer.current) { draft.current = null; repaint() } },
+            onBlur: () => {
+              cursor.current = keyboardStroke.current = null
+              if (!pointer.current) draft.current = null
+              repaint()
+            },
+            onKeyDown: event => keyboard(event, false), onKeyUp: event => keyboard(event, true),
+          }),
+          editing && note(editing),
+          h('span', { id: `${id}-help`, className: 'dsh-ie-sr' }, label(tool === 'pan' ? 'panHelp' : tool === 'freehand' ? 'freehandHelp' : tool === 'text' ? 'textHelp' : 'canvasHelp')))
+          : !message && h('span', { className: 'dsh-ie-loading' }, label('loading')))),
     h('div', { role: 'alert', className: 'dsh-ie-error' }, message || ''),
     h('footer', { className: 'dsh-ie-footer' },
       button('cancel', X, { ref: cancelButton, 'aria-disabled': !canDismiss || undefined, onClick: () => {

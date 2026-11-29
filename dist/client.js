@@ -193,20 +193,35 @@ var __iconNode8 = [
 ];
 var GripHorizontal = createLucideIcon("grip-horizontal", __iconNode8);
 
-// node_modules/lucide-react/dist/esm/icons/image.js
+// node_modules/lucide-react/dist/esm/icons/hand.js
 var __iconNode9 = [
+  ["path", { d: "M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2", key: "1fvzgz" }],
+  ["path", { d: "M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2", key: "1kc0my" }],
+  ["path", { d: "M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8", key: "10h0bg" }],
+  [
+    "path",
+    {
+      d: "M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15",
+      key: "1s1gnw"
+    }
+  ]
+];
+var Hand = createLucideIcon("hand", __iconNode9);
+
+// node_modules/lucide-react/dist/esm/icons/image.js
+var __iconNode10 = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
   ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
   ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
 ];
-var Image2 = createLucideIcon("image", __iconNode9);
+var Image2 = createLucideIcon("image", __iconNode10);
 
 // node_modules/lucide-react/dist/esm/icons/minus.js
-var __iconNode10 = [["path", { d: "M5 12h14", key: "1ays0h" }]];
-var Minus = createLucideIcon("minus", __iconNode10);
+var __iconNode11 = [["path", { d: "M5 12h14", key: "1ays0h" }]];
+var Minus = createLucideIcon("minus", __iconNode11);
 
 // node_modules/lucide-react/dist/esm/icons/pencil.js
-var __iconNode11 = [
+var __iconNode12 = [
   [
     "path",
     {
@@ -216,58 +231,58 @@ var __iconNode11 = [
   ],
   ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
 ];
-var Pencil = createLucideIcon("pencil", __iconNode11);
+var Pencil = createLucideIcon("pencil", __iconNode12);
 
 // node_modules/lucide-react/dist/esm/icons/plus.js
-var __iconNode12 = [
+var __iconNode13 = [
   ["path", { d: "M5 12h14", key: "1ays0h" }],
   ["path", { d: "M12 5v14", key: "s699le" }]
 ];
-var Plus = createLucideIcon("plus", __iconNode12);
+var Plus = createLucideIcon("plus", __iconNode13);
 
 // node_modules/lucide-react/dist/esm/icons/refresh-cw.js
-var __iconNode13 = [
+var __iconNode14 = [
   ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
   ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
   ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
   ["path", { d: "M8 16H3v5", key: "1cv678" }]
 ];
-var RefreshCw = createLucideIcon("refresh-cw", __iconNode13);
+var RefreshCw = createLucideIcon("refresh-cw", __iconNode14);
 
 // node_modules/lucide-react/dist/esm/icons/rotate-ccw.js
-var __iconNode14 = [
+var __iconNode15 = [
   ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
   ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
 ];
-var RotateCcw = createLucideIcon("rotate-ccw", __iconNode14);
+var RotateCcw = createLucideIcon("rotate-ccw", __iconNode15);
 
 // node_modules/lucide-react/dist/esm/icons/square.js
-var __iconNode15 = [
+var __iconNode16 = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
 ];
-var Square = createLucideIcon("square", __iconNode15);
+var Square = createLucideIcon("square", __iconNode16);
 
 // node_modules/lucide-react/dist/esm/icons/type.js
-var __iconNode16 = [
+var __iconNode17 = [
   ["path", { d: "M12 4v16", key: "1654pz" }],
   ["path", { d: "M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2", key: "e0r10z" }],
   ["path", { d: "M9 20h6", key: "s66wpe" }]
 ];
-var Type = createLucideIcon("type", __iconNode16);
+var Type = createLucideIcon("type", __iconNode17);
 
 // node_modules/lucide-react/dist/esm/icons/undo-2.js
-var __iconNode17 = [
+var __iconNode18 = [
   ["path", { d: "M9 14 4 9l5-5", key: "102s5s" }],
   ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11", key: "f3b9sd" }]
 ];
-var Undo2 = createLucideIcon("undo-2", __iconNode17);
+var Undo2 = createLucideIcon("undo-2", __iconNode18);
 
 // node_modules/lucide-react/dist/esm/icons/x.js
-var __iconNode18 = [
+var __iconNode19 = [
   ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
   ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
 ];
-var X = createLucideIcon("x", __iconNode18);
+var X = createLucideIcon("x", __iconNode19);
 
 // modules/composer-sliders/client.js
 var NS = "local-composer-sliders";
@@ -1369,6 +1384,7 @@ var en_default = {
     "rail.uploadFailed": "The edit could not be uploaded. The original is unchanged. Try again.",
     "rail.sourceChanged": "The draft changed or is not editable. This image could not be replaced.",
     "editor.title": "Edit image",
+    "editor.pan": "Pan",
     "editor.rectangle": "Rectangle",
     "editor.ellipse": "Ellipse",
     "editor.arrow": "Arrow",
@@ -1376,6 +1392,9 @@ var en_default = {
     "editor.text": "Text",
     "editor.crop": "Crop",
     "editor.undo": "Undo",
+    "editor.zoomIn": "Zoom in",
+    "editor.zoomOut": "Zoom out",
+    "editor.zoomReset": "Reset zoom",
     "editor.cancel": "Cancel",
     "editor.done": "Done",
     "editor.apply": "Apply",
@@ -1383,6 +1402,7 @@ var en_default = {
     "editor.loading": "Loading image\u2026",
     "editor.canvas": "Image canvas",
     "editor.canvasHelp": "Use the arrow keys to move the cursor, then Enter or Space to select a point.",
+    "editor.panHelp": "Drag the image to move it, or scroll with the arrow keys.",
     "editor.freehandHelp": "Press Enter or Space to start a stroke. Draw with the arrow keys, then press Enter or Space to finish.",
     "editor.textLabel": "Annotation text",
     "editor.textPlaceholder": "Add a note\u2026",
@@ -1427,6 +1447,7 @@ var zh_default = {
     "rail.uploadFailed": "\u7F16\u8F91\u7248\u672A\u80FD\u4E0A\u4F20\uFF0C\u539F\u56FE\u672A\u6539\u52A8\u3002\u8BF7\u91CD\u8BD5\u3002",
     "rail.sourceChanged": "\u8349\u7A3F\u5DF2\u53D8\u66F4\u6216\u5F53\u524D\u4E0D\u53EF\u7F16\u8F91\uFF0C\u65E0\u6CD5\u66FF\u6362\u8FD9\u5F20\u56FE\u7247\u3002",
     "editor.title": "\u7F16\u8F91\u56FE\u7247",
+    "editor.pan": "\u62D6\u52A8",
     "editor.rectangle": "\u77E9\u5F62",
     "editor.ellipse": "\u692D\u5706",
     "editor.arrow": "\u7BAD\u5934",
@@ -1434,6 +1455,9 @@ var zh_default = {
     "editor.text": "\u6587\u5B57",
     "editor.crop": "\u88C1\u526A",
     "editor.undo": "\u64A4\u9500",
+    "editor.zoomIn": "\u653E\u5927",
+    "editor.zoomOut": "\u7F29\u5C0F",
+    "editor.zoomReset": "\u91CD\u7F6E\u7F29\u653E",
     "editor.cancel": "\u53D6\u6D88",
     "editor.done": "\u5B8C\u6210",
     "editor.apply": "\u786E\u5B9A",
@@ -1441,6 +1465,7 @@ var zh_default = {
     "editor.loading": "\u6B63\u5728\u52A0\u8F7D\u56FE\u7247\u2026",
     "editor.canvas": "\u56FE\u7247\u7ED8\u677F",
     "editor.canvasHelp": "\u65B9\u5411\u952E\u79FB\u52A8\u5149\u6807\uFF0CEnter \u6216\u7A7A\u683C\u9009\u62E9\u4F4D\u7F6E\u3002",
+    "editor.panHelp": "\u62D6\u62FD\u56FE\u7247\u8C03\u6574\u4F4D\u7F6E\uFF0C\u6216\u7528\u65B9\u5411\u952E\u6EDA\u52A8\u3002",
     "editor.freehandHelp": "\u6309 Enter \u6216\u7A7A\u683C\u5F00\u59CB\u753B\u7EBF\uFF0C\u7528\u65B9\u5411\u952E\u753B\u7EBF\uFF0C\u518D\u6309 Enter \u6216\u7A7A\u683C\u7ED3\u675F\u3002",
     "editor.textLabel": "\u6807\u6CE8\u6587\u5B57",
     "editor.textPlaceholder": "\u6DFB\u52A0\u6807\u6CE8\u2026",
@@ -1460,9 +1485,11 @@ var zh_default = {
 
 // modules/chat-image-editor/editor.js
 var MAX_PREVIEW_SIDE = 1440;
+var MAX_ZOOM_SIDE = 4096;
+var MAX_ZOOM = 8;
 var MAX_EXPORT_SIDE = 8192;
 var MAX_EXPORT_PIXELS = 32 * 1024 * 1024;
-var tools = { rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: Type, crop: Crop };
+var tools = { pan: Hand, rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: Type, crop: Crop };
 var colors = { red: "#ed3434", yellow: "#ffce3a", green: "#24bf75", blue: "#3079f3", white: "#fff", black: "#161616" };
 var directions = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] };
 var pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -1519,9 +1546,21 @@ function cropBounds(start, end, viewport) {
   const y = Math.floor(Math.min(a.y, b.y));
   return { x, y, width: Math.ceil(Math.max(a.x, b.x)) - x, height: Math.ceil(Math.max(a.y, b.y)) - y };
 }
-function previewSize(width, height) {
-  const scale = Math.min(1, MAX_PREVIEW_SIDE / Math.max(width, height));
+function previewSize(width, height, zoom = 1) {
+  const cap = Math.min(MAX_ZOOM_SIDE, Math.max(MAX_PREVIEW_SIDE, Math.round(MAX_PREVIEW_SIDE * zoom)));
+  const scale = Math.min(1, cap / Math.max(width, height));
   return { width: Math.max(1, Math.round(width * scale)), height: Math.max(1, Math.round(height * scale)) };
+}
+var scrollbarSide;
+function scrollbarGutter() {
+  if (scrollbarSide == null) {
+    const probe = document.createElement("div");
+    probe.style.cssText = "position:absolute;top:-9999px;inline-size:100px;block-size:100px;overflow:scroll;scrollbar-width:thin";
+    document.body.appendChild(probe);
+    scrollbarSide = probe.offsetWidth - probe.clientWidth;
+    probe.remove();
+  }
+  return scrollbarSide;
 }
 var measurer;
 function measureText(op, text = op.text) {
@@ -1662,6 +1701,9 @@ function createEditor(React2, createPortal3) {
     const cancelButton = useRef3(null);
     const base = useRef3(null);
     const board = useRef3(null);
+    const boardBox = useRef3(null);
+    const viewport = useRef3(null);
+    const zoomAnchor = useRef3(null);
     const pointer = useRef3(null);
     const anchor = useRef3(null);
     const cursor = useRef3(null);
@@ -1675,6 +1717,7 @@ function createEditor(React2, createPortal3) {
     const [operations, setOperations] = useState3([]);
     const [tool, setTool] = useState3("rectangle");
     const [color, setColor] = useState3("red");
+    const [zoom, setZoom] = useState3(1);
     const [editing, setEditing] = useState3(null);
     const editingRef = useRef3(null);
     const noteInput = useRef3(null);
@@ -1683,11 +1726,13 @@ function createEditor(React2, createPortal3) {
     const image = source?.file === file ? source.image : null;
     const startingView = image && { x: 0, y: 0, width: image.naturalWidth, height: image.naturalHeight };
     const view = operations.findLast((op) => op.kind === "crop")?.view ?? startingView;
-    const size = view && previewSize(view.width, view.height);
+    const size = view && previewSize(view.width, view.height, zoom);
     const locked = busy || saving;
+    const canDraw = Boolean(image && view && localError !== "loadError");
     const label = (key) => t(`editor.${key}`);
     useLayoutEffect3(() => {
       const node = dialog.current;
+      node.style.setProperty("--dsh-ie-sb", `${scrollbarGutter()}px`);
       cancelButton.current.setAttribute("autofocus", "");
       node.showModal();
       return () => {
@@ -1725,6 +1770,40 @@ function createEditor(React2, createPortal3) {
         if (url) URL.revokeObjectURL(url);
       };
     }, [file]);
+    function applyZoom(next, clientX, clientY) {
+      const value = Math.min(MAX_ZOOM, Math.max(1, next));
+      if (value === zoom || !boardBox.current || !viewport.current) return;
+      const box = boardBox.current.getBoundingClientRect();
+      const vp = viewport.current;
+      const rect = vp.getBoundingClientRect();
+      const x = clientX ?? rect.left + vp.clientWidth / 2;
+      const y = clientY ?? rect.top + vp.clientHeight / 2;
+      zoomAnchor.current = { fx: (x - box.left) / box.width, fy: (y - box.top) / box.height, x, y };
+      setZoom(value);
+    }
+    useLayoutEffect3(() => {
+      const a = zoomAnchor.current;
+      zoomAnchor.current = null;
+      if (!a || !viewport.current || !boardBox.current) return;
+      const box = boardBox.current.getBoundingClientRect();
+      viewport.current.scrollLeft += box.left + a.fx * box.width - a.x;
+      viewport.current.scrollTop += box.top + a.fy * box.height - a.y;
+    }, [zoom]);
+    useLayoutEffect3(() => {
+      setZoom(1);
+    }, [view?.x, view?.y, view?.width, view?.height]);
+    useEffect2(() => {
+      const vp = viewport.current;
+      if (!vp || !canDraw) return;
+      const wheel = (event) => {
+        if (locked || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+        event.preventDefault();
+        const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? vp.clientHeight : 1;
+        applyZoom(zoom * Math.exp(-event.deltaY * scale * 2e-3), event.clientX, event.clientY);
+      };
+      vp.addEventListener("wheel", wheel, { passive: false });
+      return () => vp.removeEventListener("wheel", wheel);
+    }, [canDraw, locked, zoom]);
     const paint = () => {
       if (!board.current || !view) return;
       const active = editingRef.current;
@@ -1744,14 +1823,14 @@ function createEditor(React2, createPortal3) {
     useLayoutEffect3(() => {
       if (!image || !view || !base.current) return;
       if (!drawBase(base.current, image, view)) setLocalError("loadError");
-    }, [image, view?.x, view?.y, view?.width, view?.height]);
+    }, [image, view?.x, view?.y, view?.width, view?.height, size?.width, size?.height]);
     useLayoutEffect3(() => {
       paint();
       return () => {
         cancelAnimationFrame(frame.current);
         frame.current = 0;
       };
-    }, [image, operations, editing]);
+    }, [image, operations, editing, size?.width, size?.height]);
     useLayoutEffect3(() => {
       const input = noteInput.current;
       if (!input) return;
@@ -1762,6 +1841,7 @@ function createEditor(React2, createPortal3) {
       const active = pointer.current;
       pointer.current = keyboardStroke.current = anchor.current = draft.current = null;
       if (active && board.current?.hasPointerCapture(active.id)) board.current.releasePointerCapture(active.id);
+      board.current?.removeAttribute("data-panning");
       repaint();
     }
     function operation(a, b, points) {
@@ -1868,6 +1948,21 @@ function createEditor(React2, createPortal3) {
         if (tool === "text") return;
       }
       if (keyboardStroke.current) resetGesture();
+      if (tool === "pan") {
+        const vp = viewport.current;
+        if (!vp) return;
+        pointer.current = {
+          id: event.pointerId,
+          pan: true,
+          x: event.clientX,
+          y: event.clientY,
+          scrollLeft: vp.scrollLeft,
+          scrollTop: vp.scrollTop
+        };
+        event.currentTarget.setPointerCapture(event.pointerId);
+        board.current?.setAttribute("data-panning", "");
+        return;
+      }
       const point = pointAt(event);
       pointer.current = { id: event.pointerId, x: event.clientX, y: event.clientY, start: point, points: [point], moved: false };
       cursor.current = null;
@@ -1876,9 +1971,18 @@ function createEditor(React2, createPortal3) {
       repaint();
     }
     function pointerMove(event) {
-      if (locked || !event.isPrimary || tool === "text") return;
+      if (locked || !event.isPrimary) return;
       const state = pointer.current;
       if (state && state.id !== event.pointerId) return;
+      if (state?.pan) {
+        const vp = viewport.current;
+        if (vp) {
+          vp.scrollLeft = state.scrollLeft - (event.clientX - state.x);
+          vp.scrollTop = state.scrollTop - (event.clientY - state.y);
+        }
+        return;
+      }
+      if (tool === "text") return;
       const point = pointAt(event);
       if (state) {
         state.moved ||= Math.hypot(event.clientX - state.x, event.clientY - state.y) >= 4;
@@ -1894,6 +1998,10 @@ function createEditor(React2, createPortal3) {
       const state = pointer.current;
       if (!state || state.id !== event.pointerId) return;
       pointer.current = null;
+      if (state.pan) {
+        board.current?.removeAttribute("data-panning");
+        return;
+      }
       const point = pointAt(event);
       draft.current = null;
       if (!locked && !savingLock.current) {
@@ -1912,11 +2020,19 @@ function createEditor(React2, createPortal3) {
     function cancelPointer(event) {
       if (pointer.current?.id !== event.pointerId) return;
       pointer.current = draft.current = null;
+      board.current?.removeAttribute("data-panning");
       repaint();
     }
     function keyboard(event, isKeyUp) {
       if (locked || savingLock.current || pointer.current || event.altKey || event.ctrlKey || event.metaKey) return;
       const dir = Object.hasOwn(directions, event.key) ? directions[event.key] : null;
+      if (tool === "pan") {
+        if (dir && !isKeyUp) {
+          event.preventDefault();
+          viewport.current?.scrollBy({ left: dir[0] * 60, top: dir[1] * 60 });
+        } else if (event.key === " ") event.preventDefault();
+        return;
+      }
       if (!(dir && !isKeyUp) && event.key !== " " && (event.key !== "Enter" || isKeyUp)) return;
       event.preventDefault();
       if (event.repeat && event.key === "Enter") return;
@@ -2020,7 +2136,6 @@ function createEditor(React2, createPortal3) {
         )
       );
     }
-    const canDraw = Boolean(image && view && localError !== "loadError");
     const message = localError ? label(localError) : error;
     const canSave = canDraw && (operations.length > 0 || Boolean(editing?.value.trim())) && !locked;
     const canDismiss = dismissFailed || !locked;
@@ -2066,7 +2181,7 @@ function createEditor(React2, createPortal3) {
             "aria-label": name,
             title: name,
             "aria-pressed": color === key,
-            disabled: !canDraw || locked || tool === "crop",
+            disabled: !canDraw || locked || tool === "crop" || tool === "pan",
             onClick: () => setColor(key)
           }, h3(
             "span",
@@ -2079,46 +2194,73 @@ function createEditor(React2, createPortal3) {
           if (cancelEdit()) return;
           setOperations((previous) => previous.slice(0, -1));
           setLocalError("");
-        } })
+        } }),
+        h3(
+          "div",
+          { className: "dsh-ie-zoom" },
+          button("zoomOut", Minus, { disabled: !canDraw || locked || zoom <= 1, onClick: () => applyZoom(zoom / 1.25) }),
+          h3(
+            "button",
+            {
+              type: "button",
+              className: "dsh-ie-zoom-value",
+              disabled: !canDraw || locked,
+              title: label("zoomReset"),
+              "aria-label": label("zoomReset"),
+              onClick: () => applyZoom(1)
+            },
+            `${Math.round(zoom * 100)}%`
+          ),
+          button("zoomIn", Plus, { disabled: !canDraw || locked || zoom >= MAX_ZOOM, onClick: () => applyZoom(zoom * 1.25) })
+        )
       ),
       h3(
         "div",
         { className: "dsh-ie-stage" },
-        canDraw ? h3(
+        h3(
           "div",
-          { className: "dsh-ie-board", style: { "--dsh-ie-ratio": view.width / view.height, aspectRatio: `${view.width} / ${view.height}` } },
-          h3("canvas", { ref: base, ...size, "aria-hidden": true }),
-          h3("canvas", {
-            ref: board,
-            ...size,
-            className: "dsh-ie-draw",
-            role: "button",
-            tabIndex: locked ? -1 : 0,
-            "aria-label": label("canvas"),
-            "aria-describedby": `${id}-help`,
-            "aria-disabled": locked || void 0,
-            onPointerDown: pointerDown,
-            onPointerMove: pointerMove,
-            onPointerUp: pointerUp,
-            onPointerCancel: cancelPointer,
-            onLostPointerCapture: cancelPointer,
-            onPointerLeave: () => {
-              if (!pointer.current) {
-                draft.current = null;
+          { className: "dsh-ie-viewport", ref: viewport },
+          canDraw ? h3(
+            "div",
+            {
+              className: "dsh-ie-board",
+              ref: boardBox,
+              style: { "--dsh-ie-ratio": view.width / view.height, "--dsh-ie-zoom": zoom, aspectRatio: `${view.width} / ${view.height}` }
+            },
+            h3("canvas", { ref: base, ...size, "aria-hidden": true }),
+            h3("canvas", {
+              ref: board,
+              ...size,
+              className: "dsh-ie-draw",
+              role: "button",
+              tabIndex: locked ? -1 : 0,
+              "data-tool": tool,
+              "aria-label": label("canvas"),
+              "aria-describedby": `${id}-help`,
+              "aria-disabled": locked || void 0,
+              onPointerDown: pointerDown,
+              onPointerMove: pointerMove,
+              onPointerUp: pointerUp,
+              onPointerCancel: cancelPointer,
+              onLostPointerCapture: cancelPointer,
+              onPointerLeave: () => {
+                if (!pointer.current) {
+                  draft.current = null;
+                  repaint();
+                }
+              },
+              onBlur: () => {
+                cursor.current = keyboardStroke.current = null;
+                if (!pointer.current) draft.current = null;
                 repaint();
-              }
-            },
-            onBlur: () => {
-              cursor.current = keyboardStroke.current = null;
-              if (!pointer.current) draft.current = null;
-              repaint();
-            },
-            onKeyDown: (event) => keyboard(event, false),
-            onKeyUp: (event) => keyboard(event, true)
-          }),
-          editing && note(editing),
-          h3("span", { id: `${id}-help`, className: "dsh-ie-sr" }, label(tool === "freehand" ? "freehandHelp" : tool === "text" ? "textHelp" : "canvasHelp"))
-        ) : !message && h3("span", { className: "dsh-ie-loading" }, label("loading"))
+              },
+              onKeyDown: (event) => keyboard(event, false),
+              onKeyUp: (event) => keyboard(event, true)
+            }),
+            editing && note(editing),
+            h3("span", { id: `${id}-help`, className: "dsh-ie-sr" }, label(tool === "pan" ? "panHelp" : tool === "freehand" ? "freehandHelp" : tool === "text" ? "textHelp" : "canvasHelp"))
+          ) : !message && h3("span", { className: "dsh-ie-loading" }, label("loading"))
+        )
       ),
       h3("div", { role: "alert", className: "dsh-ie-error" }, message || ""),
       h3(
@@ -2220,6 +2362,18 @@ var editorCss = `
   padding-inline-start: .5rem;
 }
 .dsh-ie-undo { margin-inline-start: auto; }
+.dsh-ie-zoom {
+  display: flex;
+  align-items: center;
+  gap: .25rem;
+  border-inline-start: 1px solid var(--dsw-alias-border-l1, #8885);
+  padding-inline-start: .5rem;
+}
+.dsh-ie-zoom-value {
+  min-inline-size: 3.25rem;
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
 .dsh-ie button {
   box-sizing: border-box;
   display: inline-flex;
@@ -2302,15 +2456,26 @@ var editorCss = `
 }
 .dsh-ie-stage {
   display: grid;
-  place-items: center;
+  grid-template-rows: minmax(0, 1fr);
   min-inline-size: 0;
   padding: .75rem;
   container-type: size;
   background: var(--dsw-alias-bg-base, Canvas);
 }
+.dsh-ie-viewport {
+  display: flex;
+  overflow: auto;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dsw-alias-border-l2, #8888) transparent;
+}
 .dsh-ie-board {
   position: relative;
-  inline-size: min(100%, calc(100cqh * var(--dsh-ie-ratio)));
+  flex: none;
+  margin: auto;
+  inline-size: calc(min(100cqw - var(--dsh-ie-sb, 0px), (100cqh - var(--dsh-ie-sb, 0px)) * var(--dsh-ie-ratio)) * var(--dsh-ie-zoom, 1));
   background-color: var(--dsw-alias-bg-layer-1, Canvas);
   background-image: conic-gradient(#8883 25%, transparent 0 50%, #8883 0 75%, transparent 0);
   background-size: 1rem 1rem;
@@ -2318,8 +2483,10 @@ var editorCss = `
 }
 .dsh-ie-board canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
 .dsh-ie-draw { cursor: crosshair; touch-action: none; }
+.dsh-ie-draw[data-tool='pan'] { cursor: grab; }
+.dsh-ie-draw[data-panning] { cursor: grabbing; }
 .dsh-ie-draw[aria-disabled='true'] { cursor: wait; }
-.dsh-ie-loading { padding: .5rem; color: var(--dsw-alias-label-secondary, CanvasText); }
+.dsh-ie-loading { margin: auto; padding: .5rem; color: var(--dsw-alias-label-secondary, CanvasText); }
 .dsh-ie-error { color: var(--dsw-alias-state-error-primary, #c43b3b); overflow-wrap: anywhere; }
 .dsh-ie-error:not(:empty) { padding: .55rem 1rem; }
 .dsh-ie-footer {
@@ -3156,6 +3323,7 @@ lucide-react/dist/esm/icons/circle.js:
 lucide-react/dist/esm/icons/crop.js:
 lucide-react/dist/esm/icons/file-text.js:
 lucide-react/dist/esm/icons/grip-horizontal.js:
+lucide-react/dist/esm/icons/hand.js:
 lucide-react/dist/esm/icons/image.js:
 lucide-react/dist/esm/icons/minus.js:
 lucide-react/dist/esm/icons/pencil.js:

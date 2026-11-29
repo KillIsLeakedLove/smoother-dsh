@@ -41,6 +41,14 @@ test('the preview is bounded without altering the source coordinate space', () =
   assert.deepEqual(previewSize(300, 640), { width: 300, height: 640 })
 })
 
+test('zoom raises the backing-store cap up to the source pixels and the hard side limit', () => {
+  assert.deepEqual(previewSize(3000, 2000, 1), { width: 1440, height: 960 })
+  assert.deepEqual(previewSize(3000, 2000, 2), { width: 2880, height: 1920 })
+  assert.deepEqual(previewSize(3000, 2000, 8), { width: 3000, height: 2000 })
+  assert.deepEqual(previewSize(12000, 6000, 8), { width: 4096, height: 2048 })
+  assert.deepEqual(previewSize(300, 200, 4), { width: 300, height: 200 })
+})
+
 function image(type, parts, name = 'test') {
   return new File(parts, name, { type })
 }
