@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { commentInsertion, cropBounds, exportPng, inspectImageFormat, isEditableImage, noteContext, notesChanged, notesForView, pendingNoteOperations, previewSize } from './editor.js'
+import { commentInsertion, cropBounds, exportPng, inspectImageFormat, isEditableImage, moveNoteOperations, noteContext, notePointFromPointer, notesChanged, notesForView, pendingNoteOperations, previewSize, recordNoteMove, undoOperations } from './editor.js'
 
 const viewport = { x: 10, y: 20, width: 30, height: 40 }
 const point = (x, y) => ({ x, y })
@@ -20,15 +20,40 @@ test('comment updates detect crop changes and report removals in the complete li
   const cropped = [note(1, point(20, 20), 'Move this control', { x: 0, y: 0, width: 50, height: 50 })]
   assert.equal(notesChanged(previous, previous), false)
   assert.equal(notesChanged(cropped, previous), true)
+  assert.equal(notesChanged([{ ...previous[0], a: point(21, 20) }], previous), true)
   assert.equal(notesChanged([], previous), true)
   assert.match(noteContext([], 'sample-edited-note-ab12cd34.png'), /none\. Ignore any earlier comments/)
 })
 
-test('note edits follow stable ids when earlier notes are removed', () => {
+test('note edits follow stable ids and retain a dragged position after earlier notes are removed', () => {
   const notes = [note(1, point(5, 5), 'first'), note(2, point(15, 15), 'second')]
   const afterDelete = pendingNoteOperations(notes, { index: 0, noteId: 1, value: '' }, viewport)
-  const afterEdit = pendingNoteOperations(afterDelete, { index: 1, noteId: 2, value: 'updated second' }, viewport)
-  assert.deepEqual(afterEdit, [note(2, point(15, 15), 'updated second')])
+  const movedPoint = point(18, 19)
+  const afterMove = moveNoteOperations(afterDelete, 2, movedPoint)
+  const afterEdit = pendingNoteOperations(afterMove, { index: 1, noteId: 2, value: 'updated second' }, viewport)
+  assert.deepEqual(afterEdit, [note(2, movedPoint, 'updated second')])
+})
+
+test('drag movement preserves the grab offset while allowing the marker center to reach image edges', () => {
+  const view = { x: 0, y: 0, width: 100, height: 100 }
+  assert.deepEqual(notePointFromPointer(point(70, 50), point(-4, 0), view), point(66, 50))
+  assert.deepEqual(notePointFromPointer(point(108, 50), point(-4, 0), view), point(100, 50))
+})
+
+test('dragging a point updates only the matching note operation', () => {
+  const notes = [note(1, point(5, 5), 'first'), note(2, point(15, 15), 'second')]
+  const movedPoint = point(17, 21)
+  assert.deepEqual(moveNoteOperations(notes, 2, movedPoint), [notes[0], note(2, movedPoint, 'second')])
+})
+
+test('point movement creates one undo step and undo does not remove another annotation', () => {
+  const notes = [note(1, point(5, 5), 'first'), note(2, point(15, 15), 'second'),
+    { kind: 'rectangle', id: 3, a: point(0, 0), b: point(10, 10), points: [], view: viewport }]
+  const moved = moveNoteOperations(notes, 1, point(8, 9))
+  const history = recordNoteMove(moved, 1, point(5, 5), point(8, 9))
+  const undone = undoOperations(history)
+  assert.deepEqual(undone, notes)
+  assert.deepEqual(recordNoteMove(history, 1, point(8, 9), point(8, 9)), history)
 })
 
 test('comment text inserts at a collapsed detect-coordinate caret without replacing a selection', () => {

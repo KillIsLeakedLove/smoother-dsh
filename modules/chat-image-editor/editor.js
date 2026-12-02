@@ -131,16 +131,37 @@ export function noteContext(notes, imageName, previousName = '') {
 export function pendingNoteOperations(list, active, view) {
   if (!active) return list
   const value = active.value.trim()
-  if (active.index === null) return value ? [...list, { kind: 'note', id: active.noteId, a: active.point, text: value, view }] : list
+  if (active.index === null) return value
+    ? [...list.filter(op => op.kind !== 'note-move' || op.id !== active.noteId), { kind: 'note', id: active.noteId, a: active.point, text: value, view }]
+    : list.filter(op => op.kind !== 'note-move' || op.id !== active.noteId)
   const index = list.findIndex(op => op.kind === 'note' && op.id === active.noteId)
   if (index < 0) return list
-  if (!value) return list.filter((_, current) => current !== index)
+  if (!value) return list.filter((op, current) => current !== index && !(op.kind === 'note-move' && op.id === active.noteId))
   return list.map((op, current) => current === index ? { ...op, text: value } : op)
+}
+
+export function moveNoteOperations(operations, noteId, point) {
+  return operations.map(op => op.kind === 'note' && op.id === noteId ? { ...op, a: point } : op)
+}
+
+export function notePointFromPointer(pointerPoint, offset, view) {
+  return clampPoint({ x: pointerPoint.x + offset.x, y: pointerPoint.y + offset.y }, view)
+}
+
+export function recordNoteMove(operations, noteId, from, to) {
+  if (from.x === to.x && from.y === to.y) return operations
+  return [...operations, { kind: 'note-move', id: noteId, from }]
+}
+
+export function undoOperations(operations) {
+  const last = operations.at(-1)
+  if (last?.kind !== 'note-move') return operations.slice(0, -1)
+  return moveNoteOperations(operations.slice(0, -1), last.id, last.from)
 }
 
 function drawAnnotations(ctx, operations) {
   for (const op of operations) {
-    if (op.kind === 'crop' || op.kind === 'note') continue
+    if (op.kind === 'crop' || op.kind === 'note' || op.kind === 'note-move') continue
     const { a, b, color, weight } = op
     ctx.strokeStyle = ctx.fillStyle = color
     ctx.lineWidth = weight
@@ -250,6 +271,9 @@ export function createEditor(React, createPortal) {
     const viewport = useRef(null)
     const zoomAnchor = useRef(null)
     const pointer = useRef(null)
+    const noteDrag = useRef(null)
+    const suppressNoteClick = useRef(null)
+    const announcementId = useRef(0)
     const anchor = useRef(null)
     const cursor = useRef(null)
     const keyboardStroke = useRef(null)
@@ -265,6 +289,8 @@ export function createEditor(React, createPortal) {
     const [color, setColor] = useState('red')
     const [zoom, setZoom] = useState(1)
     const [editing, setEditing] = useState(null)
+    const [draggingNoteId, setDraggingNoteId] = useState(null)
+    const [moveAnnouncement, setMoveAnnouncement] = useState('')
     const editingRef = useRef(null)
     const noteInput = useRef(null)
     const [saving, setSaving] = useState(false)
@@ -392,7 +418,7 @@ export function createEditor(React, createPortal) {
       input.focus()
       input.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       input.setSelectionRange(input.value.length, input.value.length)
-    }, [editing?.noteId, editing?.point.x, editing?.point.y])
+    }, [editing?.noteId])
 
     function resetGesture() {
       const active = pointer.current
@@ -415,7 +441,7 @@ export function createEditor(React, createPortal) {
     }
 
     function hasChanges(list) {
-      return list.some(op => op.kind !== 'note') || notesChanged(notesForView(list, view), initialNotes)
+      return list.some(op => op.kind !== 'note' && op.kind !== 'note-move') || notesChanged(notesForView(list, view), initialNotes)
     }
 
     function startEdit(next) {
@@ -436,6 +462,7 @@ export function createEditor(React, createPortal) {
     function finishEdit() {
       const active = editingRef.current
       if (!active) return null
+      cancelMarkerDrag(active.noteId)
       editingRef.current = null
       setEditing(null)
       anchor.current = draft.current = null
@@ -448,10 +475,24 @@ export function createEditor(React, createPortal) {
       return merged
     }
 
+    function cancelMarkerDrag(noteId) {
+      const drag = noteDrag.current
+      if (!drag || drag.noteId !== noteId) return
+      noteDrag.current = null
+      setDraggingNoteId(null)
+      if (drag.moved) setNotePoint(drag.noteId, drag.origin)
+      if (drag.element.hasPointerCapture(drag.pointerId)) drag.element.releasePointerCapture(drag.pointerId)
+    }
+
     function cancelEdit() {
-      if (!editingRef.current) return false
+      const active = editingRef.current
+      if (!active) return false
+      cancelMarkerDrag(active.noteId)
       editingRef.current = null
       setEditing(null)
+      if (active.index === null) {
+        setOperations(previous => previous.filter(op => op.kind !== 'note-move' || op.id !== active.noteId))
+      }
       repaint()
       board.current?.focus({ preventScroll: true })
       return true
@@ -488,10 +529,133 @@ export function createEditor(React, createPortal) {
       repaint()
     }
 
+    function rawPointAtClient(clientX, clientY) {
+      const rect = board.current.getBoundingClientRect()
+      return { x: view.x + (clientX - rect.left) / rect.width * view.width,
+        y: view.y + (clientY - rect.top) / rect.height * view.height }
+    }
+
+    function pointAtClient(clientX, clientY) {
+      return clampPoint(rawPointAtClient(clientX, clientY), view)
+    }
+
     function pointAt(event) {
-      const rect = event.currentTarget.getBoundingClientRect()
-      return clampPoint({ x: view.x + (event.clientX - rect.left) / rect.width * view.width,
-        y: view.y + (event.clientY - rect.top) / rect.height * view.height }, view)
+      return pointAtClient(event.clientX, event.clientY)
+    }
+
+    function setNotePoint(noteId, point) {
+      const active = editingRef.current
+      if (active?.noteId === noteId) {
+        editingRef.current = { ...active, point }
+        setEditing(editingRef.current)
+      }
+      setOperations(previous => moveNoteOperations(previous, noteId, point))
+    }
+
+    function announceNoteMoved(noteId) {
+      const visible = operations.filter(op => op.kind === 'note' && pointInView(op.a, view))
+      const noteIndex = visible.findIndex(op => op.id === noteId)
+      const number = noteIndex >= 0 ? noteIndex + 1 : visible.length + 1
+      const message = label('noteMoved', { number })
+      const announcement = ++announcementId.current
+      setMoveAnnouncement('')
+      requestAnimationFrame(() => {
+        if (announcement === announcementId.current) setMoveAnnouncement(message)
+      })
+    }
+
+    function markerPointerDown(event, noteId, point) {
+      event.stopPropagation()
+      if (locked || savingLock.current || noteDrag.current || !event.isPrimary || event.button !== 0) return
+      const pointerPoint = rawPointAtClient(event.clientX, event.clientY)
+      noteDrag.current = {
+        pointerId: event.pointerId, noteId, origin: point, element: event.currentTarget,
+        offset: { x: point.x - pointerPoint.x, y: point.y - pointerPoint.y },
+        startX: event.clientX, startY: event.clientY, moved: false,
+      }
+      event.currentTarget.setPointerCapture(event.pointerId)
+    }
+
+    function markerPointerMove(event) {
+      event.stopPropagation()
+      const drag = noteDrag.current
+      if (!drag || drag.pointerId !== event.pointerId) return
+      if (!drag.moved && Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) < 4) return
+      drag.moved = true
+      const pointerPoint = rawPointAtClient(event.clientX, event.clientY)
+      const point = notePointFromPointer(pointerPoint, drag.offset, view)
+      setDraggingNoteId(drag.noteId)
+      setNotePoint(drag.noteId, point)
+    }
+
+    function finishMarkerDrag(event, cancelled = false) {
+      event.stopPropagation()
+      const drag = noteDrag.current
+      if (!drag || drag.pointerId !== event.pointerId) return
+      if (!cancelled) drag.moved ||= Math.hypot(event.clientX - drag.startX, event.clientY - drag.startY) >= 4
+      noteDrag.current = null
+      setDraggingNoteId(null)
+      if (cancelled) {
+        if (drag.moved) setNotePoint(drag.noteId, drag.origin)
+        return
+      }
+      if (!drag.moved) return
+      const pointerPoint = rawPointAtClient(event.clientX, event.clientY)
+      const point = notePointFromPointer(pointerPoint, drag.offset, view)
+      setNotePoint(drag.noteId, point)
+      setOperations(previous => recordNoteMove(previous, drag.noteId, drag.origin, point))
+      suppressNoteClick.current = drag.noteId
+      if (point.x !== drag.origin.x || point.y !== drag.origin.y) announceNoteMoved(drag.noteId)
+      if (editingRef.current?.noteId === drag.noteId) {
+        requestAnimationFrame(() => noteInput.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' }))
+      }
+    }
+
+    function revealPoint(point) {
+      const box = boardBox.current?.getBoundingClientRect()
+      const vp = viewport.current
+      const rect = vp?.getBoundingClientRect()
+      if (!box || !vp || !rect) return
+      const x = box.left + (point.x - view.x) / view.width * box.width
+      const y = box.top + (point.y - view.y) / view.height * box.height
+      const inset = 24
+      if (x < rect.left + inset) vp.scrollLeft += x - rect.left - inset
+      else if (x > rect.left + vp.clientWidth - inset) vp.scrollLeft += x - rect.left - vp.clientWidth + inset
+      if (y < rect.top + inset) vp.scrollTop += y - rect.top - inset
+      else if (y > rect.top + vp.clientHeight - inset) vp.scrollTop += y - rect.top - vp.clientHeight + inset
+    }
+
+    function markerKeyDown(event, noteId, point) {
+      if (noteDrag.current) return
+      const direction = directions[event.key]
+      if (!direction) return
+      event.preventDefault()
+      const step = event.shiftKey ? 1 : Math.max(1, Math.min(view.width, view.height) / 40)
+      const next = clampPoint({ x: point.x + direction[0] * step, y: point.y + direction[1] * step }, view)
+      if (next.x === point.x && next.y === point.y) return
+      setNotePoint(noteId, next)
+      setOperations(previous => recordNoteMove(previous, noteId, point, next))
+      requestAnimationFrame(() => revealPoint(next))
+      announceNoteMoved(noteId)
+    }
+
+    function markerProps(noteId, point, onActivate = () => toggleNote(noteId)) {
+      return {
+        onPointerDown: event => markerPointerDown(event, noteId, point),
+        onPointerMove: markerPointerMove,
+        onPointerUp: finishMarkerDrag,
+        onPointerCancel: event => finishMarkerDrag(event, true),
+        onLostPointerCapture: event => finishMarkerDrag(event, true),
+        onKeyDown: event => markerKeyDown(event, noteId, point),
+        onClick: event => {
+          event.stopPropagation()
+          if (noteDrag.current) return
+          const suppress = suppressNoteClick.current === noteId
+          suppressNoteClick.current = null
+          if (suppress && event.detail > 0) return
+          onActivate()
+        },
+      }
     }
 
     function pointerDown(event) {
@@ -728,11 +892,11 @@ export function createEditor(React, createPortal) {
       return h('button', {
         key: operation.id, type: 'button', className: 'dsh-ie-note-marker',
         style: { left: `${fx * 100}%`, top: `${fy * 100}%` },
-        'aria-label': name, title: name, 'aria-expanded': expanded,
-        'aria-controls': expanded ? noteInputId(operation.id) : undefined,
+        'aria-label': name, title: label('noteMarkerHelp'), 'aria-describedby': `${id}-marker-help`,
+        'aria-expanded': expanded, 'aria-controls': expanded ? noteInputId(operation.id) : undefined,
+        'data-dragging': draggingNoteId === operation.id || undefined,
         disabled: locked,
-        onPointerDown: event => event.stopPropagation(),
-        onClick: event => { event.stopPropagation(); toggleNote(operation.id) },
+        ...markerProps(operation.id, operation.a),
       }, markerIndex + 1)
     })
     if (editing?.index === null) {
@@ -740,10 +904,10 @@ export function createEditor(React, createPortal) {
       noteMarkers.push(h('button', {
         key: 'draft', type: 'button', className: 'dsh-ie-note-marker',
         style: { left: `${(editing.point.x - view.x) / view.width * 100}%`, top: `${(editing.point.y - view.y) / view.height * 100}%` },
-        'aria-label': name, title: name, 'aria-expanded': true,
-        'aria-controls': noteInputId(editing.noteId), disabled: locked,
-        onPointerDown: event => event.stopPropagation(),
-        onClick: event => { event.stopPropagation(); finishEdit() },
+        'aria-label': name, title: label('noteMarkerHelp'), 'aria-describedby': `${id}-marker-help`,
+        'aria-expanded': true, 'aria-controls': noteInputId(editing.noteId),
+        'data-dragging': draggingNoteId === editing.noteId || undefined, disabled: locked,
+        ...markerProps(editing.noteId, editing.point, finishEdit),
       }, visibleNotes.length + 1))
     }
 
@@ -785,8 +949,14 @@ export function createEditor(React, createPortal) {
       })),
       button('undo', Undo2, { className: 'dsh-ie-undo', disabled: (!operations.length && !editing) || locked, onClick: () => {
         resetGesture()
-        if (cancelEdit()) return
-        setOperations(previous => previous.slice(0, -1))
+        const last = operations.at(-1)
+        if (last?.kind === 'note-move') {
+          if (editingRef.current?.noteId === last.id) {
+            editingRef.current = { ...editingRef.current, point: last.from }
+            setEditing(editingRef.current)
+          }
+        } else if (cancelEdit()) return
+        setOperations(undoOperations)
         setLocalError('')
       } }),
       h('div', { className: 'dsh-ie-zoom' },
@@ -819,9 +989,11 @@ export function createEditor(React, createPortal) {
           }),
           h('div', { className: 'dsh-ie-markers' }, noteMarkers),
           editing && note(editing),
-          h('span', { id: `${id}-help`, className: 'dsh-ie-sr' }, label(tool === 'pan' ? 'panHelp' : tool === 'freehand' ? 'freehandHelp' : tool === 'text' ? 'textHelp' : 'canvasHelp')))
+          h('span', { id: `${id}-help`, className: 'dsh-ie-sr' }, label(tool === 'pan' ? 'panHelp' : tool === 'freehand' ? 'freehandHelp' : tool === 'text' ? 'textHelp' : 'canvasHelp')),
+          h('span', { id: `${id}-marker-help`, className: 'dsh-ie-sr' }, label('noteMarkerHelp')))
           : !message && h('span', { className: 'dsh-ie-loading' }, label('loading')))),
     h('div', { role: 'alert', className: 'dsh-ie-error' }, message || ''),
+    h('span', { className: 'dsh-ie-sr', 'aria-live': 'polite', 'aria-atomic': true }, moveAnnouncement),
     h('footer', { className: 'dsh-ie-footer' },
       button('cancel', X, { ref: cancelButton, 'aria-disabled': !canDismiss || undefined, onClick: () => {
         if (canDismiss && (dismissFailed || !savingLock.current)) dialog.current.close()

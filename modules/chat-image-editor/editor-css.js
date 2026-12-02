@@ -131,8 +131,12 @@ export const editorCss = `
   font-size: .75rem;
   font-weight: 700;
   pointer-events: auto;
-  touch-action: manipulation;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
+.dsh-ie .dsh-ie-note-marker[data-dragging] { cursor: grabbing; }
 .dsh-ie button.dsh-ie-note-marker:enabled:hover { background: var(--dsw-alias-brand-primary, #1769aa); }
 .dsh-ie .dsh-ie-note-marker[aria-expanded='true'] { outline: 2px solid var(--dsw-alias-brand-primary, Highlight); outline-offset: 2px; }
 .dsh-ie-note {
