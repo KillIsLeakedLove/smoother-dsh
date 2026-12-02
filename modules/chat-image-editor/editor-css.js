@@ -109,25 +109,51 @@ export const editorCss = `
   border: 1px solid var(--dsw-alias-border-l2, #8889);
   border-radius: 50%;
 }
+.dsh-ie-markers {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+.dsh-ie .dsh-ie-note-marker {
+  position: absolute;
+  inline-size: 2rem;
+  block-size: 2rem;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--dsw-alias-bg-layer-1, Canvas);
+  border-radius: 50%;
+  background: var(--dsw-alias-brand-primary, #1769aa);
+  color: var(--dsw-alias-label-primary-foreground, #fff);
+  box-shadow: 0 1px 5px #0008;
+  font-size: .75rem;
+  font-weight: 700;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.dsh-ie button.dsh-ie-note-marker:enabled:hover { background: var(--dsw-alias-brand-primary, #1769aa); }
+.dsh-ie .dsh-ie-note-marker[aria-expanded='true'] { outline: 2px solid var(--dsw-alias-brand-primary, Highlight); outline-offset: 2px; }
 .dsh-ie-note {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: .25rem;
   inline-size: min(16rem, 60%);
   padding: .35rem;
-  transform: translate(-.35rem, .35rem);
+  transform: translate(.35rem, 1.5rem);
   border: 1px solid var(--dsw-alias-border-l2, #999);
   border-radius: 8px;
   background: var(--dsw-alias-bg-layer-1, Canvas);
   box-shadow: 0 6px 20px #0006;
 }
-.dsh-ie-note[data-flip-x] { transform: translate(calc(-100% + .35rem), .35rem); }
-.dsh-ie-note[data-flip-y] { transform: translate(-.35rem, calc(-100% - .35rem)); }
+.dsh-ie-note[data-flip-x] { transform: translate(calc(-100% - .35rem), 1.5rem); }
+.dsh-ie-note[data-flip-y] { transform: translate(.35rem, calc(-100% - 1.5rem)); }
 .dsh-ie-note[data-flip-x][data-flip-y] {
-  transform: translate(calc(-100% + .35rem), calc(-100% - .35rem));
+  transform: translate(calc(-100% - .35rem), calc(-100% - 1.5rem));
 }
 .dsh-ie-note textarea {
   flex: 1 1 100%;
@@ -215,6 +241,7 @@ export const editorCss = `
 }
 @media (pointer: coarse) {
   .dsh-ie button { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
+  .dsh-ie .dsh-ie-note-marker { inline-size: 2.75rem; block-size: 2.75rem; }
   .dsh-ie-note textarea { min-block-size: 2.75rem; font-size: max(1rem, 1em); }
 }
 @media (forced-colors: active) {

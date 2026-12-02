@@ -216,12 +216,26 @@ var __iconNode10 = [
 ];
 var Image2 = createLucideIcon("image", __iconNode10);
 
+// node_modules/lucide-react/dist/esm/icons/message-square-plus.js
+var __iconNode11 = [
+  [
+    "path",
+    {
+      d: "M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z",
+      key: "18887p"
+    }
+  ],
+  ["path", { d: "M12 8v6", key: "1ib9pf" }],
+  ["path", { d: "M9 11h6", key: "1fldmi" }]
+];
+var MessageSquarePlus = createLucideIcon("message-square-plus", __iconNode11);
+
 // node_modules/lucide-react/dist/esm/icons/minus.js
-var __iconNode11 = [["path", { d: "M5 12h14", key: "1ays0h" }]];
-var Minus = createLucideIcon("minus", __iconNode11);
+var __iconNode12 = [["path", { d: "M5 12h14", key: "1ays0h" }]];
+var Minus = createLucideIcon("minus", __iconNode12);
 
 // node_modules/lucide-react/dist/esm/icons/pencil.js
-var __iconNode12 = [
+var __iconNode13 = [
   [
     "path",
     {
@@ -231,44 +245,36 @@ var __iconNode12 = [
   ],
   ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
 ];
-var Pencil = createLucideIcon("pencil", __iconNode12);
+var Pencil = createLucideIcon("pencil", __iconNode13);
 
 // node_modules/lucide-react/dist/esm/icons/plus.js
-var __iconNode13 = [
+var __iconNode14 = [
   ["path", { d: "M5 12h14", key: "1ays0h" }],
   ["path", { d: "M12 5v14", key: "s699le" }]
 ];
-var Plus = createLucideIcon("plus", __iconNode13);
+var Plus = createLucideIcon("plus", __iconNode14);
 
 // node_modules/lucide-react/dist/esm/icons/refresh-cw.js
-var __iconNode14 = [
+var __iconNode15 = [
   ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
   ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
   ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
   ["path", { d: "M8 16H3v5", key: "1cv678" }]
 ];
-var RefreshCw = createLucideIcon("refresh-cw", __iconNode14);
+var RefreshCw = createLucideIcon("refresh-cw", __iconNode15);
 
 // node_modules/lucide-react/dist/esm/icons/rotate-ccw.js
-var __iconNode15 = [
+var __iconNode16 = [
   ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
   ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
 ];
-var RotateCcw = createLucideIcon("rotate-ccw", __iconNode15);
+var RotateCcw = createLucideIcon("rotate-ccw", __iconNode16);
 
 // node_modules/lucide-react/dist/esm/icons/square.js
-var __iconNode16 = [
+var __iconNode17 = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
 ];
-var Square = createLucideIcon("square", __iconNode16);
-
-// node_modules/lucide-react/dist/esm/icons/type.js
-var __iconNode17 = [
-  ["path", { d: "M12 4v16", key: "1654pz" }],
-  ["path", { d: "M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2", key: "e0r10z" }],
-  ["path", { d: "M9 20h6", key: "s66wpe" }]
-];
-var Type = createLucideIcon("type", __iconNode17);
+var Square = createLucideIcon("square", __iconNode17);
 
 // node_modules/lucide-react/dist/esm/icons/undo-2.js
 var __iconNode18 = [
@@ -1361,7 +1367,7 @@ var import_react_dom2 = require("react-dom");
 var en_default = {
   meta: {
     title: "Chat image editor",
-    description: "Select an unsent still image to annotate or crop it. Supports still PNG, JPEG, and WebP. The edit replaces the draft image once ready and never sends the message."
+    description: "Select an unsent still image to annotate or crop it. Point comments add coordinates and text to the message draft without painting the text into the image. Supports still PNG, JPEG, and WebP; edits replace the draft image once ready and never send the message."
   },
   ui: {
     "rail.attachments": "Draft attachments",
@@ -1383,6 +1389,8 @@ var en_default = {
     "rail.notAdded": "The edit could not be added. The original is unchanged. Check the attachment size or count and retry.",
     "rail.uploadFailed": "The edit could not be uploaded. The original is unchanged. Try again.",
     "rail.sourceChanged": "The draft changed or is not editable. This image could not be replaced.",
+    "rail.notesUnavailable": "The comments could not be added to the message draft. Open a conversation and save again.",
+    "rail.notesInsertFailed": "The comments could not be added to the message draft. The original image is still available; try again.",
     "editor.title": "Edit image",
     "editor.pan": "Pan",
     "editor.panShortcut": "Pan (right-drag the image in any tool)",
@@ -1390,7 +1398,7 @@ var en_default = {
     "editor.ellipse": "Ellipse",
     "editor.arrow": "Arrow",
     "editor.freehand": "Freehand",
-    "editor.text": "Text",
+    "editor.text": "Point note",
     "editor.crop": "Crop",
     "editor.undo": "Undo",
     "editor.zoomIn": "Zoom in",
@@ -1405,9 +1413,10 @@ var en_default = {
     "editor.canvasHelp": "Use the arrow keys to move the cursor, then Enter or Space to select a point.",
     "editor.panHelp": "Drag the image to move it, or scroll with the arrow keys.",
     "editor.freehandHelp": "Press Enter or Space to start a stroke. Draw with the arrow keys, then press Enter or Space to finish.",
-    "editor.textLabel": "Annotation text",
-    "editor.textPlaceholder": "Add a note\u2026",
-    "editor.textHelp": "Select a spot on the image, then type a note. Select an existing note to edit it.",
+    "editor.textLabel": "Point note",
+    "editor.textPlaceholder": "Add a point note\u2026",
+    "editor.textHelp": "Click an empty spot to add a point; select a numbered point to expand or collapse its note. Notes go into the message draft, not the image. Enter saves; Shift+Enter adds a line.",
+    "editor.noteMarker": "Image note {number}",
     "editor.red": "Red",
     "editor.yellow": "Yellow",
     "editor.green": "Green",
@@ -1425,7 +1434,7 @@ var en_default = {
 var zh_default = {
   meta: {
     title: "\u804A\u5929\u56FE\u7247\u7F16\u8F91",
-    description: "\u70B9\u5F85\u53D1\u9001\u7684\u9759\u6001\u56FE\u7247\u7F29\u7565\u56FE\u5373\u53EF\u6807\u6CE8\u548C\u88C1\u526A\u3002\u652F\u6301\u9759\u6001 PNG\u3001JPEG\u3001WebP\uFF1B\u7F16\u8F91\u7248\u786E\u8BA4\u53EF\u7528\u540E\u66FF\u6362\u8349\u7A3F\u56FE\u7247\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u3002"
+    description: "\u70B9\u5F85\u53D1\u9001\u7684\u9759\u6001\u56FE\u7247\u7F29\u7565\u56FE\u5373\u53EF\u6807\u6CE8\u548C\u88C1\u526A\u3002\u70B9\u4F4D\u5907\u6CE8\u4F1A\u4EE5\u5750\u6807\u548C\u6587\u5B57\u5199\u5165\u804A\u5929\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u70D9\u8FDB\u56FE\u7247\u3002\u652F\u6301\u9759\u6001 PNG\u3001JPEG\u3001WebP\uFF1B\u7F16\u8F91\u7248\u786E\u8BA4\u53EF\u7528\u540E\u66FF\u6362\u8349\u7A3F\u56FE\u7247\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u3002"
   },
   ui: {
     "rail.attachments": "\u5F85\u53D1\u9001\u9644\u4EF6",
@@ -1447,6 +1456,8 @@ var zh_default = {
     "rail.notAdded": "\u672A\u80FD\u6DFB\u52A0\u7F16\u8F91\u7248\uFF0C\u539F\u56FE\u672A\u6539\u52A8\u3002\u8BF7\u68C0\u67E5\u9644\u4EF6\u5927\u5C0F\u6216\u6570\u91CF\u540E\u91CD\u8BD5\u3002",
     "rail.uploadFailed": "\u7F16\u8F91\u7248\u672A\u80FD\u4E0A\u4F20\uFF0C\u539F\u56FE\u672A\u6539\u52A8\u3002\u8BF7\u91CD\u8BD5\u3002",
     "rail.sourceChanged": "\u8349\u7A3F\u5DF2\u53D8\u66F4\u6216\u5F53\u524D\u4E0D\u53EF\u7F16\u8F91\uFF0C\u65E0\u6CD5\u66FF\u6362\u8FD9\u5F20\u56FE\u7247\u3002",
+    "rail.notesUnavailable": "\u5907\u6CE8\u65E0\u6CD5\u5199\u5165\u804A\u5929\u8349\u7A3F\u3002\u8BF7\u5148\u6253\u5F00\u4F1A\u8BDD\uFF0C\u518D\u91CD\u65B0\u4FDD\u5B58\u3002",
+    "rail.notesInsertFailed": "\u5907\u6CE8\u672A\u80FD\u5199\u5165\u6D88\u606F\u8349\u7A3F\uFF0C\u539F\u56FE\u4ECD\u4FDD\u7559\u3002\u8BF7\u91CD\u8BD5\u3002",
     "editor.title": "\u7F16\u8F91\u56FE\u7247",
     "editor.pan": "\u62D6\u52A8",
     "editor.panShortcut": "\u62D6\u52A8\uFF08\u4EFB\u610F\u5DE5\u5177\u4E0B\u90FD\u53EF\u4EE5\u6309\u4F4F\u9F20\u6807\u53F3\u952E\u62D6\u52A8\u56FE\u7247\uFF09",
@@ -1454,7 +1465,7 @@ var zh_default = {
     "editor.ellipse": "\u692D\u5706",
     "editor.arrow": "\u7BAD\u5934",
     "editor.freehand": "\u753B\u7B14",
-    "editor.text": "\u6587\u5B57",
+    "editor.text": "\u70B9\u4F4D\u5907\u6CE8",
     "editor.crop": "\u88C1\u526A",
     "editor.undo": "\u64A4\u9500",
     "editor.zoomIn": "\u653E\u5927",
@@ -1469,9 +1480,10 @@ var zh_default = {
     "editor.canvasHelp": "\u65B9\u5411\u952E\u79FB\u52A8\u5149\u6807\uFF0CEnter \u6216\u7A7A\u683C\u9009\u62E9\u4F4D\u7F6E\u3002",
     "editor.panHelp": "\u62D6\u62FD\u56FE\u7247\u8C03\u6574\u4F4D\u7F6E\uFF0C\u6216\u7528\u65B9\u5411\u952E\u6EDA\u52A8\u3002",
     "editor.freehandHelp": "\u6309 Enter \u6216\u7A7A\u683C\u5F00\u59CB\u753B\u7EBF\uFF0C\u7528\u65B9\u5411\u952E\u753B\u7EBF\uFF0C\u518D\u6309 Enter \u6216\u7A7A\u683C\u7ED3\u675F\u3002",
-    "editor.textLabel": "\u6807\u6CE8\u6587\u5B57",
-    "editor.textPlaceholder": "\u6DFB\u52A0\u6807\u6CE8\u2026",
-    "editor.textHelp": "\u5728\u56FE\u7247\u4E0A\u9009\u4E00\u4E2A\u4F4D\u7F6E\uFF0C\u7136\u540E\u8F93\u5165\u6807\u6CE8\u6587\u5B57\uFF1B\u70B9\u5DF2\u6709\u6807\u6CE8\u53EF\u4FEE\u6539\u3002",
+    "editor.textLabel": "\u70B9\u4F4D\u5907\u6CE8",
+    "editor.textPlaceholder": "\u6DFB\u52A0\u70B9\u4F4D\u5907\u6CE8\u2026",
+    "editor.textHelp": "\u5728\u56FE\u7247\u7A7A\u767D\u5904\u70B9\u51FB\u6DFB\u52A0\u70B9\u4F4D\uFF1B\u70B9\u51FB\u7F16\u53F7\u70B9\u4F4D\u5C55\u5F00\u6216\u6536\u8D77\u5907\u6CE8\u6846\u3002\u5907\u6CE8\u4F1A\u5199\u5165\u804A\u5929\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u7ED8\u5236\u8FDB\u56FE\u7247\u3002Enter \u4FDD\u5B58\uFF0CShift+Enter \u6362\u884C\u3002",
+    "editor.noteMarker": "\u70B9\u4F4D\u5907\u6CE8 {number}",
     "editor.red": "\u7EA2\u8272",
     "editor.yellow": "\u9EC4\u8272",
     "editor.green": "\u7EFF\u8272",
@@ -1491,7 +1503,7 @@ var MAX_ZOOM_SIDE = 4096;
 var MAX_ZOOM = 8;
 var MAX_EXPORT_SIDE = 8192;
 var MAX_EXPORT_PIXELS = 32 * 1024 * 1024;
-var tools = { pan: Hand, rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: Type, crop: Crop };
+var tools = { pan: Hand, rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: MessageSquarePlus, crop: Crop };
 var colors = { red: "#ed3434", yellow: "#ffce3a", green: "#24bf75", blue: "#3079f3", white: "#fff", black: "#161616" };
 var directions = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] };
 var pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
@@ -1564,49 +1576,56 @@ function scrollbarGutter() {
   }
   return scrollbarSide;
 }
-var measurer;
-function measureText(op, text = op.text) {
-  measurer ??= document.createElement("canvas").getContext("2d");
-  measurer.font = `600 ${op.size}px system-ui, sans-serif`;
-  return measurer.measureText(text).width;
+function pointInView(point, view) {
+  return Boolean(view) && point.x >= view.x && point.x <= view.x + view.width && point.y >= view.y && point.y <= view.y + view.height;
 }
-function textBox(op, measure2 = measureText) {
-  const lines = op.text ? op.text.split("\n") : [""];
-  const width = Math.max(...lines.map((line) => measure2(op, line)));
-  const height = op.size * 1.25 * lines.length;
+function notesForView(operations, view) {
+  return operations.filter((op) => op.kind === "note" && op.text.trim() && pointInView(op.a, view)).map((op) => ({ ...op, a: { x: op.a.x - view.x, y: op.a.y - view.y }, view: { x: 0, y: 0, width: view.width, height: view.height } }));
+}
+function commentInsertion(text, draft, span) {
   return {
-    x: Math.max(op.view.x, Math.min(op.a.x, op.view.x + op.view.width - width)),
-    y: Math.max(op.view.y, Math.min(op.a.y, op.view.y + op.view.height - height)),
-    width,
-    height,
-    lines
+    text: `${draft.trim() ? "\n\n" : ""}${text}
+
+`,
+    span: { ...span, start: span.end, end: span.end }
   };
 }
-function textAt(operations, point, measure2 = measureText) {
-  for (let index = operations.length - 1; index >= 0; index--) {
-    const op = operations[index];
-    if (op.kind !== "text") continue;
-    const box = textBox(op, measure2);
-    const slack = op.size / 2;
-    if (point.x >= box.x - slack && point.x <= box.x + box.width + slack && point.y >= box.y - slack && point.y <= box.y + box.height + slack) return index;
-  }
-  return -1;
+function notesChanged(notes, previousNotes) {
+  if (notes.length !== previousNotes.length) return true;
+  return notes.some((note, index) => {
+    const previous = previousNotes[index];
+    return !previous || previous.id !== note.id || previous.text.trim() !== note.text.trim() || previous.a.x !== note.a.x || previous.a.y !== note.a.y || previous.view.width !== note.view.width || previous.view.height !== note.view.height;
+  });
+}
+function noteContext(notes, imageName, previousName = "") {
+  const name = JSON.stringify(imageName);
+  const renamed = previousName && previousName !== imageName ? ` (renamed from ${JSON.stringify(previousName)})` : "";
+  const header = `Latest point comments for image ${name}${renamed} (complete list; it replaces earlier comments for this image):`;
+  if (!notes.length) return `${header} none. Ignore any earlier comments for this image.`;
+  const lines = notes.map((note, index) => {
+    const x = (note.a.x / note.view.width * 100).toFixed(1);
+    const y = (note.a.y / note.view.height * 100).toFixed(1);
+    return `${index + 1}. (x: ${x}%, y: ${y}%) ${note.text.trim()}`;
+  });
+  return `${header}
+${lines.join("\n")}`;
+}
+function pendingNoteOperations(list, active, view) {
+  if (!active) return list;
+  const value = active.value.trim();
+  if (active.index === null) return value ? [...list, { kind: "note", id: active.noteId, a: active.point, text: value, view }] : list;
+  const index = list.findIndex((op) => op.kind === "note" && op.id === active.noteId);
+  if (index < 0) return list;
+  if (!value) return list.filter((_, current) => current !== index);
+  return list.map((op, current) => current === index ? { ...op, text: value } : op);
 }
 function drawAnnotations(ctx, operations) {
   for (const op of operations) {
-    if (op.kind === "crop") continue;
+    if (op.kind === "crop" || op.kind === "note") continue;
     const { a, b, color, weight } = op;
     ctx.strokeStyle = ctx.fillStyle = color;
     ctx.lineWidth = weight;
     ctx.lineJoin = ctx.lineCap = "round";
-    if (op.kind === "text") {
-      ctx.font = `600 ${op.size}px system-ui, sans-serif`;
-      ctx.textBaseline = "top";
-      const box = textBox(op);
-      const lineHeight = op.size * 1.25;
-      box.lines.forEach((line, index) => ctx.fillText(line, box.x, box.y + index * lineHeight, op.view.width));
-      continue;
-    }
     ctx.beginPath();
     if (op.kind === "rectangle") {
       ctx.rect(a.x, a.y, b.x - a.x, b.y - a.y);
@@ -1698,7 +1717,7 @@ async function exportPng(image, original, view, operations) {
 }
 function createEditor(React2, createPortal3) {
   const { createElement: h3, useEffect: useEffect2, useId: useId3, useLayoutEffect: useLayoutEffect3, useRef: useRef3, useState: useState3 } = React2;
-  return function Editor({ attachment, t, onClose, onSave, busy, error, dismissFailed }) {
+  return function Editor({ attachment, t, onClose, onSave, busy, error, dismissFailed, initialNotes = [] }) {
     const dialog = useRef3(null);
     const cancelButton = useRef3(null);
     const base = useRef3(null);
@@ -1716,7 +1735,8 @@ function createEditor(React2, createPortal3) {
     const id = useId3();
     const file = attachment.file;
     const [source, setSource] = useState3(null);
-    const [operations, setOperations] = useState3([]);
+    const [operations, setOperations] = useState3(initialNotes);
+    const nextNoteId = useRef3(1);
     const [tool, setTool] = useState3("rectangle");
     const [color, setColor] = useState3("red");
     const [zoom, setZoom] = useState3(1);
@@ -1731,7 +1751,7 @@ function createEditor(React2, createPortal3) {
     const size = view && previewSize(view.width, view.height, zoom);
     const locked = busy || saving;
     const canDraw = Boolean(image && view && localError !== "loadError");
-    const label = (key) => t(`editor.${key}`);
+    const label = (key, values) => t(`editor.${key}`, values);
     useLayoutEffect3(() => {
       const node = dialog.current;
       node.style.setProperty("--dsh-ie-sb", `${scrollbarGutter()}px`);
@@ -1745,7 +1765,8 @@ function createEditor(React2, createPortal3) {
       let alive = true;
       let url;
       let decoded;
-      setOperations([]);
+      setOperations(initialNotes.map((note2) => ({ ...note2, a: { ...note2.a } })));
+      nextNoteId.current = Math.max(0, ...initialNotes.map((note2) => note2.id || 0)) + 1;
       setLocalError("");
       anchor.current = cursor.current = draft.current = pointer.current = keyboardStroke.current = null;
       void (async () => {
@@ -1798,6 +1819,7 @@ function createEditor(React2, createPortal3) {
       const vp = viewport.current;
       if (!vp || !canDraw) return;
       const wheel = (event) => {
+        if (event.target instanceof Element && event.target.closest(".dsh-ie-note")) return;
         if (locked || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
         event.preventDefault();
         const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? vp.clientHeight : 1;
@@ -1809,12 +1831,13 @@ function createEditor(React2, createPortal3) {
     const paint = () => {
       if (!board.current || !view) return;
       const active = editingRef.current;
-      const visible = active?.index != null ? operations.filter((_, index) => index !== active.index) : operations;
+      const activeIndex = active?.index === null ? -1 : operations.findIndex((op) => op.kind === "note" && op.id === active?.noteId);
+      const visible = activeIndex >= 0 ? operations.filter((_, index) => index !== activeIndex) : operations;
       let preview = draft.current;
       if (active?.value.trim()) {
-        preview = active.index === null ? textOperation(active.point, active.value) : { ...operations[active.index], text: active.value };
+        preview = active.index === null ? noteOperation(active.point, active.value, active.noteId) : activeIndex >= 0 ? { ...operations[activeIndex], text: active.value } : null;
       }
-      drawOverlay(board.current, view, visible, preview, active ? active.point : anchor.current, active ? null : cursor.current);
+      drawOverlay(board.current, view, visible, preview, active ? null : anchor.current, active ? null : cursor.current);
     };
     function repaint() {
       if (!frame.current) frame.current = requestAnimationFrame(() => {
@@ -1836,9 +1859,10 @@ function createEditor(React2, createPortal3) {
     useLayoutEffect3(() => {
       const input = noteInput.current;
       if (!input) return;
-      input.focus({ preventScroll: true });
+      input.focus();
+      input.scrollIntoView({ block: "nearest", inline: "nearest" });
       input.setSelectionRange(input.value.length, input.value.length);
-    }, [editing?.index, editing?.point.x, editing?.point.y]);
+    }, [editing?.noteId, editing?.point.x, editing?.point.y]);
     function resetGesture() {
       const active = pointer.current;
       pointer.current = keyboardStroke.current = anchor.current = draft.current = null;
@@ -1853,25 +1877,11 @@ function createEditor(React2, createPortal3) {
       const edge = Math.min(view.width, view.height);
       return { kind, a, b, points, color: colors[color], weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), view };
     }
-    function textOperation(point, value) {
-      const edge = Math.min(view.width, view.height);
-      return {
-        kind: "text",
-        a: point,
-        b: point,
-        points: [point],
-        color: colors[color],
-        weight: Math.max(1, edge / 135),
-        size: Math.max(8, Math.round(edge / 18)),
-        text: value,
-        view
-      };
+    function noteOperation(point, value, noteId) {
+      return { kind: "note", id: noteId, a: point, text: value, view };
     }
-    function pendingOperations(list, active = editingRef.current) {
-      const value = active?.value.trim();
-      if (!value) return list;
-      if (active.index === null) return [...list, textOperation(active.point, value)];
-      return list.map((op, index) => index === active.index ? { ...op, text: value } : op);
+    function hasChanges(list) {
+      return list.some((op) => op.kind !== "note") || notesChanged(notesForView(list, view), initialNotes);
     }
     function startEdit(next) {
       editingRef.current = next;
@@ -1891,7 +1901,7 @@ function createEditor(React2, createPortal3) {
       editingRef.current = null;
       setEditing(null);
       anchor.current = draft.current = null;
-      const merged = pendingOperations(operations, active);
+      const merged = pendingNoteOperations(operations, active, view);
       setOperations(merged);
       if (active.value.trim()) setLocalError("");
       repaint();
@@ -1924,8 +1934,7 @@ function createEditor(React2, createPortal3) {
       if (tool === "freehand") {
         commit(operation(point, point, [point]));
       } else if (tool === "text") {
-        const index = textAt(operations, point);
-        startEdit(index < 0 ? { index: null, point, value: "" } : { index, point: operations[index].a, value: operations[index].text });
+        startEdit({ index: null, noteId: nextNoteId.current++, point, value: "" });
       } else if (anchor.current) {
         if (!commit(operation(anchor.current, point))) {
           anchor.current = point;
@@ -2036,6 +2045,26 @@ function createEditor(React2, createPortal3) {
       draft.current = null;
       repaint();
     }
+    function visibleCenter() {
+      const box = boardBox.current?.getBoundingClientRect();
+      const vp = viewport.current;
+      const rect = vp?.getBoundingClientRect();
+      if (!view) return { x: 0, y: 0 };
+      if (!box || !vp || !rect) return { x: view.x + view.width / 2, y: view.y + view.height / 2 };
+      return clampPoint({
+        x: view.x + (rect.left + vp.clientWidth / 2 - box.left) / box.width * view.width,
+        y: view.y + (rect.top + vp.clientHeight / 2 - box.top) / box.height * view.height
+      }, view);
+    }
+    function pointIsVisible(point) {
+      const box = boardBox.current?.getBoundingClientRect();
+      const vp = viewport.current;
+      const rect = vp?.getBoundingClientRect();
+      if (!box || !vp || !rect) return false;
+      const x = box.left + (point.x - view.x) / view.width * box.width;
+      const y = box.top + (point.y - view.y) / view.height * box.height;
+      return x >= rect.left && x <= rect.left + vp.clientWidth && y >= rect.top && y <= rect.top + vp.clientHeight;
+    }
     function keyboard(event, isKeyUp) {
       if (locked || savingLock.current || pointer.current || event.altKey || event.ctrlKey || event.metaKey) return;
       const dir = Object.hasOwn(directions, event.key) ? directions[event.key] : null;
@@ -2049,7 +2078,7 @@ function createEditor(React2, createPortal3) {
       if (!(dir && !isKeyUp) && event.key !== " " && (event.key !== "Enter" || isKeyUp)) return;
       event.preventDefault();
       if (event.repeat && event.key === "Enter") return;
-      const current = cursor.current ?? { x: view.x + view.width / 2, y: view.y + view.height / 2 };
+      const current = cursor.current && pointIsVisible(cursor.current) ? cursor.current : visibleCenter();
       if (dir) {
         const dx = event.shiftKey ? 1 : Math.max(1, view.width / 40);
         const dy = event.shiftKey ? 1 : Math.max(1, view.height / 40);
@@ -2074,14 +2103,17 @@ function createEditor(React2, createPortal3) {
       repaint();
     }
     async function save2() {
-      const next = pendingOperations(operations);
-      if (!image || locked || savingLock.current || !next.length) return;
+      const next = pendingNoteOperations(operations, editingRef.current, view);
+      if (!image || locked || savingLock.current || !hasChanges(next)) return;
+      setOperations(next);
       editingRef.current = null;
       setEditing(null);
       resetGesture();
       savingLock.current = true;
       setSaving(true);
       setLocalError("");
+      const savedNotes = notesForView(next, view);
+      const commentsChanged = notesChanged(savedNotes, initialNotes);
       let output;
       try {
         output = await exportPng(image, file, view, next);
@@ -2089,7 +2121,7 @@ function createEditor(React2, createPortal3) {
         setLocalError("exportError");
       }
       try {
-        if (output) await onSave(output);
+        if (output) await onSave(output, commentsChanged, savedNotes);
       } catch {
         setLocalError("saveError");
       } finally {
@@ -2106,9 +2138,21 @@ function createEditor(React2, createPortal3) {
         caption && h3("span", null, name)
       );
     }
-    function note({ point, value }) {
+    function noteInputId(noteId) {
+      return `${id}-note-${noteId ?? "draft"}`;
+    }
+    function toggleNote(noteId) {
+      const active = editingRef.current;
+      if (active?.noteId === noteId) return finishEdit();
+      const list = active ? finishEdit() : operations;
+      const index = list.findIndex((op) => op.kind === "note" && op.id === noteId);
+      const operation2 = list[index];
+      if (operation2) startEdit({ index, noteId, point: operation2.a, value: operation2.text });
+    }
+    function note({ point, noteId, value }) {
       const fx = (point.x - view.x) / view.width;
       const fy = (point.y - view.y) / view.height;
+      const inputId = noteInputId(noteId);
       return h3(
         "div",
         {
@@ -2119,9 +2163,9 @@ function createEditor(React2, createPortal3) {
           onPointerDown: (event) => event.stopPropagation(),
           onClick: (event) => event.stopPropagation()
         },
-        h3("label", { className: "dsh-ie-sr", htmlFor: `${id}-note` }, label("textLabel")),
+        h3("label", { className: "dsh-ie-sr", htmlFor: inputId }, label("textLabel")),
         h3("textarea", {
-          id: `${id}-note`,
+          id: inputId,
           ref: noteInput,
           rows: 1,
           maxLength: 150,
@@ -2135,7 +2179,7 @@ function createEditor(React2, createPortal3) {
             if (event.key === "Escape") {
               event.preventDefault();
               cancelEdit();
-            } else if (event.key === "Enter" && !event.shiftKey) {
+            } else if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
               finishEdit();
             }
@@ -2149,8 +2193,50 @@ function createEditor(React2, createPortal3) {
         )
       );
     }
+    const visibleNotes = operations.filter((operation2) => operation2.kind === "note" && pointInView(operation2.a, view));
+    const noteMarkers = visibleNotes.map((operation2, markerIndex) => {
+      const fx = (operation2.a.x - view.x) / view.width;
+      const fy = (operation2.a.y - view.y) / view.height;
+      const expanded = editing?.noteId === operation2.id;
+      const name = label("noteMarker", { number: markerIndex + 1 });
+      return h3("button", {
+        key: operation2.id,
+        type: "button",
+        className: "dsh-ie-note-marker",
+        style: { left: `${fx * 100}%`, top: `${fy * 100}%` },
+        "aria-label": name,
+        title: name,
+        "aria-expanded": expanded,
+        "aria-controls": expanded ? noteInputId(operation2.id) : void 0,
+        disabled: locked,
+        onPointerDown: (event) => event.stopPropagation(),
+        onClick: (event) => {
+          event.stopPropagation();
+          toggleNote(operation2.id);
+        }
+      }, markerIndex + 1);
+    });
+    if (editing?.index === null) {
+      const name = label("noteMarker", { number: visibleNotes.length + 1 });
+      noteMarkers.push(h3("button", {
+        key: "draft",
+        type: "button",
+        className: "dsh-ie-note-marker",
+        style: { left: `${(editing.point.x - view.x) / view.width * 100}%`, top: `${(editing.point.y - view.y) / view.height * 100}%` },
+        "aria-label": name,
+        title: name,
+        "aria-expanded": true,
+        "aria-controls": noteInputId(editing.noteId),
+        disabled: locked,
+        onPointerDown: (event) => event.stopPropagation(),
+        onClick: (event) => {
+          event.stopPropagation();
+          finishEdit();
+        }
+      }, visibleNotes.length + 1));
+    }
     const message = localError ? label(localError) : error;
-    const canSave = canDraw && (operations.length > 0 || Boolean(editing?.value.trim())) && !locked;
+    const canSave = canDraw && hasChanges(pendingNoteOperations(operations, editingRef.current, view)) && !locked;
     const canDismiss = dismissFailed || !locked;
     return createPortal3(h3(
       "dialog",
@@ -2165,7 +2251,13 @@ function createEditor(React2, createPortal3) {
           if (event.currentTarget === event.target && !event.currentTarget.open && event.currentTarget.isConnected) onClose();
         },
         onClick: (event) => event.stopPropagation(),
-        onKeyDown: (event) => event.stopPropagation(),
+        onKeyDown: (event) => {
+          if (event.key === "Escape" && editingRef.current) {
+            event.preventDefault();
+            cancelEdit();
+          }
+          event.stopPropagation();
+        },
         onKeyUp: (event) => event.stopPropagation()
       },
       h3(
@@ -2179,7 +2271,7 @@ function createEditor(React2, createPortal3) {
         { className: "dsh-ie-toolbar" },
         h3("div", { className: "dsh-ie-tools" }, Object.entries(tools).map(([kind, Icon2]) => button(kind, Icon2, {
           "aria-pressed": tool === kind,
-          ...kind === "pan" ? { title: label("panShortcut") } : {},
+          ...kind === "pan" ? { title: label("panShortcut") } : kind === "text" ? { title: label("textHelp") } : {},
           disabled: !canDraw || locked,
           onClick: () => {
             resetGesture();
@@ -2195,7 +2287,7 @@ function createEditor(React2, createPortal3) {
             "aria-label": name,
             title: name,
             "aria-pressed": color === key,
-            disabled: !canDraw || locked || tool === "crop" || tool === "pan",
+            disabled: !canDraw || locked || ["crop", "pan", "text"].includes(tool),
             onClick: () => setColor(key)
           }, h3(
             "span",
@@ -2274,6 +2366,7 @@ function createEditor(React2, createPortal3) {
               onKeyDown: (event) => keyboard(event, false),
               onKeyUp: (event) => keyboard(event, true)
             }),
+            h3("div", { className: "dsh-ie-markers" }, noteMarkers),
             editing && note(editing),
             h3("span", { id: `${id}-help`, className: "dsh-ie-sr" }, label(tool === "pan" ? "panHelp" : tool === "freehand" ? "freehandHelp" : tool === "text" ? "textHelp" : "canvasHelp"))
           ) : !message && h3("span", { className: "dsh-ie-loading" }, label("loading"))
@@ -2426,25 +2519,51 @@ var editorCss = `
   border: 1px solid var(--dsw-alias-border-l2, #8889);
   border-radius: 50%;
 }
+.dsh-ie-markers {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  pointer-events: none;
+}
+.dsh-ie .dsh-ie-note-marker {
+  position: absolute;
+  inline-size: 2rem;
+  block-size: 2rem;
+  min-inline-size: 2rem;
+  min-block-size: 2rem;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--dsw-alias-bg-layer-1, Canvas);
+  border-radius: 50%;
+  background: var(--dsw-alias-brand-primary, #1769aa);
+  color: var(--dsw-alias-label-primary-foreground, #fff);
+  box-shadow: 0 1px 5px #0008;
+  font-size: .75rem;
+  font-weight: 700;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.dsh-ie button.dsh-ie-note-marker:enabled:hover { background: var(--dsw-alias-brand-primary, #1769aa); }
+.dsh-ie .dsh-ie-note-marker[aria-expanded='true'] { outline: 2px solid var(--dsw-alias-brand-primary, Highlight); outline-offset: 2px; }
 .dsh-ie-note {
   position: absolute;
-  z-index: 1;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: end;
   gap: .25rem;
   inline-size: min(16rem, 60%);
   padding: .35rem;
-  transform: translate(-.35rem, .35rem);
+  transform: translate(.35rem, 1.5rem);
   border: 1px solid var(--dsw-alias-border-l2, #999);
   border-radius: 8px;
   background: var(--dsw-alias-bg-layer-1, Canvas);
   box-shadow: 0 6px 20px #0006;
 }
-.dsh-ie-note[data-flip-x] { transform: translate(calc(-100% + .35rem), .35rem); }
-.dsh-ie-note[data-flip-y] { transform: translate(-.35rem, calc(-100% - .35rem)); }
+.dsh-ie-note[data-flip-x] { transform: translate(calc(-100% - .35rem), 1.5rem); }
+.dsh-ie-note[data-flip-y] { transform: translate(.35rem, calc(-100% - 1.5rem)); }
 .dsh-ie-note[data-flip-x][data-flip-y] {
-  transform: translate(calc(-100% + .35rem), calc(-100% - .35rem));
+  transform: translate(calc(-100% - .35rem), calc(-100% - 1.5rem));
 }
 .dsh-ie-note textarea {
   flex: 1 1 100%;
@@ -2532,6 +2651,7 @@ var editorCss = `
 }
 @media (pointer: coarse) {
   .dsh-ie button { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
+  .dsh-ie .dsh-ie-note-marker { inline-size: 2.75rem; block-size: 2.75rem; }
   .dsh-ie-note textarea { min-block-size: 2.75rem; font-size: max(1rem, 1em); }
 }
 @media (forced-colors: active) {
@@ -2700,6 +2820,21 @@ function fileSize(bytes) {
   if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 }
+var noteNamePattern = /-note-[a-f0-9]{8}\.png$/i;
+var notesByFile = /* @__PURE__ */ new WeakMap();
+var noteNamesByFile = /* @__PURE__ */ new WeakMap();
+function uniqueNoteFileName(file, attachments, selectedId) {
+  const stem = (file.name.replace(/\.[^.]+$/, "") || "image").slice(0, 120);
+  const base = /-edited$/i.test(stem) ? stem : `${stem}-edited`;
+  let name;
+  do {
+    name = `${base}-note-${crypto.randomUUID().slice(0, 8)}.png`;
+  } while (attachments.some((item) => item.id !== selectedId && item.kind === "image" && item.file.name === name));
+  return name;
+}
+function renamedFile(file, name) {
+  return file.name === name ? file : new File([file], name, { type: file.type, lastModified: file.lastModified });
+}
 function createDropRouter(readFileDrag) {
   const rails = /* @__PURE__ */ new Set();
   let current = null;
@@ -2809,10 +2944,12 @@ function createRail(React2, createPortal3, readFileDrag) {
       dropLimits,
       useSession,
       useInput,
-      t
+      t,
+      inputActions
     } = props;
     const inline = useSession((state) => Boolean(state?.subagent));
     const phase = useInput((state) => state?.phase);
+    const draft = useInput((state) => state?.draft ?? "");
     const mayRemove = phase === "plain" || phase === "claimed";
     const [preview, setPreview] = useState3(null);
     const [selected, setSelected] = useState3(null);
@@ -2828,8 +2965,9 @@ function createRail(React2, createPortal3, readFileDrag) {
     const hasItems = count > 0;
     const full = Boolean(dropLimits && attachments.filter((item) => item.kind === "image").length >= dropLimits.count);
     const transaction = useRef3(null);
+    const emptyNotes = useRef3([]);
     const latest = useRef3(null);
-    latest.current = { ...props, inline, mayRemove };
+    latest.current = { ...props, inline, mayRemove, draft };
     useEffect2(() => registerDrop({
       root: root.current,
       card: root.current.closest("[data-composer-card]"),
@@ -2885,7 +3023,12 @@ function createRail(React2, createPortal3, readFileDrag) {
       transaction.current = null;
       setError(failure);
       setBusy(false);
-      if (!failure) setSelected(null);
+      if (!failure) {
+        if (tx.noteImageName) noteNamesByFile.set(tx.file, tx.noteImageName);
+        if (tx.notes.length) notesByFile.set(tx.file, tx.notes);
+        else notesByFile.delete(tx.file);
+        setSelected(null);
+      }
       tx.resolve(!failure);
     }
     function fail(tx, failure) {
@@ -2914,6 +3057,12 @@ function createRail(React2, createPortal3, readFileDrag) {
         tx.timer = setTimeout(() => fail(tx, { key: "rail.uploadFailed" }), 45e3);
       }
       if (next.kind === "remove-original") {
+        if (tx.noteText && !tx.notesInserted) {
+          if (!latest.current.inputActions?.insertText(tx.noteText, tx.noteSpan)) {
+            return fail(tx, { key: "rail.notesInsertFailed" });
+          }
+          tx.notesInserted = true;
+        }
         tx.removing = true;
         onRemoveAttachment(tx.originalId);
       }
@@ -2924,7 +3073,7 @@ function createRail(React2, createPortal3, readFileDrag) {
         setError(null);
       }
     }
-    function save2(file) {
+    function save2(file, commentsChanged, notes) {
       if (!canAcceptDrop || !attachments.some((item) => item.id === selected?.id)) {
         setError({ key: "rail.sourceChanged" });
         return Promise.resolve(false);
@@ -2934,14 +3083,36 @@ function createRail(React2, createPortal3, readFileDrag) {
         return Promise.resolve(false);
       }
       if (transaction.current) return Promise.resolve(false);
+      const previousName = noteNamesByFile.get(selected.file) ?? (noteNamePattern.test(selected.file.name) ? selected.file.name : null);
+      const nameTaken = previousName && latest.current.attachments.some((item) => item.id !== selected.id && item.kind === "image" && item.file.name === previousName);
+      const noteImageName = previousName && !nameTaken ? previousName : notes.length || commentsChanged ? uniqueNoteFileName(file, latest.current.attachments, selected.id) : null;
+      const output = noteImageName ? renamedFile(file, noteImageName) : file;
+      const includeComments = commentsChanged || notes.length > 0 && noteImageName !== previousName;
+      const comments = includeComments ? noteContext(notes, noteImageName, previousName) : "";
+      const actions = latest.current.inputActions;
+      if (comments && !actions) {
+        setError({ key: "rail.notesUnavailable" });
+        return Promise.resolve(false);
+      }
+      const insertion = comments && commentInsertion(comments, latest.current.draft, actions.captureInsertion());
       setError(null);
       setBusy(true);
       return new Promise((resolve) => {
-        const tx = { file, originalId: selected.id, admitted: false, removing: false, resolve };
+        const tx = {
+          file: output,
+          notes,
+          noteImageName,
+          noteText: insertion?.text ?? "",
+          noteSpan: insertion?.span,
+          originalId: selected.id,
+          admitted: false,
+          removing: false,
+          resolve
+        };
         transaction.current = tx;
         tx.timer = setTimeout(() => fail(tx, { key: "rail.notAdded" }), 1500);
         try {
-          onAddFiles([file]);
+          onAddFiles([output]);
         } catch {
           fail(tx, { key: "rail.notAdded" });
         }
@@ -2969,6 +3140,7 @@ function createRail(React2, createPortal3, readFileDrag) {
         }
       }, h3(Icon2, { size: 15, "aria-hidden": true }));
     };
+    const selectedNotes = selected ? notesByFile.get(selected.file) ?? emptyNotes.current : emptyNotes.current;
     const itemView = (item) => {
       const { id, file } = item;
       const image = item.kind === "image";
@@ -3053,6 +3225,7 @@ function createRail(React2, createPortal3, readFileDrag) {
         t,
         onClose: closeEditor,
         onSave: save2,
+        initialNotes: selectedNotes,
         dismissFailed: Boolean(busy && error && !mayRemove),
         busy,
         error: error?.reason ? uploadFailureText(error.reason) : error ? t(error.key) : void 0
@@ -3342,13 +3515,13 @@ lucide-react/dist/esm/icons/file-text.js:
 lucide-react/dist/esm/icons/grip-horizontal.js:
 lucide-react/dist/esm/icons/hand.js:
 lucide-react/dist/esm/icons/image.js:
+lucide-react/dist/esm/icons/message-square-plus.js:
 lucide-react/dist/esm/icons/minus.js:
 lucide-react/dist/esm/icons/pencil.js:
 lucide-react/dist/esm/icons/plus.js:
 lucide-react/dist/esm/icons/refresh-cw.js:
 lucide-react/dist/esm/icons/rotate-ccw.js:
 lucide-react/dist/esm/icons/square.js:
-lucide-react/dist/esm/icons/type.js:
 lucide-react/dist/esm/icons/undo-2.js:
 lucide-react/dist/esm/icons/x.js:
 lucide-react/dist/esm/lucide-react.js:

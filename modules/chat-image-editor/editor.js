@@ -1,11 +1,11 @@
-import { ArrowUpRight, Check, Circle, Crop, Hand, Minus, Pencil, Plus, Square, Type, Undo2, X } from 'lucide-react'
+import { ArrowUpRight, Check, Circle, Crop, Hand, MessageSquarePlus, Minus, Pencil, Plus, Square, Undo2, X } from 'lucide-react'
 
 const MAX_PREVIEW_SIDE = 1440
 const MAX_ZOOM_SIDE = 4096
 const MAX_ZOOM = 8
 const MAX_EXPORT_SIDE = 8192
 const MAX_EXPORT_PIXELS = 32 * 1024 * 1024
-const tools = { pan: Hand, rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: Type, crop: Crop }
+const tools = { pan: Hand, rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: MessageSquarePlus, crop: Crop }
 const colors = { red: '#ed3434', yellow: '#ffce3a', green: '#24bf75', blue: '#3079f3', white: '#fff', black: '#161616' }
 const directions = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] }
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10]
@@ -88,52 +88,63 @@ function scrollbarGutter() {
   return scrollbarSide
 }
 
-let measurer
-function measureText(op, text = op.text) {
-  measurer ??= document.createElement('canvas').getContext('2d')
-  measurer.font = `600 ${op.size}px system-ui, sans-serif`
-  return measurer.measureText(text).width
+function pointInView(point, view) {
+  return Boolean(view) && point.x >= view.x && point.x <= view.x + view.width
+    && point.y >= view.y && point.y <= view.y + view.height
 }
 
-// Clamp the label inside the visible view so a click near an edge cannot push text off the image.
-export function textBox(op, measure = measureText) {
-  const lines = op.text ? op.text.split('\n') : ['']
-  const width = Math.max(...lines.map(line => measure(op, line)))
-  const height = op.size * 1.25 * lines.length
+export function notesForView(operations, view) {
+  return operations.filter(op => op.kind === 'note' && op.text.trim() && pointInView(op.a, view))
+    .map(op => ({ ...op, a: { x: op.a.x - view.x, y: op.a.y - view.y }, view: { x: 0, y: 0, width: view.width, height: view.height } }))
+}
+
+export function commentInsertion(text, draft, span) {
   return {
-    x: Math.max(op.view.x, Math.min(op.a.x, op.view.x + op.view.width - width)),
-    y: Math.max(op.view.y, Math.min(op.a.y, op.view.y + op.view.height - height)),
-    width, height, lines,
+    text: `${draft.trim() ? '\n\n' : ''}${text}\n\n`,
+    span: { ...span, start: span.end, end: span.end },
   }
 }
 
-export function textAt(operations, point, measure = measureText) {
-  for (let index = operations.length - 1; index >= 0; index--) {
-    const op = operations[index]
-    if (op.kind !== 'text') continue
-    const box = textBox(op, measure)
-    const slack = op.size / 2
-    if (point.x >= box.x - slack && point.x <= box.x + box.width + slack
-      && point.y >= box.y - slack && point.y <= box.y + box.height + slack) return index
-  }
-  return -1
+export function notesChanged(notes, previousNotes) {
+  if (notes.length !== previousNotes.length) return true
+  return notes.some((note, index) => {
+    const previous = previousNotes[index]
+    return !previous || previous.id !== note.id || previous.text.trim() !== note.text.trim()
+      || previous.a.x !== note.a.x || previous.a.y !== note.a.y
+      || previous.view.width !== note.view.width || previous.view.height !== note.view.height
+  })
+}
+
+export function noteContext(notes, imageName, previousName = '') {
+  const name = JSON.stringify(imageName)
+  const renamed = previousName && previousName !== imageName ? ` (renamed from ${JSON.stringify(previousName)})` : ''
+  const header = `Latest point comments for image ${name}${renamed} (complete list; it replaces earlier comments for this image):`
+  if (!notes.length) return `${header} none. Ignore any earlier comments for this image.`
+  const lines = notes.map((note, index) => {
+    const x = (note.a.x / note.view.width * 100).toFixed(1)
+    const y = (note.a.y / note.view.height * 100).toFixed(1)
+    return `${index + 1}. (x: ${x}%, y: ${y}%) ${note.text.trim()}`
+  })
+  return `${header}\n${lines.join('\n')}`
+}
+
+export function pendingNoteOperations(list, active, view) {
+  if (!active) return list
+  const value = active.value.trim()
+  if (active.index === null) return value ? [...list, { kind: 'note', id: active.noteId, a: active.point, text: value, view }] : list
+  const index = list.findIndex(op => op.kind === 'note' && op.id === active.noteId)
+  if (index < 0) return list
+  if (!value) return list.filter((_, current) => current !== index)
+  return list.map((op, current) => current === index ? { ...op, text: value } : op)
 }
 
 function drawAnnotations(ctx, operations) {
   for (const op of operations) {
-    if (op.kind === 'crop') continue
+    if (op.kind === 'crop' || op.kind === 'note') continue
     const { a, b, color, weight } = op
     ctx.strokeStyle = ctx.fillStyle = color
     ctx.lineWidth = weight
     ctx.lineJoin = ctx.lineCap = 'round'
-    if (op.kind === 'text') {
-      ctx.font = `600 ${op.size}px system-ui, sans-serif`
-      ctx.textBaseline = 'top'
-      const box = textBox(op)
-      const lineHeight = op.size * 1.25
-      box.lines.forEach((line, index) => ctx.fillText(line, box.x, box.y + index * lineHeight, op.view.width))
-      continue
-    }
     ctx.beginPath()
     if (op.kind === 'rectangle') {
       ctx.rect(a.x, a.y, b.x - a.x, b.y - a.y)
@@ -230,7 +241,7 @@ export async function exportPng(image, original, view, operations) {
 export function createEditor(React, createPortal) {
   const { createElement: h, useEffect, useId, useLayoutEffect, useRef, useState } = React
 
-  return function Editor({ attachment, t, onClose, onSave, busy, error, dismissFailed }) {
+  return function Editor({ attachment, t, onClose, onSave, busy, error, dismissFailed, initialNotes = [] }) {
     const dialog = useRef(null)
     const cancelButton = useRef(null)
     const base = useRef(null)
@@ -248,7 +259,8 @@ export function createEditor(React, createPortal) {
     const id = useId()
     const file = attachment.file
     const [source, setSource] = useState(null)
-    const [operations, setOperations] = useState([])
+    const [operations, setOperations] = useState(initialNotes)
+    const nextNoteId = useRef(1)
     const [tool, setTool] = useState('rectangle')
     const [color, setColor] = useState('red')
     const [zoom, setZoom] = useState(1)
@@ -263,7 +275,7 @@ export function createEditor(React, createPortal) {
     const size = view && previewSize(view.width, view.height, zoom)
     const locked = busy || saving
     const canDraw = Boolean(image && view && localError !== 'loadError')
-    const label = key => t(`editor.${key}`)
+    const label = (key, values) => t(`editor.${key}`, values)
 
     useLayoutEffect(() => {
       const node = dialog.current
@@ -277,7 +289,8 @@ export function createEditor(React, createPortal) {
       let alive = true
       let url
       let decoded
-      setOperations([])
+      setOperations(initialNotes.map(note => ({ ...note, a: { ...note.a } })))
+      nextNoteId.current = Math.max(0, ...initialNotes.map(note => note.id || 0)) + 1
       setLocalError('')
       anchor.current = cursor.current = draft.current = pointer.current = keyboardStroke.current = null
       void (async () => {
@@ -334,6 +347,7 @@ export function createEditor(React, createPortal) {
       const vp = viewport.current
       if (!vp || !canDraw) return
       const wheel = event => {
+        if (event.target instanceof Element && event.target.closest('.dsh-ie-note')) return
         if (locked || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return
         event.preventDefault()
         const scale = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? vp.clientHeight : 1
@@ -346,13 +360,15 @@ export function createEditor(React, createPortal) {
     const paint = () => {
       if (!board.current || !view) return
       const active = editingRef.current
-      const visible = active?.index != null ? operations.filter((_, index) => index !== active.index) : operations
+      const activeIndex = active?.index === null ? -1
+        : operations.findIndex(op => op.kind === 'note' && op.id === active?.noteId)
+      const visible = activeIndex >= 0 ? operations.filter((_, index) => index !== activeIndex) : operations
       let preview = draft.current
       if (active?.value.trim()) {
-        preview = active.index === null ? textOperation(active.point, active.value)
-          : { ...operations[active.index], text: active.value }
+        preview = active.index === null ? noteOperation(active.point, active.value, active.noteId)
+          : activeIndex >= 0 ? { ...operations[activeIndex], text: active.value } : null
       }
-      drawOverlay(board.current, view, visible, preview, active ? active.point : anchor.current, active ? null : cursor.current)
+      drawOverlay(board.current, view, visible, preview, active ? null : anchor.current, active ? null : cursor.current)
     }
     function repaint() {
       if (!frame.current) frame.current = requestAnimationFrame(() => { frame.current = 0; paint() })
@@ -373,9 +389,10 @@ export function createEditor(React, createPortal) {
     useLayoutEffect(() => {
       const input = noteInput.current
       if (!input) return
-      input.focus({ preventScroll: true })
+      input.focus()
+      input.scrollIntoView({ block: 'nearest', inline: 'nearest' })
       input.setSelectionRange(input.value.length, input.value.length)
-    }, [editing?.index, editing?.point.x, editing?.point.y])
+    }, [editing?.noteId, editing?.point.x, editing?.point.y])
 
     function resetGesture() {
       const active = pointer.current
@@ -393,17 +410,12 @@ export function createEditor(React, createPortal) {
       return { kind, a, b, points, color: colors[color], weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), view }
     }
 
-    function textOperation(point, value) {
-      const edge = Math.min(view.width, view.height)
-      return { kind: 'text', a: point, b: point, points: [point], color: colors[color],
-        weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), text: value, view }
+    function noteOperation(point, value, noteId) {
+      return { kind: 'note', id: noteId, a: point, text: value, view }
     }
 
-    function pendingOperations(list, active = editingRef.current) {
-      const value = active?.value.trim()
-      if (!value) return list
-      if (active.index === null) return [...list, textOperation(active.point, value)]
-      return list.map((op, index) => index === active.index ? { ...op, text: value } : op)
+    function hasChanges(list) {
+      return list.some(op => op.kind !== 'note') || notesChanged(notesForView(list, view), initialNotes)
     }
 
     function startEdit(next) {
@@ -427,7 +439,7 @@ export function createEditor(React, createPortal) {
       editingRef.current = null
       setEditing(null)
       anchor.current = draft.current = null
-      const merged = pendingOperations(operations, active)
+      const merged = pendingNoteOperations(operations, active, view)
       setOperations(merged)
       if (active.value.trim()) setLocalError('')
       repaint()
@@ -464,8 +476,7 @@ export function createEditor(React, createPortal) {
       if (tool === 'freehand') {
         commit(operation(point, point, [point]))
       } else if (tool === 'text') {
-        const index = textAt(operations, point)
-        startEdit(index < 0 ? { index: null, point, value: '' } : { index, point: operations[index].a, value: operations[index].text })
+        startEdit({ index: null, noteId: nextNoteId.current++, point, value: '' })
       } else if (anchor.current) {
         if (!commit(operation(anchor.current, point))) {
           anchor.current = point
@@ -575,6 +586,29 @@ export function createEditor(React, createPortal) {
       repaint()
     }
 
+    function visibleCenter() {
+      const box = boardBox.current?.getBoundingClientRect()
+      const vp = viewport.current
+      const rect = vp?.getBoundingClientRect()
+      if (!view) return { x: 0, y: 0 }
+      if (!box || !vp || !rect) return { x: view.x + view.width / 2, y: view.y + view.height / 2 }
+      return clampPoint({
+        x: view.x + ((rect.left + vp.clientWidth / 2 - box.left) / box.width) * view.width,
+        y: view.y + ((rect.top + vp.clientHeight / 2 - box.top) / box.height) * view.height,
+      }, view)
+    }
+
+    function pointIsVisible(point) {
+      const box = boardBox.current?.getBoundingClientRect()
+      const vp = viewport.current
+      const rect = vp?.getBoundingClientRect()
+      if (!box || !vp || !rect) return false
+      const x = box.left + ((point.x - view.x) / view.width) * box.width
+      const y = box.top + ((point.y - view.y) / view.height) * box.height
+      return x >= rect.left && x <= rect.left + vp.clientWidth
+        && y >= rect.top && y <= rect.top + vp.clientHeight
+    }
+
     function keyboard(event, isKeyUp) {
       if (locked || savingLock.current || pointer.current || event.altKey || event.ctrlKey || event.metaKey) return
       const dir = Object.hasOwn(directions, event.key) ? directions[event.key] : null
@@ -588,7 +622,7 @@ export function createEditor(React, createPortal) {
       if (!(dir && !isKeyUp) && event.key !== ' ' && (event.key !== 'Enter' || isKeyUp)) return
       event.preventDefault()
       if (event.repeat && event.key === 'Enter') return
-      const current = cursor.current ?? { x: view.x + view.width / 2, y: view.y + view.height / 2 }
+      const current = cursor.current && pointIsVisible(cursor.current) ? cursor.current : visibleCenter()
       if (dir) {
         const dx = event.shiftKey ? 1 : Math.max(1, view.width / 40)
         const dy = event.shiftKey ? 1 : Math.max(1, view.height / 40)
@@ -614,14 +648,17 @@ export function createEditor(React, createPortal) {
     }
 
     async function save() {
-      const next = pendingOperations(operations)
-      if (!image || locked || savingLock.current || !next.length) return
+      const next = pendingNoteOperations(operations, editingRef.current, view)
+      if (!image || locked || savingLock.current || !hasChanges(next)) return
+      setOperations(next)
       editingRef.current = null
       setEditing(null)
       resetGesture()
       savingLock.current = true
       setSaving(true)
       setLocalError('')
+      const savedNotes = notesForView(next, view)
+      const commentsChanged = notesChanged(savedNotes, initialNotes)
       let output
       try {
         output = await exportPng(image, file, view, next)
@@ -629,7 +666,7 @@ export function createEditor(React, createPortal) {
         setLocalError('exportError')
       }
       try {
-        if (output) await onSave(output)
+        if (output) await onSave(output, commentsChanged, savedNotes)
       } catch {
         setLocalError('saveError')
       } finally {
@@ -644,23 +681,37 @@ export function createEditor(React, createPortal) {
         h(Icon, { size: 18, strokeWidth: 1.8, 'aria-hidden': true }), caption && h('span', null, name))
     }
 
-    // Anchor the note at the annotation; flip it near an edge so the text stays on the image.
-    function note({ point, value }) {
+    function noteInputId(noteId) {
+      return `${id}-note-${noteId ?? 'draft'}`
+    }
+
+    function toggleNote(noteId) {
+      const active = editingRef.current
+      if (active?.noteId === noteId) return finishEdit()
+      const list = active ? finishEdit() : operations
+      const index = list.findIndex(op => op.kind === 'note' && op.id === noteId)
+      const operation = list[index]
+      if (operation) startEdit({ index, noteId, point: operation.a, value: operation.text })
+    }
+
+    // Anchor the note at its marker and flip it near an edge so the field stays on the image.
+    function note({ point, noteId, value }) {
       const fx = (point.x - view.x) / view.width
       const fy = (point.y - view.y) / view.height
+      const inputId = noteInputId(noteId)
       return h('div', { className: 'dsh-ie-note', style: { left: `${fx * 100}%`, top: `${fy * 100}%` },
         'data-flip-x': fx > 0.55 || undefined, 'data-flip-y': fy > 0.6 || undefined,
         onPointerDown: event => event.stopPropagation(),
         onClick: event => event.stopPropagation() },
-      h('label', { className: 'dsh-ie-sr', htmlFor: `${id}-note` }, label('textLabel')),
+      h('label', { className: 'dsh-ie-sr', htmlFor: inputId }, label('textLabel')),
       h('textarea', {
-        id: `${id}-note`, ref: noteInput, rows: 1, maxLength: 150, value, disabled: locked,
+        id: inputId, ref: noteInput, rows: 1, maxLength: 150, value, disabled: locked,
         placeholder: label('textPlaceholder'), 'aria-label': label('textLabel'),
         onInput: event => changeEdit(event.target.value),
         onKeyDown: event => {
           event.stopPropagation()
           if (event.key === 'Escape') { event.preventDefault(); cancelEdit() }
-          else if (event.key === 'Enter' && !event.shiftKey) { event.preventDefault(); finishEdit() }
+          else if (event.key === 'Enter' && !event.shiftKey && !event.nativeEvent.isComposing) { event.preventDefault(); finishEdit() }
         },
       }),
       h('div', { className: 'dsh-ie-note-actions' },
@@ -668,8 +719,36 @@ export function createEditor(React, createPortal) {
         h('button', { type: 'button', className: 'dsh-ie-note-ok', onClick: () => finishEdit() }, label('apply'))))
     }
 
+    const visibleNotes = operations.filter(operation => operation.kind === 'note' && pointInView(operation.a, view))
+    const noteMarkers = visibleNotes.map((operation, markerIndex) => {
+      const fx = (operation.a.x - view.x) / view.width
+      const fy = (operation.a.y - view.y) / view.height
+      const expanded = editing?.noteId === operation.id
+      const name = label('noteMarker', { number: markerIndex + 1 })
+      return h('button', {
+        key: operation.id, type: 'button', className: 'dsh-ie-note-marker',
+        style: { left: `${fx * 100}%`, top: `${fy * 100}%` },
+        'aria-label': name, title: name, 'aria-expanded': expanded,
+        'aria-controls': expanded ? noteInputId(operation.id) : undefined,
+        disabled: locked,
+        onPointerDown: event => event.stopPropagation(),
+        onClick: event => { event.stopPropagation(); toggleNote(operation.id) },
+      }, markerIndex + 1)
+    })
+    if (editing?.index === null) {
+      const name = label('noteMarker', { number: visibleNotes.length + 1 })
+      noteMarkers.push(h('button', {
+        key: 'draft', type: 'button', className: 'dsh-ie-note-marker',
+        style: { left: `${(editing.point.x - view.x) / view.width * 100}%`, top: `${(editing.point.y - view.y) / view.height * 100}%` },
+        'aria-label': name, title: name, 'aria-expanded': true,
+        'aria-controls': noteInputId(editing.noteId), disabled: locked,
+        onPointerDown: event => event.stopPropagation(),
+        onClick: event => { event.stopPropagation(); finishEdit() },
+      }, visibleNotes.length + 1))
+    }
+
     const message = localError ? label(localError) : error
-    const canSave = canDraw && (operations.length > 0 || Boolean(editing?.value.trim())) && !locked
+    const canSave = canDraw && hasChanges(pendingNoteOperations(operations, editingRef.current, view)) && !locked
     const canDismiss = dismissFailed || !locked
     return createPortal(h('dialog', {
       ref: dialog,
@@ -680,7 +759,10 @@ export function createEditor(React, createPortal) {
         if (event.currentTarget === event.target && !event.currentTarget.open && event.currentTarget.isConnected) onClose()
       },
       onClick: event => event.stopPropagation(),
-      onKeyDown: event => event.stopPropagation(),
+      onKeyDown: event => {
+        if (event.key === 'Escape' && editingRef.current) { event.preventDefault(); cancelEdit() }
+        event.stopPropagation()
+      },
       onKeyUp: event => event.stopPropagation(),
     },
     h('header', { className: 'dsh-ie-header' },
@@ -689,7 +771,7 @@ export function createEditor(React, createPortal) {
     h('div', { className: 'dsh-ie-toolbar' },
       h('div', { className: 'dsh-ie-tools' }, Object.entries(tools).map(([kind, Icon]) => button(kind, Icon, {
         'aria-pressed': tool === kind,
-        ...(kind === 'pan' ? { title: label('panShortcut') } : {}),
+        ...(kind === 'pan' ? { title: label('panShortcut') } : kind === 'text' ? { title: label('textHelp') } : {}),
         disabled: !canDraw || locked,
         onClick: () => { resetGesture(); setTool(kind) },
       }))),
@@ -697,7 +779,7 @@ export function createEditor(React, createPortal) {
         const name = label(key)
         return h('button', {
           key, type: 'button', className: 'dsh-ie-swatch', 'aria-label': name, title: name,
-          'aria-pressed': color === key, disabled: !canDraw || locked || tool === 'crop' || tool === 'pan', onClick: () => setColor(key),
+          'aria-pressed': color === key, disabled: !canDraw || locked || ['crop', 'pan', 'text'].includes(tool), onClick: () => setColor(key),
         }, h('span', { style: { backgroundColor: value, color: ['white', 'yellow'].includes(key) ? '#161616' : '#fff' }, 'aria-hidden': true },
           color === key && h(Check, { size: 14, strokeWidth: 2.5 })))
       })),
@@ -735,6 +817,7 @@ export function createEditor(React, createPortal) {
             },
             onKeyDown: event => keyboard(event, false), onKeyUp: event => keyboard(event, true),
           }),
+          h('div', { className: 'dsh-ie-markers' }, noteMarkers),
           editing && note(editing),
           h('span', { id: `${id}-help`, className: 'dsh-ie-sr' }, label(tool === 'pan' ? 'panHelp' : tool === 'freehand' ? 'freehandHelp' : tool === 'text' ? 'textHelp' : 'canvasHelp')))
           : !message && h('span', { className: 'dsh-ie-loading' }, label('loading')))),

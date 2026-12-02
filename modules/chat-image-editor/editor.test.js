@@ -1,27 +1,42 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { cropBounds, exportPng, inspectImageFormat, isEditableImage, previewSize, textAt, textBox } from './editor.js'
+import { commentInsertion, cropBounds, exportPng, inspectImageFormat, isEditableImage, noteContext, notesChanged, notesForView, pendingNoteOperations, previewSize } from './editor.js'
 
 const viewport = { x: 10, y: 20, width: 30, height: 40 }
 const point = (x, y) => ({ x, y })
-const measure = (_op, text) => String(text).length * 10
-const note = (a, text, size = 10) => ({ kind: 'text', a, b: a, points: [a], text, size, view: viewport })
+const note = (id, a, text, view = viewport) => ({ kind: 'note', id, a, text, view })
 
-test('a note box keeps the clicked anchor readable and clamps itself to the view', () => {
-  assert.deepEqual(textBox(note(point(11, 21), 'hey'), measure),
-    { x: 10, y: 21, width: 30, height: 12.5, lines: ['hey'] })
-  assert.deepEqual(textBox(note(point(999, 999), 'hey'), measure),
-    { x: 10, y: 47.5, width: 30, height: 12.5, lines: ['hey'] })
-  assert.deepEqual(textBox(note(point(11, 21), 'a\nbb'), measure),
-    { x: 11, y: 21, width: 20, height: 25, lines: ['a', 'bb'] })
+test('point notes are normalized to the cropped image and named in the message context', () => {
+  const operations = [note(1, point(15, 30), 'Move this control'), note(2, point(90, 90), 'outside')]
+  assert.deepEqual(notesForView(operations, null), [])
+  const notes = notesForView(operations, viewport)
+  assert.deepEqual(notes, [note(1, point(5, 10), 'Move this control', { x: 0, y: 0, width: 30, height: 40 })])
+  assert.equal(noteContext(notes, 'sample-edited-note-ab12cd34.png'),
+    'Latest point comments for image "sample-edited-note-ab12cd34.png" (complete list; it replaces earlier comments for this image):\n1. (x: 16.7%, y: 25.0%) Move this control')
 })
 
-test('clicking a note hits the topmost box, and misses stay empty', () => {
-  const boxes = [note(point(11, 21), 'hey'), note(point(12, 22), 'yo')]
-  assert.equal(textAt(boxes, point(13, 23), measure), 1)
-  assert.equal(textAt(boxes, point(60, 60), measure), -1)
-  assert.equal(textAt([], point(13, 23), measure), -1)
-  assert.equal(textAt([{ kind: 'rectangle', a: point(11, 21), b: point(30, 30), points: [], size: 10, view: viewport }], point(13, 23), measure), -1)
+test('comment updates detect crop changes and report removals in the complete list', () => {
+  const previous = [note(1, point(20, 20), 'Move this control', { x: 0, y: 0, width: 100, height: 100 })]
+  const cropped = [note(1, point(20, 20), 'Move this control', { x: 0, y: 0, width: 50, height: 50 })]
+  assert.equal(notesChanged(previous, previous), false)
+  assert.equal(notesChanged(cropped, previous), true)
+  assert.equal(notesChanged([], previous), true)
+  assert.match(noteContext([], 'sample-edited-note-ab12cd34.png'), /none\. Ignore any earlier comments/)
+})
+
+test('note edits follow stable ids when earlier notes are removed', () => {
+  const notes = [note(1, point(5, 5), 'first'), note(2, point(15, 15), 'second')]
+  const afterDelete = pendingNoteOperations(notes, { index: 0, noteId: 1, value: '' }, viewport)
+  const afterEdit = pendingNoteOperations(afterDelete, { index: 1, noteId: 2, value: 'updated second' }, viewport)
+  assert.deepEqual(afterEdit, [note(2, point(15, 15), 'updated second')])
+})
+
+test('comment text inserts at a collapsed detect-coordinate caret without replacing a selection', () => {
+  const insertion = commentInsertion('Latest image comments', '@a-long-reference-chip', { start: 1, end: 2, draftRev: 7 })
+  assert.deepEqual(insertion, {
+    text: '\n\nLatest image comments\n\n',
+    span: { start: 2, end: 2, draftRev: 7 },
+  })
 })
 
 test('crop sorts both corners, snaps outward to pixel edges, and clamps to the active view', () => {
@@ -107,14 +122,16 @@ test('uses the animation bit in extended WebP, and handles simple WebP variants'
   assert.equal(await inspectImageFormat(webp('VP8X', [2])), 'invalid')
 })
 
-test('PNG export uses the cropped pixel size and preserves the edited suffix', async () => {
+test('PNG export keeps point comments out of the image and preserves the edited suffix', async () => {
   const source = {}
   const original = image('image/jpeg', ['unchanged'], 'sample.jpg')
   const retained = image('image/png', ['unchanged'], 'sample-edited.png')
+  let commentPainted = false
   const ctx = {
     clearRect() {},
     drawImage: (...args) => assert.deepEqual(args, [source, 10, 20, 30, 40, 0, 0, 30, 40]),
     translate: (...args) => assert.deepEqual(args, [-10, -20]),
+    fillText() { commentPainted = true },
   }
   const canvas = {
     getContext: () => ctx,
@@ -128,9 +145,10 @@ test('PNG export uses the cropped pixel size and preserves the edited suffix', a
   const documentBefore = Object.getOwnPropertyDescriptor(globalThis, 'document')
   globalThis.document = { createElement: () => canvas }
   try {
-    const output = await exportPng(source, original, viewport, [])
+    const output = await exportPng(source, original, viewport, [note(1, point(15, 30), 'Keep this text out of the PNG')])
     assert.equal(output.name, 'sample-edited.png')
     assert.equal(output.type, 'image/png')
+    assert.equal(commentPainted, false)
     assert.equal(await original.text(), 'unchanged')
     assert.equal((await exportPng(source, retained, viewport, [])).name, output.name)
     assert.equal(canvas.width, 0)

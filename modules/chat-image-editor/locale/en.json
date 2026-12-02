@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Chat image editor",
-    "description": "Select an unsent still image to annotate or crop it. Supports still PNG, JPEG, and WebP. The edit replaces the draft image once ready and never sends the message."
+    "description": "Select an unsent still image to annotate or crop it. Point comments add coordinates and text to the message draft without painting the text into the image. Supports still PNG, JPEG, and WebP; edits replace the draft image once ready and never send the message."
   },
   "ui": {
     "rail.attachments": "Draft attachments",
@@ -23,6 +23,8 @@
     "rail.notAdded": "The edit could not be added. The original is unchanged. Check the attachment size or count and retry.",
     "rail.uploadFailed": "The edit could not be uploaded. The original is unchanged. Try again.",
     "rail.sourceChanged": "The draft changed or is not editable. This image could not be replaced.",
+    "rail.notesUnavailable": "The comments could not be added to the message draft. Open a conversation and save again.",
+    "rail.notesInsertFailed": "The comments could not be added to the message draft. The original image is still available; try again.",
     "editor.title": "Edit image",
     "editor.pan": "Pan",
     "editor.panShortcut": "Pan (right-drag the image in any tool)",
@@ -30,7 +32,7 @@
     "editor.ellipse": "Ellipse",
     "editor.arrow": "Arrow",
     "editor.freehand": "Freehand",
-    "editor.text": "Text",
+    "editor.text": "Point note",
     "editor.crop": "Crop",
     "editor.undo": "Undo",
     "editor.zoomIn": "Zoom in",
@@ -45,9 +47,10 @@
     "editor.canvasHelp": "Use the arrow keys to move the cursor, then Enter or Space to select a point.",
     "editor.panHelp": "Drag the image to move it, or scroll with the arrow keys.",
     "editor.freehandHelp": "Press Enter or Space to start a stroke. Draw with the arrow keys, then press Enter or Space to finish.",
-    "editor.textLabel": "Annotation text",
-    "editor.textPlaceholder": "Add a note…",
-    "editor.textHelp": "Select a spot on the image, then type a note. Select an existing note to edit it.",
+    "editor.textLabel": "Point note",
+    "editor.textPlaceholder": "Add a point note…",
+    "editor.textHelp": "Click an empty spot to add a point; select a numbered point to expand or collapse its note. Notes go into the message draft, not the image. Enter saves; Shift+Enter adds a line.",
+    "editor.noteMarker": "Image note {number}",
     "editor.red": "Red",
     "editor.yellow": "Yellow",
     "editor.green": "Green",

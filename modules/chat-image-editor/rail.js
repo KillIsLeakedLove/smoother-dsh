@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon, RefreshCw, X } from 'lucide-react';
-import { createEditor, isEditableImage } from './editor.js';
+import { commentInsertion, createEditor, isEditableImage, noteContext } from './editor.js';
 import { nextReplacement } from './replacement.js';
 import { editorCss } from './editor-css.js';
 import { railCss } from './rail-css.js';
@@ -22,6 +22,23 @@ function fileSize(bytes) {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 ** 2) return `${(bytes / 1024).toFixed(1)} KB`;
   return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
+}
+
+const noteNamePattern = /-note-[a-f0-9]{8}\.png$/i;
+const notesByFile = new WeakMap();
+const noteNamesByFile = new WeakMap();
+
+function uniqueNoteFileName(file, attachments, selectedId) {
+  const stem = (file.name.replace(/\.[^.]+$/, '') || 'image').slice(0, 120);
+  const base = /-edited$/i.test(stem) ? stem : `${stem}-edited`;
+  let name;
+  do { name = `${base}-note-${crypto.randomUUID().slice(0, 8)}.png`; }
+  while (attachments.some(item => item.id !== selectedId && item.kind === 'image' && item.file.name === name));
+  return name;
+}
+
+function renamedFile(file, name) {
+  return file.name === name ? file : new File([file], name, { type: file.type, lastModified: file.lastModified });
 }
 
 // Use the owner's composer card marker only to route drops, never to change host DOM.
@@ -121,9 +138,10 @@ export function createRail(React, createPortal, readFileDrag) {
 
   function Rail(props) {
     const { attachments, canAcceptDrop, onAddFiles, onRemoveAttachment, uploads,
-      onRetryFile, uploadFailureText, dropLimits, useSession, useInput, t } = props;
+      onRetryFile, uploadFailureText, dropLimits, useSession, useInput, t, inputActions } = props;
     const inline = useSession(state => Boolean(state?.subagent));
     const phase = useInput(state => state?.phase);
+    const draft = useInput(state => state?.draft ?? '');
     const mayRemove = phase === 'plain' || phase === 'claimed';
     const [preview, setPreview] = useState(null);
     const [selected, setSelected] = useState(null);
@@ -139,8 +157,9 @@ export function createRail(React, createPortal, readFileDrag) {
     const hasItems = count > 0;
     const full = Boolean(dropLimits && attachments.filter(item => item.kind === 'image').length >= dropLimits.count);
     const transaction = useRef(null);
+    const emptyNotes = useRef([]);
     const latest = useRef(null);
-    latest.current = { ...props, inline, mayRemove };
+    latest.current = { ...props, inline, mayRemove, draft };
 
     useEffect(() => registerDrop({ root: root.current,
       card: root.current.closest('[data-composer-card]'), props: latest, setDrag }), []);
@@ -192,7 +211,12 @@ export function createRail(React, createPortal, readFileDrag) {
       transaction.current = null;
       setError(failure);
       setBusy(false);
-      if (!failure) setSelected(null);
+      if (!failure) {
+        if (tx.noteImageName) noteNamesByFile.set(tx.file, tx.noteImageName);
+        if (tx.notes.length) notesByFile.set(tx.file, tx.notes);
+        else notesByFile.delete(tx.file);
+        setSelected(null);
+      }
       tx.resolve(!failure);
     }
 
@@ -224,6 +248,12 @@ export function createRail(React, createPortal, readFileDrag) {
         tx.timer = setTimeout(() => fail(tx, { key: 'rail.uploadFailed' }), 45000);
       }
       if (next.kind === 'remove-original') {
+        if (tx.noteText && !tx.notesInserted) {
+          if (!latest.current.inputActions?.insertText(tx.noteText, tx.noteSpan)) {
+            return fail(tx, { key: 'rail.notesInsertFailed' });
+          }
+          tx.notesInserted = true;
+        }
         tx.removing = true;
         onRemoveAttachment(tx.originalId);
       }
@@ -236,7 +266,7 @@ export function createRail(React, createPortal, readFileDrag) {
       }
     }
 
-    function save(file) {
+    function save(file, commentsChanged, notes) {
       if (!canAcceptDrop || !attachments.some(item => item.id === selected?.id)) {
         setError({ key: 'rail.sourceChanged' });
         return Promise.resolve(false);
@@ -246,14 +276,31 @@ export function createRail(React, createPortal, readFileDrag) {
         return Promise.resolve(false);
       }
       if (transaction.current) return Promise.resolve(false);
+      const previousName = noteNamesByFile.get(selected.file)
+        ?? (noteNamePattern.test(selected.file.name) ? selected.file.name : null);
+      const nameTaken = previousName && latest.current.attachments.some(item =>
+        item.id !== selected.id && item.kind === 'image' && item.file.name === previousName);
+      const noteImageName = previousName && !nameTaken
+        ? previousName
+        : notes.length || commentsChanged ? uniqueNoteFileName(file, latest.current.attachments, selected.id) : null;
+      const output = noteImageName ? renamedFile(file, noteImageName) : file;
+      const includeComments = commentsChanged || (notes.length > 0 && noteImageName !== previousName);
+      const comments = includeComments ? noteContext(notes, noteImageName, previousName) : '';
+      const actions = latest.current.inputActions;
+      if (comments && !actions) {
+        setError({ key: 'rail.notesUnavailable' });
+        return Promise.resolve(false);
+      }
+      const insertion = comments && commentInsertion(comments, latest.current.draft, actions.captureInsertion());
       setError(null);
       setBusy(true);
       return new Promise(resolve => {
-        const tx = { file, originalId: selected.id, admitted: false, removing: false, resolve };
+        const tx = { file: output, notes, noteImageName, noteText: insertion?.text ?? '', noteSpan: insertion?.span,
+          originalId: selected.id, admitted: false, removing: false, resolve };
         transaction.current = tx;
         // Composer intake is synchronous; a rejected batch never appears in the rail.
         tx.timer = setTimeout(() => fail(tx, { key: 'rail.notAdded' }), 1500);
-        try { onAddFiles([file]); }
+        try { onAddFiles([output]); }
         catch { fail(tx, { key: 'rail.notAdded' }); }
       });
     }
@@ -270,6 +317,7 @@ export function createRail(React, createPortal, readFileDrag) {
         },
       }, h(Icon, { size: 15, 'aria-hidden': true }));
     };
+    const selectedNotes = selected ? notesByFile.get(selected.file) ?? emptyNotes.current : emptyNotes.current;
     const itemView = item => {
       const { id, file } = item;
       const image = item.kind === 'image';
@@ -318,6 +366,7 @@ export function createRail(React, createPortal, readFileDrag) {
         canAcceptDrop && dropLimits && h('small', null, t('rail.limits', dropLimits))), document.body),
       preview && attachments.some(item => item.id === preview.id) && h(Preview, { image: preview, t, onClose: () => setPreview(null) }),
       selected && h(Editor, { attachment: selected, t, onClose: closeEditor, onSave: save,
+        initialNotes: selectedNotes,
         dismissFailed: Boolean(busy && error && !mayRemove),
         busy, error: error?.reason ? uploadFailureText(error.reason) : error ? t(error.key) : undefined }));
   }
