@@ -21,7 +21,7 @@ const messages = {
     afterResume: 'Once native compaction resumes',
     activeEstimate: 'The current configuration triggers compaction at around {amount} of total input.',
     autoOff: 'Auto-compaction is off', originalValue: 'Original value: {value}', restoreField: 'Restore original: {field}', exact: 'Custom value', unavailable: 'Unavailable',
-    reasoning: 'Reasoning', fast: 'Fast', fastCost: 'may cost more', default: 'Provider default', noReasoning: 'Not supported',
+    reasoning: 'Reasoning', fast: 'Fast', default: 'Provider default', noReasoning: 'Not supported',
     team: 'Agent Teams', teamInfo: 'Coordinate multiple agents around a shared task board.',
     disableTitle: 'Disable Agent Teams?',
     disableText: 'Disabling Agent Teams stops shared task tools and team coordination in this conversation and may affect cache reuse.',
@@ -42,7 +42,7 @@ const messages = {
     afterResume: '自动压缩恢复后',
     activeEstimate: '当前配置在约 {amount} 总输入时触发压缩',
     autoOff: '已关闭自动压缩', originalValue: '原始值：{value}', restoreField: '恢复原始值：{field}', exact: '自定义值', unavailable: '不可用',
-    reasoning: '推理等级', fast: 'Fast', fastCost: '可能增加费用', default: '供应商默认', noReasoning: '不支持',
+    reasoning: '推理等级', fast: 'Fast', default: '供应商默认', noReasoning: '不支持',
     team: '智能体团队协作', teamInfo: '使用共享任务板协调多个智能体的分工和进度。',
     disableTitle: '停用智能体团队协作？',
     disableText: '停用后，本对话将停止使用共享任务工具和团队协调指令，并可能影响缓存复用。',
@@ -88,8 +88,6 @@ const css = `
   .lcsl-reasoning-head { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
   .lcsl-fast-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 4px;
     color: var(--dsw-alias-label-secondary); font-size: 12px; text-align: start; }
-  .lcsl-fast-copy { display: flex; flex-direction: column; line-height: 1.1; }
-  .lcsl-fast-cost { color: var(--dsw-alias-label-caption); font-size: 11px; white-space: nowrap; }
   .lcsl-fast-toggle:disabled .lcsl-switch { opacity: .45; }
   .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
   .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 5px; --lcsl-track-pad: 10px; }
@@ -390,8 +388,7 @@ function FastToggle({ enabled, disabled, t, onChange }) {
   return h('button', {
     className: 'lcsl-fast-toggle', type: 'button', role: 'switch', 'aria-checked': enabled,
     disabled, onClick: () => onChange(!enabled),
-  }, h('span', { className: 'lcsl-fast-copy' }, t('fast'), h('span', { className: 'lcsl-fast-cost' }, t('fastCost'))),
-  h('span', { className: 'lcsl-switch', 'aria-hidden': true }));
+  }, t('fast'), h('span', { className: 'lcsl-switch', 'aria-hidden': true }));
 }
 
 function ReasoningControl({ id, t, reasoning, effective, locked, busy, fast, fastDisabled, onFastChange, onCommit }) {

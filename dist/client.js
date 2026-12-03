@@ -334,7 +334,6 @@ var messages = {
     unavailable: "Unavailable",
     reasoning: "Reasoning",
     fast: "Fast",
-    fastCost: "may cost more",
     default: "Provider default",
     noReasoning: "Not supported",
     team: "Agent Teams",
@@ -381,7 +380,6 @@ var messages = {
     unavailable: "\u4E0D\u53EF\u7528",
     reasoning: "\u63A8\u7406\u7B49\u7EA7",
     fast: "Fast",
-    fastCost: "\u53EF\u80FD\u589E\u52A0\u8D39\u7528",
     default: "\u4F9B\u5E94\u5546\u9ED8\u8BA4",
     noReasoning: "\u4E0D\u652F\u6301",
     team: "\u667A\u80FD\u4F53\u56E2\u961F\u534F\u4F5C",
@@ -433,8 +431,6 @@ var css = `
   .lcsl-reasoning-head { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
   .lcsl-fast-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 4px;
     color: var(--dsw-alias-label-secondary); font-size: 12px; text-align: start; }
-  .lcsl-fast-copy { display: flex; flex-direction: column; line-height: 1.1; }
-  .lcsl-fast-cost { color: var(--dsw-alias-label-caption); font-size: 11px; white-space: nowrap; }
   .lcsl-fast-toggle:disabled .lcsl-switch { opacity: .45; }
   .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
   .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 5px; --lcsl-track-pad: 10px; }
@@ -876,19 +872,14 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
   );
 }
 function FastToggle({ enabled, disabled, t, onChange }) {
-  return (0, import_react3.createElement)(
-    "button",
-    {
-      className: "lcsl-fast-toggle",
-      type: "button",
-      role: "switch",
-      "aria-checked": enabled,
-      disabled,
-      onClick: () => onChange(!enabled)
-    },
-    (0, import_react3.createElement)("span", { className: "lcsl-fast-copy" }, t("fast"), (0, import_react3.createElement)("span", { className: "lcsl-fast-cost" }, t("fastCost"))),
-    (0, import_react3.createElement)("span", { className: "lcsl-switch", "aria-hidden": true })
-  );
+  return (0, import_react3.createElement)("button", {
+    className: "lcsl-fast-toggle",
+    type: "button",
+    role: "switch",
+    "aria-checked": enabled,
+    disabled,
+    onClick: () => onChange(!enabled)
+  }, t("fast"), (0, import_react3.createElement)("span", { className: "lcsl-switch", "aria-hidden": true }));
 }
 function ReasoningControl({ id, t, reasoning, effective, locked, busy, fast, fastDisabled, onFastChange, onCommit }) {
   const levels = reasoning?.efforts ?? [];
