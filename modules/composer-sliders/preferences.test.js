@@ -77,11 +77,13 @@ test('model preference keys cannot collide across providers', () => {
 async function openHost(tables, agents, teams) {
   const created = [];
   const dispose = [];
+  const requestHeaders = [];
   let handler;
   const ctx = {
-    storageDomain: { open: async ({ name, version }) => {
+    storageDomain: { open: async ({ name, version, compatibleVersions }) => {
       assert.equal(name, 'local_composer_sliders');
-      assert.equal(version, 1);
+      assert.equal(version, 2);
+      assert.deepEqual(compatibleVersions, [1]);
       return {
         table: name => {
           if (!tables.has(name)) tables.set(name, new Map());
@@ -104,7 +106,10 @@ async function openHost(tables, agents, teams) {
     agents,
     effect: initialize => dispose.push(initialize()),
     inject: (_deps, apply) => { if (teams) apply({ ...ctx, agentTeams: teams }); },
-    on: (_name, listener) => created.push(listener),
+    on: (name, listener) => {
+      if (name === 'agent/created') created.push(listener);
+      if (name === 'llm-pi-ai/request-headers') requestHeaders.push(listener);
+    },
     logger: { warn: () => {} },
   };
   await apply(ctx);
@@ -114,6 +119,11 @@ async function openHost(tables, agents, teams) {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(input),
       }));
+    },
+    prepareHeaders(request) {
+      let headers = new Headers();
+      for (const listener of requestHeaders) headers = listener(request, headers, () => headers);
+      return headers;
     },
     async start(agent, source = 'startup') {
       for (const listener of created) await listener({ agent, source });
@@ -151,6 +161,35 @@ test('host opens the compatible storage unit and serves context and preferences'
   assert.equal((await remember(null)).status, 200);
   assert.equal(tables.get('effort').has(key), false);
   await host.close();
+});
+
+test('Fast mode is off by default and marks only the matching GPT request', async () => {
+  const tables = new Map();
+  let selected = { provider: 'gateway', model: 'gpt-6.2-sol' };
+  const agent = { model: { current: () => selected } };
+  const originalFetch = globalThis.fetch;
+  const host = await openHost(tables, new Map([['root', agent]]));
+  assert.notEqual(globalThis.fetch, originalFetch);
+  const send = input => host.send({ sessionId: 'root', provider: 'gateway', model: 'gpt-6.2-sol', ...input });
+  const key = JSON.stringify(['root', 'gateway', 'gpt-6.2-sol']);
+
+  assert.equal((await (await send({ action: 'read' })).json()).fast, false);
+  assert.equal((await send({ action: 'rememberFast', enabled: true })).status, 200);
+  assert.equal(tables.get('fast').get(key), true);
+  assert.equal(host.prepareHeaders({ sessionId: 'root', provider: 'gateway', model: 'gpt-6.2-sol' })
+    .get('x-smoother-dsh-fast-model'), 'gpt-6.2-sol');
+
+  selected = { provider: 'gateway', model: 'claude-sonnet-4' };
+  const unsupported = await host.send({ action: 'rememberFast', sessionId: 'root', provider: 'gateway', model: 'claude-sonnet-4', enabled: true });
+  assert.equal(unsupported.status, 409);
+  assert.equal(host.prepareHeaders({ sessionId: 'root', provider: 'gateway', model: 'claude-sonnet-4' })
+    .has('x-smoother-dsh-fast-model'), false);
+
+  selected = { provider: 'gateway', model: 'gpt-6.2-sol' };
+  assert.equal((await send({ action: 'rememberFast', enabled: false })).status, 200);
+  assert.equal(tables.get('fast').has(key), false);
+  await host.close();
+  assert.equal(globalThis.fetch, originalFetch);
 });
 
 test('Team route saves only a matching live root mode and reopens both remembered values', async () => {
