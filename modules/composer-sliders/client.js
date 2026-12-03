@@ -1,7 +1,6 @@
 import { createElement as h, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { RotateCcw } from 'lucide-react';
-import { isGptModel } from './fast-mode.js';
 const NS = 'local-composer-sliders';
 const SLOT = 'conversation.input.model';
 // The native model seat stays registered and owns its own child slots.
@@ -21,7 +20,7 @@ const messages = {
     afterResume: 'Once native compaction resumes',
     activeEstimate: 'The current configuration triggers compaction at around {amount} of total input.',
     autoOff: 'Auto-compaction is off', originalValue: 'Original value: {value}', restoreField: 'Restore original: {field}', exact: 'Custom value', unavailable: 'Unavailable',
-    reasoning: 'Reasoning', fast: 'Fast', default: 'Provider default', noReasoning: 'Not supported',
+    reasoning: 'Reasoning', default: 'Provider default', noReasoning: 'Not supported',
     team: 'Agent Teams', teamInfo: 'Coordinate multiple agents around a shared task board.',
     disableTitle: 'Disable Agent Teams?',
     disableText: 'Disabling Agent Teams stops shared task tools and team coordination in this conversation and may affect cache reuse.',
@@ -42,7 +41,7 @@ const messages = {
     afterResume: '自动压缩恢复后',
     activeEstimate: '当前配置在约 {amount} 总输入时触发压缩',
     autoOff: '已关闭自动压缩', originalValue: '原始值：{value}', restoreField: '恢复原始值：{field}', exact: '自定义值', unavailable: '不可用',
-    reasoning: '推理等级', fast: 'Fast', default: '供应商默认', noReasoning: '不支持',
+    reasoning: '推理等级', default: '供应商默认', noReasoning: '不支持',
     team: '智能体团队协作', teamInfo: '使用共享任务板协调多个智能体的分工和进度。',
     disableTitle: '停用智能体团队协作？',
     disableText: '停用后，本对话将停止使用共享任务工具和团队协调指令，并可能影响缓存复用。',
@@ -85,10 +84,6 @@ const css = `
     background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); }
   .lcsl-section { padding: 5px 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
   .lcsl-section > .lcsl-head { min-height: 24px; }
-  .lcsl-reasoning-head { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-  .lcsl-fast-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 4px;
-    color: var(--dsw-alias-label-secondary); font-size: 12px; text-align: start; }
-  .lcsl-fast-toggle:disabled .lcsl-switch { opacity: .45; }
   .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
   .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 5px; --lcsl-track-pad: 10px; }
   .lcsl-range { position: relative; box-sizing: border-box; display: block; width: 100%; height: 28px;
@@ -169,7 +164,7 @@ const css = `
   .lcsl-dialog button { border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; color: inherit;
     background: var(--dsw-alias-bg-module-platform); }
   @media (pointer: coarse) {
-    .lcsl-panel .lcsl-row, .lcsl-range, .lcsl-fast-toggle { min-height: 44px; }
+    .lcsl-panel .lcsl-row, .lcsl-range { min-height: 44px; }
     .lcsl-search { font-size: 16px; }
   }
 `;
@@ -196,7 +191,7 @@ const providerRank = id => id === 'deepseek-account' ? 0 : id === 'deepseek-offi
 const sameRoute = (current, provider, model) => current != null && current.provider === provider && current.model === model;
 
 function RangeControl({ id, label, choices, value, anchor = choices.indexOf(value), describe, display = describe,
-  disabled, busy, status, hideHeading, renderHeading, labelledBy, describedBy, proposed = value, onPreview, onCommit }) {
+  disabled, busy, status, hideHeading, labelledBy, describedBy, proposed = value, onPreview, onCommit }) {
   const input = useRef(null);
   const commit = useRef(null);
   const [preview, setPreview] = useState(null);
@@ -220,10 +215,10 @@ function RangeControl({ id, label, choices, value, anchor = choices.indexOf(valu
   const shown = showingPreview ? choices[preview] : proposed;
   const index = showingPreview ? preview : proposed === value ? anchor : choices.indexOf(proposed);
   return h('div', null,
-    !hideHeading && (renderHeading ? renderHeading(shown) : h('div', { className: 'lcsl-head' }, h('label', { htmlFor: id }, label),
+    !hideHeading && h('div', { className: 'lcsl-head' }, h('label', { htmlFor: id }, label),
       h('span', { className: 'lcsl-range-meta' },
         status,
-        h('span', { className: 'lcsl-value', title: describe(shown) }, display(shown))))),
+        h('span', { className: 'lcsl-value', title: describe(shown) }, display(shown)))),
     h('div', { className: 'lcsl-range-stage', 'data-unset': !showingPreview && !choices.includes(value) ? '' : undefined },
       h('div', { className: 'lcsl-range-segments', 'aria-hidden': true },
         Array.from({ length: choices.length - 1 }, (_, step) => h('span', {
@@ -384,32 +379,19 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
     status === 'saving' && h('p', { className: 'lcsl-status lcsl-subtle', role: 'status' }, t('working')));
 }
 
-function FastToggle({ enabled, disabled, t, onChange }) {
-  return h('button', {
-    className: 'lcsl-fast-toggle', type: 'button', role: 'switch', 'aria-checked': enabled,
-    disabled, onClick: () => onChange(!enabled),
-  }, t('fast'), h('span', { className: 'lcsl-switch', 'aria-hidden': true }));
-}
-
-function ReasoningControl({ id, t, reasoning, effective, locked, busy, fast, fastDisabled, onFastChange, onCommit }) {
+function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit }) {
   const levels = reasoning?.efforts ?? [];
   const supportsDefault = reasoning != null && reasoning.defaultEffort === undefined;
   const values = [...supportsDefault ? [undefined] : [], ...levels.map(level => level.id)];
   const describe = value => value === undefined ? t('default') : levels.find(level => level.id === value)?.name ?? value;
   const hasRange = values.length >= 2 && values.includes(effective);
-  const heading = value => h('div', { className: 'lcsl-head' },
-    h('div', { className: 'lcsl-reasoning-head' },
-      h('label', { htmlFor: id, id: `${id}-label` }, t('reasoning')),
-      h(FastToggle, { enabled: fast, disabled: fastDisabled, t, onChange: onFastChange })),
-    h('span', { className: 'lcsl-range-meta' },
-      h('span', { className: 'lcsl-value', title: describe(value) }, reasoning ? describe(value) : t('noReasoning'))));
   return h('div', { className: 'lcsl-section' },
     hasRange ? h(RangeControl, {
       id, label: t('reasoning'), choices: values, value: effective, describe, disabled: locked, busy,
-      renderHeading: heading, labelledBy: `${id}-label`,
       onCommit: value => { if (value !== effective) onCommit(value); },
     }) : h('div', null,
-      heading(effective),
+      h('div', { className: 'lcsl-head' }, h('span', null, t('reasoning')),
+        h('span', { className: 'lcsl-value' }, reasoning ? describe(effective) : t('noReasoning'))),
       h('div', { className: 'lcsl-controls' }, values.filter(value => value !== effective).map(value => h('button', {
         key: value ?? '', type: 'button', disabled: locked || busy, onClick: () => onCommit(value),
       }, describe(value))))));
@@ -546,14 +528,6 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       await request(identity(selection), 'rememberEffort', { effort: effort ?? null }, signal);
     });
   };
-  const chooseFast = enabled => {
-    if (!current || !isGptModel(model?.id) || readStatus !== 'ready') return;
-    void run(async signal => {
-      await request(identity(current), 'rememberFast', { enabled }, signal);
-      if (!signal.aborted) setRead(previous => previous.route === route
-        ? { ...previous, data: { ...previous.data, fast: enabled } } : previous);
-    });
-  };
   const chooseBudget = (field, value) => {
     const expected = field === 'threshold' ? data?.compaction?.next?.ratio : data?.[field]?.current;
     if (!current || readStatus !== 'ready' || expected == null) return;
@@ -651,9 +625,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
         readStatus === 'error' && h('div', { className: 'lcsl-status lcsl-error', role: 'status' },
           t('readFailure', { message: read.error }), ' ', h('button', { type: 'button', onClick: () => setReload(n => n + 1) }, t('retry'))),
          error && h('p', { className: 'lcsl-status lcsl-error', role: 'alert' }, error),
-         h(ReasoningControl, { id: `${id}-effort`, t, reasoning, effective, locked: controlsLocked, busy: mutationBusy,
-            fast: data?.fast === true, fastDisabled: controlsLocked || mutationBusy || readStatus !== 'ready' || !isGptModel(model?.id),
-            onFastChange: chooseFast, onCommit: chooseEffort }),
+         h(ReasoningControl, { id: `${id}-effort`, t, reasoning, effective, locked: controlsLocked, busy: mutationBusy, onCommit: chooseEffort }),
         renderSlot(OPTIONS, { locked: blocked, dismiss, reportFailure: setError }))) : h('div', { className: 'lcsl-pane' },
         h('div', { className: 'lcsl-pane-head' },
           h('button', { ref: backButton, className: 'lcsl-nav', type: 'button', onClick: () => setPane('root') }, icon(back), ' ', t('back')),

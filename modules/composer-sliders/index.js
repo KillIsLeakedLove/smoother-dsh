@@ -2,7 +2,6 @@ import { z } from 'zod';
 import { createContextWindow, ContextWindowError } from './context-window.js';
 import { pressureThreshold, readCompaction, setCompaction } from './compaction-policy.js';
 import { preferenceKey, registerNewSessionDefaults } from './preferences.js';
-import { FAST_MODE_HEADER, isGptModel, withFastModeFetch } from './fast-mode.js';
 
 export const inject = ['connection', 'agents', 'llm', 'settings', 'configEditor', 'storageDomain'];
 const path = '/api/local-composer-sliders';
@@ -15,12 +14,13 @@ const requestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('output'), ...common, maxTokens: z.number().int().positive().nullable(), expectedCurrent: z.number().int().positive() }),
   z.object({ action: z.literal('threshold'), ...common, ratio: z.number().gt(0).lte(1), expectedRatio: z.number().gt(0).lte(1) }),
   z.object({ action: z.literal('rememberEffort'), ...common, effort: identifier.nullable() }),
-  z.object({ action: z.literal('rememberFast'), ...common, enabled: z.boolean() }),
   z.object({ action: z.literal('rememberTeam'), sessionId: identifier, enabled: z.boolean() }),
 ]);
 
 export async function apply(ctx) {
   const domain = await ctx.storageDomain.open({
+    // Version 2 and the inert `fast` table are retained so media written by the
+    // removed Fast-mode release still opens; no code reads or writes `fast`.
     name: 'local_composer_sliders', version: 2, compatibleVersions: [1],
     tables: {
       effort: { valueSchema: identifier },
@@ -33,24 +33,6 @@ export async function apply(ctx) {
   const effort = domain.table('effort');
   const team = domain.table('team');
   const baseline = domain.table('baseline');
-  const fast = domain.table('fast');
-  const fastKey = (sessionId, provider, model) => JSON.stringify([sessionId, provider, model]);
-
-  ctx.effect(() => {
-    const originalFetch = globalThis.fetch;
-    const fastFetch = withFastModeFetch(originalFetch);
-    globalThis.fetch = fastFetch;
-    return () => { if (globalThis.fetch === fastFetch) globalThis.fetch = originalFetch; };
-  });
-  ctx.on('llm-pi-ai/request-headers', (request, headers, next) => {
-    const preparedHeaders = next();
-    preparedHeaders.delete(FAST_MODE_HEADER);
-    if (request.sessionId && isGptModel(request.model)
-      && fast.get(fastKey(request.sessionId, request.provider, request.model)) === true) {
-      preparedHeaders.set(FAST_MODE_HEADER, request.model);
-    }
-    return preparedHeaders;
-  });
   const outputKey = (provider, model) => JSON.stringify([provider, model, 'output']);
   const limitControl = (field, keyFor, siblingKey) => createContextWindow(ctx,
     (provider, model) => baseline.get(keyFor(provider, model)),
@@ -119,8 +101,7 @@ export async function apply(ctx) {
         const agent = ctx.agents.get(input.sessionId);
         if (input.action === 'read') {
           return json({ ...await readLimits(agent, provider, model),
-            effort: effort.get(key) ?? null, fast: fast.get(fastKey(input.sessionId, provider, model)) === true,
-            teamDefault: team.get('default') ?? null });
+            effort: effort.get(key) ?? null, teamDefault: team.get('default') ?? null });
         }
         if (input.action === 'context' || input.action === 'output' || input.action === 'threshold') {
           return await saveModel(async () => {
@@ -133,15 +114,6 @@ export async function apply(ctx) {
           });
         }
         const live = agent?.model.current();
-        if (input.action === 'rememberFast') {
-          if (live?.provider !== provider || live?.model !== model || (input.enabled && !isGptModel(model))) {
-            return json({ error: 'Fast mode did not match the current GPT model.' }, 409);
-          }
-          const modelKey = fastKey(input.sessionId, provider, model);
-          if (input.enabled) await fast.put(modelKey, true);
-          else await fast.delete(modelKey);
-          return json({});
-        }
         if (live?.provider !== provider || live?.model !== model || (live.reasoningEffort ?? null) !== input.effort) {
           return json({ error: 'The reasoning level did not match the current session.' }, 409);
         }

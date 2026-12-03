@@ -290,12 +290,6 @@ var __iconNode19 = [
 ];
 var X = createLucideIcon("x", __iconNode19);
 
-// modules/composer-sliders/fast-mode.js
-var GPT_MODEL = /(?:^|[/:._\s-])gpt(?:$|[/:._\s-])/i;
-function isGptModel(...values) {
-  return values.some((value) => typeof value === "string" && GPT_MODEL.test(value));
-}
-
 // modules/composer-sliders/client.js
 var NS = "local-composer-sliders";
 var SLOT = "conversation.input.model";
@@ -333,7 +327,6 @@ var messages = {
     exact: "Custom value",
     unavailable: "Unavailable",
     reasoning: "Reasoning",
-    fast: "Fast",
     default: "Provider default",
     noReasoning: "Not supported",
     team: "Agent Teams",
@@ -379,7 +372,6 @@ var messages = {
     exact: "\u81EA\u5B9A\u4E49\u503C",
     unavailable: "\u4E0D\u53EF\u7528",
     reasoning: "\u63A8\u7406\u7B49\u7EA7",
-    fast: "Fast",
     default: "\u4F9B\u5E94\u5546\u9ED8\u8BA4",
     noReasoning: "\u4E0D\u652F\u6301",
     team: "\u667A\u80FD\u4F53\u56E2\u961F\u534F\u4F5C",
@@ -428,10 +420,6 @@ var css = `
     background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); }
   .lcsl-section { padding: 5px 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
   .lcsl-section > .lcsl-head { min-height: 24px; }
-  .lcsl-reasoning-head { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
-  .lcsl-fast-toggle { display: inline-flex; align-items: center; gap: 6px; min-height: 24px; padding: 0 4px;
-    color: var(--dsw-alias-label-secondary); font-size: 12px; text-align: start; }
-  .lcsl-fast-toggle:disabled .lcsl-switch { opacity: .45; }
   .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
   .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 5px; --lcsl-track-pad: 10px; }
   .lcsl-range { position: relative; box-sizing: border-box; display: block; width: 100%; height: 28px;
@@ -512,7 +500,7 @@ var css = `
   .lcsl-dialog button { border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; color: inherit;
     background: var(--dsw-alias-bg-module-platform); }
   @media (pointer: coarse) {
-    .lcsl-panel .lcsl-row, .lcsl-range, .lcsl-fast-toggle { min-height: 44px; }
+    .lcsl-panel .lcsl-row, .lcsl-range { min-height: 44px; }
     .lcsl-search { font-size: 16px; }
   }
 `;
@@ -553,7 +541,6 @@ function RangeControl({
   busy,
   status,
   hideHeading,
-  renderHeading,
   labelledBy,
   describedBy,
   proposed = value,
@@ -584,7 +571,7 @@ function RangeControl({
   return (0, import_react3.createElement)(
     "div",
     null,
-    !hideHeading && (renderHeading ? renderHeading(shown) : (0, import_react3.createElement)(
+    !hideHeading && (0, import_react3.createElement)(
       "div",
       { className: "lcsl-head" },
       (0, import_react3.createElement)("label", { htmlFor: id }, label),
@@ -594,7 +581,7 @@ function RangeControl({
         status,
         (0, import_react3.createElement)("span", { className: "lcsl-value", title: describe(shown) }, display(shown))
       )
-    )),
+    ),
     (0, import_react3.createElement)(
       "div",
       { className: "lcsl-range-stage", "data-unset": !showingPreview && !choices.includes(value) ? "" : void 0 },
@@ -871,37 +858,12 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
     status === "saving" && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-subtle", role: "status" }, t("working"))
   );
 }
-function FastToggle({ enabled, disabled, t, onChange }) {
-  return (0, import_react3.createElement)("button", {
-    className: "lcsl-fast-toggle",
-    type: "button",
-    role: "switch",
-    "aria-checked": enabled,
-    disabled,
-    onClick: () => onChange(!enabled)
-  }, t("fast"), (0, import_react3.createElement)("span", { className: "lcsl-switch", "aria-hidden": true }));
-}
-function ReasoningControl({ id, t, reasoning, effective, locked, busy, fast, fastDisabled, onFastChange, onCommit }) {
+function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit }) {
   const levels = reasoning?.efforts ?? [];
   const supportsDefault = reasoning != null && reasoning.defaultEffort === void 0;
   const values = [...supportsDefault ? [void 0] : [], ...levels.map((level) => level.id)];
   const describe = (value) => value === void 0 ? t("default") : levels.find((level) => level.id === value)?.name ?? value;
   const hasRange = values.length >= 2 && values.includes(effective);
-  const heading = (value) => (0, import_react3.createElement)(
-    "div",
-    { className: "lcsl-head" },
-    (0, import_react3.createElement)(
-      "div",
-      { className: "lcsl-reasoning-head" },
-      (0, import_react3.createElement)("label", { htmlFor: id, id: `${id}-label` }, t("reasoning")),
-      (0, import_react3.createElement)(FastToggle, { enabled: fast, disabled: fastDisabled, t, onChange: onFastChange })
-    ),
-    (0, import_react3.createElement)(
-      "span",
-      { className: "lcsl-range-meta" },
-      (0, import_react3.createElement)("span", { className: "lcsl-value", title: describe(value) }, reasoning ? describe(value) : t("noReasoning"))
-    )
-  );
   return (0, import_react3.createElement)(
     "div",
     { className: "lcsl-section" },
@@ -913,15 +875,18 @@ function ReasoningControl({ id, t, reasoning, effective, locked, busy, fast, fas
       describe,
       disabled: locked,
       busy,
-      renderHeading: heading,
-      labelledBy: `${id}-label`,
       onCommit: (value) => {
         if (value !== effective) onCommit(value);
       }
     }) : (0, import_react3.createElement)(
       "div",
       null,
-      heading(effective),
+      (0, import_react3.createElement)(
+        "div",
+        { className: "lcsl-head" },
+        (0, import_react3.createElement)("span", null, t("reasoning")),
+        (0, import_react3.createElement)("span", { className: "lcsl-value" }, reasoning ? describe(effective) : t("noReasoning"))
+      ),
       (0, import_react3.createElement)("div", { className: "lcsl-controls" }, values.filter((value) => value !== effective).map((value) => (0, import_react3.createElement)("button", {
         key: value ?? "",
         type: "button",
@@ -1072,13 +1037,6 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       const selection = { provider: current.provider, model: current.model };
       await select({ ...selection, ...effort === void 0 ? {} : { reasoningEffort: effort } });
       await request(identity(selection), "rememberEffort", { effort: effort ?? null }, signal);
-    });
-  };
-  const chooseFast = (enabled) => {
-    if (!current || !isGptModel(model?.id) || readStatus !== "ready") return;
-    void run(async (signal) => {
-      await request(identity(current), "rememberFast", { enabled }, signal);
-      if (!signal.aborted) setRead((previous) => previous.route === route ? { ...previous, data: { ...previous.data, fast: enabled } } : previous);
     });
   };
   const chooseBudget = (field, value) => {
@@ -1234,18 +1192,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
           (0, import_react3.createElement)("button", { type: "button", onClick: () => setReload((n) => n + 1) }, t("retry"))
         ),
         error && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-error", role: "alert" }, error),
-        (0, import_react3.createElement)(ReasoningControl, {
-          id: `${id}-effort`,
-          t,
-          reasoning,
-          effective,
-          locked: controlsLocked,
-          busy: mutationBusy,
-          fast: data?.fast === true,
-          fastDisabled: controlsLocked || mutationBusy || readStatus !== "ready" || !isGptModel(model?.id),
-          onFastChange: chooseFast,
-          onCommit: chooseEffort
-        }),
+        (0, import_react3.createElement)(ReasoningControl, { id: `${id}-effort`, t, reasoning, effective, locked: controlsLocked, busy: mutationBusy, onCommit: chooseEffort }),
         renderSlot(OPTIONS, { locked: blocked, dismiss, reportFailure: setError })
       )) : (0, import_react3.createElement)(
         "div",

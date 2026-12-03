@@ -20188,60 +20188,6 @@ function registerNewSessionDefaults(ctx, { effort, team }) {
   });
 }
 
-// modules/composer-sliders/fast-mode.js
-var FAST_MODE_HEADER = "x-smoother-dsh-fast-model";
-var GPT_MODEL = /(?:^|[/:._\s-])gpt(?:$|[/:._\s-])/i;
-var OPENAI_COMPLETIONS_PATH = /\/chat\/completions\/?$/;
-var OPENAI_RESPONSES_PATH = /\/responses\/?$/;
-function isGptModel(...values) {
-  return values.some((value) => typeof value === "string" && GPT_MODEL.test(value));
-}
-function hasHeader(headers, name) {
-  if (headers instanceof Headers) return headers.has(name);
-  if (Array.isArray(headers)) return headers.some(([key]) => String(key).toLowerCase() === name);
-  if (headers && typeof headers === "object") {
-    return Object.keys(headers).some((key) => key.toLowerCase() === name);
-  }
-  return false;
-}
-function withFastModeFetch(fetchImpl) {
-  return async function fastModeFetch(input2, init) {
-    const request = typeof Request !== "undefined" && input2 instanceof Request ? input2 : null;
-    if (!hasHeader(init?.headers, FAST_MODE_HEADER) && !hasHeader(request?.headers, FAST_MODE_HEADER)) {
-      return fetchImpl.call(globalThis, input2, init);
-    }
-    let prepared;
-    try {
-      prepared = new Request(input2, init);
-    } catch {
-      const headers2 = new Headers(init?.headers ?? request?.headers);
-      headers2.delete(FAST_MODE_HEADER);
-      return fetchImpl.call(globalThis, input2, { ...init, headers: headers2 });
-    }
-    const headers = new Headers(prepared.headers);
-    const model = headers.get(FAST_MODE_HEADER);
-    if (model === null) return fetchImpl.call(globalThis, input2, init);
-    headers.delete(FAST_MODE_HEADER);
-    const forward = (body2) => fetchImpl.call(globalThis, input2, {
-      ...init,
-      headers,
-      ...body2 === void 0 ? {} : { body: body2 }
-    });
-    const path2 = new URL(prepared.url).pathname;
-    const supportedPath = OPENAI_COMPLETIONS_PATH.test(path2) || OPENAI_RESPONSES_PATH.test(path2);
-    if (prepared.method !== "POST" || !supportedPath || !isGptModel(model)) return forward();
-    let body;
-    try {
-      body = JSON.parse(await prepared.clone().text());
-    } catch {
-      return forward();
-    }
-    if (!body || typeof body !== "object" || Array.isArray(body) || body.model !== model) return forward();
-    headers.delete("content-length");
-    return forward(JSON.stringify({ ...body, service_tier: "fast" }));
-  };
-}
-
 // modules/composer-sliders/index.js
 var inject = ["connection", "agents", "llm", "settings", "configEditor", "storageDomain"];
 var path = "/api/local-composer-sliders";
@@ -20254,11 +20200,12 @@ var requestSchema = external_exports.discriminatedUnion("action", [
   external_exports.object({ action: external_exports.literal("output"), ...common, maxTokens: external_exports.number().int().positive().nullable(), expectedCurrent: external_exports.number().int().positive() }),
   external_exports.object({ action: external_exports.literal("threshold"), ...common, ratio: external_exports.number().gt(0).lte(1), expectedRatio: external_exports.number().gt(0).lte(1) }),
   external_exports.object({ action: external_exports.literal("rememberEffort"), ...common, effort: identifier.nullable() }),
-  external_exports.object({ action: external_exports.literal("rememberFast"), ...common, enabled: external_exports.boolean() }),
   external_exports.object({ action: external_exports.literal("rememberTeam"), sessionId: identifier, enabled: external_exports.boolean() })
 ]);
 async function apply(ctx) {
   const domain2 = await ctx.storageDomain.open({
+    // Version 2 and the inert `fast` table are retained so media written by the
+    // removed Fast-mode release still opens; no code reads or writes `fast`.
     name: "local_composer_sliders",
     version: 2,
     compatibleVersions: [1],
@@ -20273,24 +20220,6 @@ async function apply(ctx) {
   const effort = domain2.table("effort");
   const team = domain2.table("team");
   const baseline = domain2.table("baseline");
-  const fast = domain2.table("fast");
-  const fastKey = (sessionId, provider, model) => JSON.stringify([sessionId, provider, model]);
-  ctx.effect(() => {
-    const originalFetch = globalThis.fetch;
-    const fastFetch = withFastModeFetch(originalFetch);
-    globalThis.fetch = fastFetch;
-    return () => {
-      if (globalThis.fetch === fastFetch) globalThis.fetch = originalFetch;
-    };
-  });
-  ctx.on("llm-pi-ai/request-headers", (request, headers, next) => {
-    const preparedHeaders = next();
-    preparedHeaders.delete(FAST_MODE_HEADER);
-    if (request.sessionId && isGptModel(request.model) && fast.get(fastKey(request.sessionId, request.provider, request.model)) === true) {
-      preparedHeaders.set(FAST_MODE_HEADER, request.model);
-    }
-    return preparedHeaders;
-  });
   const outputKey = (provider, model) => JSON.stringify([provider, model, "output"]);
   const limitControl = (field, keyFor, siblingKey) => createContextWindow(
     ctx,
@@ -20364,7 +20293,6 @@ async function apply(ctx) {
           return json2({
             ...await readLimits(agent, provider, model),
             effort: effort.get(key) ?? null,
-            fast: fast.get(fastKey(input2.sessionId, provider, model)) === true,
             teamDefault: team.get("default") ?? null
           });
         }
@@ -20379,15 +20307,6 @@ async function apply(ctx) {
           });
         }
         const live = agent?.model.current();
-        if (input2.action === "rememberFast") {
-          if (live?.provider !== provider || live?.model !== model || input2.enabled && !isGptModel(model)) {
-            return json2({ error: "Fast mode did not match the current GPT model." }, 409);
-          }
-          const modelKey = fastKey(input2.sessionId, provider, model);
-          if (input2.enabled) await fast.put(modelKey, true);
-          else await fast.delete(modelKey);
-          return json2({});
-        }
         if (live?.provider !== provider || live?.model !== model || (live.reasoningEffort ?? null) !== input2.effort) {
           return json2({ error: "The reasoning level did not match the current session." }, 409);
         }
