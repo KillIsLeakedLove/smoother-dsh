@@ -418,7 +418,8 @@ var css = `
     white-space: nowrap; vertical-align: middle; }
   .lcsl-badge { border-radius: 4px; padding: 0 3px; font-size: 11px;
     background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); }
-  .lcsl-trigger > .lcsl-badge { flex: none; }
+  .lcsl-trigger > .lcsl-badge { flex: none; white-space: nowrap;
+    background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); }
   .lcsl-section { padding: 5px 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
   .lcsl-section > .lcsl-head { min-height: 24px; }
   .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
