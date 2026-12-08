@@ -82,7 +82,7 @@ const css = `
     white-space: nowrap; vertical-align: middle; }
   .lcsl-badge { border-radius: 4px; padding: 0 3px; font-size: 11px;
     background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); }
-  .lcsl-trigger > .lcsl-badge { flex: none; white-space: nowrap;
+  .lcsl-trigger > .lcsl-badge { flex: none; white-space: nowrap; padding: 0 5px; font-weight: 600;
     background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); }
   .lcsl-section { padding: 5px 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
   .lcsl-section > .lcsl-head { min-height: 24px; }
