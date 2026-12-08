@@ -82,6 +82,7 @@ const css = `
     white-space: nowrap; vertical-align: middle; }
   .lcsl-badge { border-radius: 4px; padding: 0 3px; font-size: 11px;
     background: var(--dsw-alias-bg-module-platform); color: var(--dsw-alias-label-secondary); }
+  .lcsl-trigger > .lcsl-badge { flex: none; }
   .lcsl-section { padding: 5px 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
   .lcsl-section > .lcsl-head { min-height: 24px; }
   .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
@@ -611,6 +612,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       'aria-busy': busy || state.pending !== null,
       onClick: open ? dismiss : show,
     }, h('span', { className: 'lcsl-trigger-icon' }, icon('M3 4h10v8H3zM5 7h6M5 9h4', 16)),
+    provider && h('span', { className: 'lcsl-badge' }, groupName(provider)),
     h('span', { className: 'lcsl-trigger-label' }, label(provider, model, 'trigger', true)),
     effortLabel && h('span', { className: 'lcsl-effort' }, effortLabel), icon(down)),
     !open && error && h('span', { className: 'lcsl-status lcsl-error', role: 'alert' }, error),
