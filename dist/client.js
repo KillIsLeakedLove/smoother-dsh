@@ -290,6 +290,40 @@ var __iconNode19 = [
 ];
 var X = createLucideIcon("x", __iconNode19);
 
+// modules/composer-sliders/model-favorites.js
+var collator = new Intl.Collator(void 0, { numeric: true, sensitivity: "base" });
+function favoriteKey(provider, model) {
+  return JSON.stringify([provider, model]);
+}
+function hasFavorite(favorites, provider, model) {
+  const key = favoriteKey(provider, model);
+  return favorites.some((entry) => favoriteKey(entry.provider, entry.model) === key);
+}
+function toggleFavorite(favorites, provider, model) {
+  const key = favoriteKey(provider, model);
+  if (hasFavorite(favorites, provider, model)) {
+    return favorites.filter((entry) => favoriteKey(entry.provider, entry.model) !== key);
+  }
+  return [...favorites, { provider, model }];
+}
+function resolveFavorites(groups, favorites) {
+  if (favorites.length === 0) return [];
+  const wanted = new Set(favorites.map((entry) => favoriteKey(entry.provider, entry.model)));
+  const rows = [];
+  for (const group of groups) {
+    for (const item of group.models) {
+      if (wanted.has(favoriteKey(group.id, item.id))) rows.push({ group, item });
+    }
+  }
+  return rows.sort((a, b) => collator.compare(a.item.name ?? "", b.item.name ?? ""));
+}
+function matchesQuery(value, query) {
+  const needle = query.trim().toLocaleLowerCase();
+  let index = 0;
+  for (const character of value.toLocaleLowerCase()) if (character === needle[index]) index++;
+  return index === needle.length;
+}
+
 // modules/composer-sliders/client.js
 var NS = "local-composer-sliders";
 var SLOT = "conversation.input.model";
@@ -329,6 +363,9 @@ var messages = {
     reasoning: "Reasoning",
     default: "Provider default",
     noReasoning: "Not supported",
+    favorites: "Favorites",
+    favorite: "Add to favorites",
+    unfavorite: "Remove from favorites",
     team: "Agent Teams",
     teamInfo: "Coordinate multiple agents around a shared task board.",
     disableTitle: "Disable Agent Teams?",
@@ -374,6 +411,9 @@ var messages = {
     reasoning: "\u63A8\u7406\u7B49\u7EA7",
     default: "\u4F9B\u5E94\u5546\u9ED8\u8BA4",
     noReasoning: "\u4E0D\u652F\u6301",
+    favorites: "\u6536\u85CF",
+    favorite: "\u6536\u85CF",
+    unfavorite: "\u53D6\u6D88\u6536\u85CF",
     team: "\u667A\u80FD\u4F53\u56E2\u961F\u534F\u4F5C",
     teamInfo: "\u4F7F\u7528\u5171\u4EAB\u4EFB\u52A1\u677F\u534F\u8C03\u591A\u4E2A\u667A\u80FD\u4F53\u7684\u5206\u5DE5\u548C\u8FDB\u5EA6\u3002",
     disableTitle: "\u505C\u7528\u667A\u80FD\u4F53\u56E2\u961F\u534F\u4F5C\uFF1F",
@@ -487,6 +527,18 @@ var css = `
   .lcsl-provider::after { content: ''; flex: 1; height: 1px; background: var(--dsw-alias-border-l1); }
   .lcsl-error { color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
   .lcsl-confirmed { color: var(--dsw-alias-state-business-primary); }
+  .lcsl-row-tail { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+  .lcsl-fav-label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .lcsl-fav-label > .lcsl-model-name { min-width: 0; }
+  .lcsl-fav-provider { flex: none; max-width: 45%; overflow: hidden; white-space: nowrap;
+    color: var(--dsw-alias-label-caption); font-size: 11px; text-overflow: ellipsis; }
+  .lcsl-star-hit { display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 26px; height: 26px; margin: -6px -4px -6px 0; border-radius: 6px; cursor: pointer; }
+  .lcsl-panel button:disabled .lcsl-star-hit { cursor: default; }
+  .lcsl-star { color: var(--dsw-alias-label-caption); transition: transform 120ms ease, color 120ms ease; }
+  .lcsl-star-on { color: #ffd400; }
+  .lcsl-star-hit:hover .lcsl-star { color: var(--dsw-alias-label-primary); transform: scale(1.12); }
+  .lcsl-star-hit:hover .lcsl-star-on { color: #ffd400; filter: brightness(1.15); }
   .lcsl-switch { position: relative; flex: none; width: 30px; height: 18px; border-radius: 12px;
     background: var(--dsw-alias-bg-overlay); }
   .lcsl-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 12px;
@@ -504,6 +556,7 @@ var css = `
   @media (pointer: coarse) {
     .lcsl-panel .lcsl-row, .lcsl-range { min-height: 44px; }
     .lcsl-search { font-size: 16px; }
+    .lcsl-star-hit { width: 32px; height: 32px; }
   }
 `;
 async function request(identity, action, values = {}, signal) {
@@ -529,6 +582,17 @@ var down = "m4 6 4 4 4-4";
 var right = "m6 4 4 4-4 4";
 var back = "m10 4-4 4 4 4";
 var check = "m3 8 3 3 7-7";
+var starPath = "M8 1.7 9.59 6.02 14.18 6.19 10.57 9.03 11.82 13.46 8 10.9 4.18 13.46 5.43 9.03 1.82 6.19 6.41 6.02z";
+function favoriteStar(filled) {
+  return (0, import_react3.createElement)("svg", {
+    className: `lcsl-star${filled ? " lcsl-star-on" : ""}`,
+    width: 16,
+    height: 16,
+    viewBox: "0 0 16 16",
+    fill: filled ? "currentColor" : "none",
+    "aria-hidden": true
+  }, (0, import_react3.createElement)("path", { d: starPath, stroke: "currentColor", strokeWidth: 1.4, strokeLinejoin: "round" }));
+}
 var providerRank = (id) => id === "deepseek-account" ? 0 : id === "deepseek-official" ? 1 : 2;
 var sameRoute = (current, provider, model) => current != null && current.provider === provider && current.model === model;
 function RangeControl({
@@ -915,6 +979,9 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
   const [error, setError] = (0, import_react3.useState)(null);
   const [read, setRead] = (0, import_react3.useState)({});
   const [reload, setReload] = (0, import_react3.useState)(0);
+  const [favorites, setFavorites] = (0, import_react3.useState)([]);
+  const favoritesRef = (0, import_react3.useRef)(null);
+  const favoriteWrites = (0, import_react3.useRef)(Promise.resolve());
   const subscribe2 = (0, import_react3.useMemo)(() => (fn) => directory.store.subscribe(fn), [directory]);
   const snapshot2 = (0, import_react3.useMemo)(() => () => directory.store.getSnapshot(), [directory]);
   const state = (0, import_react3.useSyncExternalStore)(subscribe2, snapshot2);
@@ -958,6 +1025,21 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     );
     return () => controller.abort();
   }, [open, modelAccess, route, reload]);
+  (0, import_react3.useEffect)(() => {
+    if (!open || favoritesRef.current !== null) return;
+    const controller = new AbortController();
+    request({}, "favorites", {}, controller.signal).then(
+      (result) => {
+        if (controller.signal.aborted) return;
+        favoritesRef.current = result.favorites;
+        setFavorites(result.favorites);
+      },
+      (error2) => {
+        if (!controller.signal.aborted) console.warn(`Composer sliders: favorites could not be read: ${error2.message}`);
+      }
+    );
+    return () => controller.abort();
+  }, [open]);
   (0, import_react3.useLayoutEffect)(() => {
     if (!open) return;
     const position = () => {
@@ -1033,6 +1115,29 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       if (!signal.aborted && backButton.current === openedPane) dismiss();
     });
   };
+  const toggleFavoriteEntry = (group, option) => {
+    const list = favoritesRef.current;
+    if (controlsLocked || list === null) return;
+    const next = toggleFavorite(list, group.id, option.id);
+    favoritesRef.current = next;
+    setFavorites(next);
+    const save2 = favoriteWrites.current.then(() => request({}, "rememberFavorites", { favorites: next }));
+    favoriteWrites.current = save2.catch(() => {
+    });
+    save2.catch(() => {
+      console.warn("Composer sliders: favorites could not be saved.");
+      void request({}, "favorites", {}).then(
+        (result) => {
+          favoritesRef.current = result.favorites;
+          setFavorites(result.favorites);
+        },
+        () => {
+          favoritesRef.current = list;
+          setFavorites(list);
+        }
+      );
+    });
+  };
   const chooseEffort = (effort) => {
     if (!current) return;
     void run(async (signal) => {
@@ -1078,13 +1183,49 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       })
     );
   };
-  const matching = (name) => {
-    const needle = query.trim().toLocaleLowerCase();
-    let i = 0;
-    for (const character of name.toLocaleLowerCase()) if (character === needle[i]) i++;
-    return i === needle.length;
+  const filtered = groups.map((group) => ({
+    ...group,
+    models: group.models.filter((item) => matchesQuery(item.name, query) || matchesQuery(item.id, query))
+  })).filter((group) => group.models.length > 0);
+  const favoriteRows = resolveFavorites(groups, favorites).filter(({ item }) => matchesQuery(item.name, query) || matchesQuery(item.id, query));
+  const optionRow = (group, item, favoriteRow = false) => {
+    const selected = sameRoute(current, group.id, item.id);
+    const favorited = hasFavorite(favorites, group.id, item.id);
+    const name = label(group, item, "option", selected);
+    return (0, import_react3.createElement)(
+      "button",
+      {
+        key: favoriteKey(group.id, item.id),
+        type: "button",
+        className: "lcsl-row lcsl-option",
+        disabled: controlsLocked,
+        "aria-disabled": mutationBusy || void 0,
+        "aria-pressed": selected,
+        title: item.name,
+        onClick: () => chooseModel(group, item)
+      },
+      favoriteRow ? (0, import_react3.createElement)(
+        "span",
+        { className: "lcsl-fav-label" },
+        (0, import_react3.createElement)("span", { className: "lcsl-fav-provider" }, `${groupName(group)} \xB7`),
+        name
+      ) : name,
+      (0, import_react3.createElement)(
+        "span",
+        { className: "lcsl-row-tail" },
+        selected && (0, import_react3.createElement)("span", { className: "lcsl-confirmed" }, icon(check)),
+        (0, import_react3.createElement)("span", {
+          className: "lcsl-star-hit",
+          title: t(favorited ? "unfavorite" : "favorite"),
+          onClick: (event) => {
+            event.preventDefault();
+            event.stopPropagation();
+            toggleFavoriteEntry(group, item);
+          }
+        }, favoriteStar(favorited))
+      )
+    );
   };
-  const filtered = groups.map((group) => ({ ...group, models: group.models.filter((item) => matching(item.name) || matching(item.id)) })).filter((group) => group.models.length > 0);
   const modelCount = groups.reduce((count, group) => count + group.models.length, 0);
   const show = () => {
     setError(null);
@@ -1232,25 +1373,19 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
             " ",
             (0, import_react3.createElement)("button", { type: "button", onClick: load }, t("retry"))
           )),
+          favoriteRows.length > 0 && (0, import_react3.createElement)(
+            "section",
+            { key: "favorites", "aria-label": t("favorites") },
+            (0, import_react3.createElement)("p", { className: "lcsl-provider" }, t("favorites")),
+            favoriteRows.map(({ group, item }) => optionRow(group, item, true))
+          ),
           filtered.map((group) => (0, import_react3.createElement)(
             "section",
             { key: group.id, "aria-label": groupName(group) },
             (0, import_react3.createElement)("p", { className: "lcsl-provider" }, groupName(group)),
-            group.models.map((item) => {
-              const selected = sameRoute(current, group.id, item.id);
-              return (0, import_react3.createElement)("button", {
-                key: item.id,
-                type: "button",
-                className: "lcsl-row lcsl-option",
-                disabled: controlsLocked,
-                "aria-disabled": mutationBusy || void 0,
-                "aria-pressed": selected,
-                title: item.name,
-                onClick: () => chooseModel(group, item)
-              }, label(group, item, "option", selected), selected && (0, import_react3.createElement)("span", { className: "lcsl-confirmed" }, icon(check)));
-            })
+            group.models.map((item) => optionRow(group, item))
           )),
-          filtered.length === 0 && state.status === "ready" && (0, import_react3.createElement)("p", { className: "lcsl-status", role: "status" }, t("none"))
+          filtered.length === 0 && favoriteRows.length === 0 && state.status === "ready" && (0, import_react3.createElement)("p", { className: "lcsl-status", role: "status" }, t("none"))
         )
       ),
       busy && readStatus !== "saving" && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-subtle", role: "status" }, t("working")),

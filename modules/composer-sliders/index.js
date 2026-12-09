@@ -7,6 +7,7 @@ export const inject = ['connection', 'agents', 'llm', 'settings', 'configEditor'
 const path = '/api/local-composer-sliders';
 const identifier = z.string().min(1).max(512);
 const route = { provider: identifier, model: identifier };
+const favoriteEntry = z.object(route);
 const common = { sessionId: identifier, ...route };
 const requestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('read'), ...common }),
@@ -15,6 +16,8 @@ const requestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('threshold'), ...common, ratio: z.number().gt(0).lte(1), expectedRatio: z.number().gt(0).lte(1) }),
   z.object({ action: z.literal('rememberEffort'), ...common, effort: identifier.nullable() }),
   z.object({ action: z.literal('rememberTeam'), sessionId: identifier, enabled: z.boolean() }),
+  z.object({ action: z.literal('favorites') }),
+  z.object({ action: z.literal('rememberFavorites'), favorites: z.array(favoriteEntry) }),
 ]);
 
 export async function apply(ctx) {
@@ -30,9 +33,15 @@ export async function apply(ctx) {
     },
   });
   ctx.effect(() => () => domain.close());
+  const favoritesDomain = await ctx.storageDomain.open({
+    name: 'local_model_favorites', version: 1,
+    tables: { favorites: { valueSchema: z.array(favoriteEntry) } },
+  });
+  ctx.effect(() => () => favoritesDomain.close());
   const effort = domain.table('effort');
   const team = domain.table('team');
   const baseline = domain.table('baseline');
+  const favorites = favoritesDomain.table('favorites');
   const outputKey = (provider, model) => JSON.stringify([provider, model, 'output']);
   const limitControl = (field, keyFor, siblingKey) => createContextWindow(ctx,
     (provider, model) => baseline.get(keyFor(provider, model)),
@@ -94,6 +103,12 @@ export async function apply(ctx) {
             return json({ error: 'The Team mode did not match the current session.' }, 409);
           }
           await team.put('default', input.enabled);
+          return json({});
+        }
+        if (input.action === 'favorites') return json({ favorites: favorites.get('default') ?? [] });
+        if (input.action === 'rememberFavorites') {
+          if (input.favorites.length === 0) await favorites.delete('default');
+          else await favorites.put('default', input.favorites);
           return json({});
         }
         const { provider, model } = input;

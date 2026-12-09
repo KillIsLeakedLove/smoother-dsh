@@ -80,13 +80,18 @@ async function openHost(tables, agents, teams) {
   let handler;
   const ctx = {
     storageDomain: { open: async ({ name, version, compatibleVersions }) => {
-      assert.equal(name, 'local_composer_sliders');
-      assert.equal(version, 2);
-      assert.deepEqual(compatibleVersions, [1]);
+      if (name === 'local_composer_sliders') {
+        assert.equal(version, 2);
+        assert.deepEqual(compatibleVersions, [1]);
+      } else {
+        assert.equal(name, 'local_model_favorites');
+        assert.equal(version, 1);
+        assert.equal(compatibleVersions, undefined);
+      }
       return {
-        table: name => {
-          if (!tables.has(name)) tables.set(name, new Map());
-          const table = tables.get(name);
+        table: tableName => {
+          if (!tables.has(tableName)) tables.set(tableName, new Map());
+          const table = tables.get(tableName);
           return { get: key => table.get(key), put: async (key, value) => table.set(key, value), delete: key => table.delete(key) };
         },
         close: () => {},
@@ -191,5 +196,28 @@ test('Team route saves only a matching live root mode and reopens both remembere
     assert.equal(existing.enabled, !enabled);
     assert.equal(tables.get('team').get('default'), enabled);
   }
+  await host.close();
+});
+
+test('favorites route stores an ordered list in its own domain and serves it back', async () => {
+  const tables = new Map();
+  const agents = { get: () => undefined };
+  let host = await openHost(tables, agents);
+  assert.deepEqual(await (await host.send({ action: 'favorites' })).json(), { favorites: [] });
+  const entries = [
+    { provider: 'openlux', model: 'gpt-6.2-astra' },
+    { provider: 'deepseek-account', model: 'deepseek-v4-flash' },
+  ];
+  assert.equal((await host.send({ action: 'rememberFavorites', favorites: entries })).status, 200);
+  assert.deepEqual(tables.get('favorites').get('default'), entries);
+  assert.deepEqual(await (await host.send({ action: 'favorites' })).json(), { favorites: entries });
+  for (const favorites of [[{ provider: 'openlux' }], [{ provider: 'openlux', model: '' }], 'no']) {
+    assert.equal((await host.send({ action: 'rememberFavorites', favorites })).status, 400);
+  }
+  await host.close();
+  host = await openHost(tables, agents);
+  assert.deepEqual(await (await host.send({ action: 'favorites' })).json(), { favorites: entries });
+  assert.equal((await host.send({ action: 'rememberFavorites', favorites: [] })).status, 200);
+  assert.equal(tables.get('favorites').has('default'), false);
   await host.close();
 });

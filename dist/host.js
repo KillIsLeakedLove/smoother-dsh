@@ -20193,6 +20193,7 @@ var inject = ["connection", "agents", "llm", "settings", "configEditor", "storag
 var path = "/api/local-composer-sliders";
 var identifier = external_exports.string().min(1).max(512);
 var route = { provider: identifier, model: identifier };
+var favoriteEntry = external_exports.object(route);
 var common = { sessionId: identifier, ...route };
 var requestSchema = external_exports.discriminatedUnion("action", [
   external_exports.object({ action: external_exports.literal("read"), ...common }),
@@ -20200,7 +20201,9 @@ var requestSchema = external_exports.discriminatedUnion("action", [
   external_exports.object({ action: external_exports.literal("output"), ...common, maxTokens: external_exports.number().int().positive().nullable(), expectedCurrent: external_exports.number().int().positive() }),
   external_exports.object({ action: external_exports.literal("threshold"), ...common, ratio: external_exports.number().gt(0).lte(1), expectedRatio: external_exports.number().gt(0).lte(1) }),
   external_exports.object({ action: external_exports.literal("rememberEffort"), ...common, effort: identifier.nullable() }),
-  external_exports.object({ action: external_exports.literal("rememberTeam"), sessionId: identifier, enabled: external_exports.boolean() })
+  external_exports.object({ action: external_exports.literal("rememberTeam"), sessionId: identifier, enabled: external_exports.boolean() }),
+  external_exports.object({ action: external_exports.literal("favorites") }),
+  external_exports.object({ action: external_exports.literal("rememberFavorites"), favorites: external_exports.array(favoriteEntry) })
 ]);
 async function apply(ctx) {
   const domain2 = await ctx.storageDomain.open({
@@ -20217,9 +20220,16 @@ async function apply(ctx) {
     }
   });
   ctx.effect(() => () => domain2.close());
+  const favoritesDomain = await ctx.storageDomain.open({
+    name: "local_model_favorites",
+    version: 1,
+    tables: { favorites: { valueSchema: external_exports.array(favoriteEntry) } }
+  });
+  ctx.effect(() => () => favoritesDomain.close());
   const effort = domain2.table("effort");
   const team = domain2.table("team");
   const baseline = domain2.table("baseline");
+  const favorites = favoritesDomain.table("favorites");
   const outputKey = (provider, model) => JSON.stringify([provider, model, "output"]);
   const limitControl = (field, keyFor, siblingKey) => createContextWindow(
     ctx,
@@ -20284,6 +20294,12 @@ async function apply(ctx) {
             return json2({ error: "The Team mode did not match the current session." }, 409);
           }
           await team.put("default", input2.enabled);
+          return json2({});
+        }
+        if (input2.action === "favorites") return json2({ favorites: favorites.get("default") ?? [] });
+        if (input2.action === "rememberFavorites") {
+          if (input2.favorites.length === 0) await favorites.delete("default");
+          else await favorites.put("default", input2.favorites);
           return json2({});
         }
         const { provider, model } = input2;

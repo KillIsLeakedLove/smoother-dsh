@@ -1,6 +1,7 @@
 import { createElement as h, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { RotateCcw } from 'lucide-react';
+import { favoriteKey, hasFavorite, matchesQuery, resolveFavorites, toggleFavorite } from './model-favorites.js';
 const NS = 'local-composer-sliders';
 const SLOT = 'conversation.input.model';
 // The native model seat stays registered and owns its own child slots.
@@ -21,6 +22,7 @@ const messages = {
     activeEstimate: 'The current configuration triggers compaction at around {amount} of total input.',
     autoOff: 'Auto-compaction is off', originalValue: 'Original value: {value}', restoreField: 'Restore original: {field}', exact: 'Custom value', unavailable: 'Unavailable',
     reasoning: 'Reasoning', default: 'Provider default', noReasoning: 'Not supported',
+    favorites: 'Favorites', favorite: 'Add to favorites', unfavorite: 'Remove from favorites',
     team: 'Agent Teams', teamInfo: 'Coordinate multiple agents around a shared task board.',
     disableTitle: 'Disable Agent Teams?',
     disableText: 'Disabling Agent Teams stops shared task tools and team coordination in this conversation and may affect cache reuse.',
@@ -42,6 +44,7 @@ const messages = {
     activeEstimate: '当前配置在约 {amount} 总输入时触发压缩',
     autoOff: '已关闭自动压缩', originalValue: '原始值：{value}', restoreField: '恢复原始值：{field}', exact: '自定义值', unavailable: '不可用',
     reasoning: '推理等级', default: '供应商默认', noReasoning: '不支持',
+    favorites: '收藏', favorite: '收藏', unfavorite: '取消收藏',
     team: '智能体团队协作', teamInfo: '使用共享任务板协调多个智能体的分工和进度。',
     disableTitle: '停用智能体团队协作？',
     disableText: '停用后，本对话将停止使用共享任务工具和团队协调指令，并可能影响缓存复用。',
@@ -151,6 +154,18 @@ const css = `
   .lcsl-provider::after { content: ''; flex: 1; height: 1px; background: var(--dsw-alias-border-l1); }
   .lcsl-error { color: var(--dsw-alias-state-error-primary); overflow-wrap: anywhere; }
   .lcsl-confirmed { color: var(--dsw-alias-state-business-primary); }
+  .lcsl-row-tail { display: inline-flex; align-items: center; gap: 2px; flex: none; }
+  .lcsl-fav-label { display: flex; align-items: center; gap: 6px; min-width: 0; }
+  .lcsl-fav-label > .lcsl-model-name { min-width: 0; }
+  .lcsl-fav-provider { flex: none; max-width: 45%; overflow: hidden; white-space: nowrap;
+    color: var(--dsw-alias-label-caption); font-size: 11px; text-overflow: ellipsis; }
+  .lcsl-star-hit { display: inline-flex; align-items: center; justify-content: center; flex: none;
+    width: 26px; height: 26px; margin: -6px -4px -6px 0; border-radius: 6px; cursor: pointer; }
+  .lcsl-panel button:disabled .lcsl-star-hit { cursor: default; }
+  .lcsl-star { color: var(--dsw-alias-label-caption); transition: transform 120ms ease, color 120ms ease; }
+  .lcsl-star-on { color: #ffd400; }
+  .lcsl-star-hit:hover .lcsl-star { color: var(--dsw-alias-label-primary); transform: scale(1.12); }
+  .lcsl-star-hit:hover .lcsl-star-on { color: #ffd400; filter: brightness(1.15); }
   .lcsl-switch { position: relative; flex: none; width: 30px; height: 18px; border-radius: 12px;
     background: var(--dsw-alias-bg-overlay); }
   .lcsl-switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 12px;
@@ -168,6 +183,7 @@ const css = `
   @media (pointer: coarse) {
     .lcsl-panel .lcsl-row, .lcsl-range { min-height: 44px; }
     .lcsl-search { font-size: 16px; }
+    .lcsl-star-hit { width: 32px; height: 32px; }
   }
 `;
 
@@ -189,6 +205,13 @@ const down = 'm4 6 4 4 4-4';
 const right = 'm6 4 4 4-4 4';
 const back = 'm10 4-4 4 4 4';
 const check = 'm3 8 3 3 7-7';
+const starPath = 'M8 1.7 9.59 6.02 14.18 6.19 10.57 9.03 11.82 13.46 8 10.9 4.18 13.46 5.43 9.03 1.82 6.19 6.41 6.02z';
+function favoriteStar(filled) {
+  return h('svg', {
+    className: `lcsl-star${filled ? ' lcsl-star-on' : ''}`, width: 16, height: 16, viewBox: '0 0 16 16',
+    fill: filled ? 'currentColor' : 'none', 'aria-hidden': true,
+  }, h('path', { d: starPath, stroke: 'currentColor', strokeWidth: 1.4, strokeLinejoin: 'round' }));
+}
 const providerRank = id => id === 'deepseek-account' ? 0 : id === 'deepseek-official' ? 1 : 2;
 const sameRoute = (current, provider, model) => current != null && current.provider === provider && current.model === model;
 
@@ -416,6 +439,9 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
   const [error, setError] = useState(null);
   const [read, setRead] = useState({});
   const [reload, setReload] = useState(0);
+  const [favorites, setFavorites] = useState([]);
+  const favoritesRef = useRef(null);
+  const favoriteWrites = useRef(Promise.resolve());
   const subscribe = useMemo(() => fn => directory.store.subscribe(fn), [directory]);
   const snapshot = useMemo(() => () => directory.store.getSnapshot(), [directory]);
   const state = useSyncExternalStore(subscribe, snapshot);
@@ -450,6 +476,20 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     );
     return () => controller.abort();
   }, [open, modelAccess, route, reload]);
+
+  useEffect(() => {
+    if (!open || favoritesRef.current !== null) return;
+    const controller = new AbortController();
+    request({}, 'favorites', {}, controller.signal).then(
+      result => {
+        if (controller.signal.aborted) return;
+        favoritesRef.current = result.favorites;
+        setFavorites(result.favorites);
+      },
+      error => { if (!controller.signal.aborted) console.warn(`Composer sliders: favorites could not be read: ${error.message}`); },
+    );
+    return () => controller.abort();
+  }, [open]);
 
   useLayoutEffect(() => {
     if (!open) return;
@@ -522,6 +562,22 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       if (!signal.aborted && backButton.current === openedPane) dismiss();
     });
   };
+  const toggleFavoriteEntry = (group, option) => {
+    const list = favoritesRef.current;
+    if (controlsLocked || list === null) return;
+    const next = toggleFavorite(list, group.id, option.id);
+    favoritesRef.current = next;
+    setFavorites(next);
+    const save = favoriteWrites.current.then(() => request({}, 'rememberFavorites', { favorites: next }));
+    favoriteWrites.current = save.catch(() => {});
+    save.catch(() => {
+      console.warn('Composer sliders: favorites could not be saved.');
+      void request({}, 'favorites', {}).then(
+        result => { favoritesRef.current = result.favorites; setFavorites(result.favorites); },
+        () => { favoritesRef.current = list; setFavorites(list); },
+      );
+    });
+  };
   const chooseEffort = effort => {
     if (!current) return;
     void run(async signal => {
@@ -567,14 +623,30 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
           : h('span', null, item.name, badge && ' ', badge),
       }));
   };
-  const matching = name => {
-    const needle = query.trim().toLocaleLowerCase();
-    let i = 0;
-    for (const character of name.toLocaleLowerCase()) if (character === needle[i]) i++;
-    return i === needle.length;
+  const filtered = groups.map(group => ({
+    ...group, models: group.models.filter(item => matchesQuery(item.name, query) || matchesQuery(item.id, query)),
+  })).filter(group => group.models.length > 0);
+  const favoriteRows = resolveFavorites(groups, favorites)
+    .filter(({ item }) => matchesQuery(item.name, query) || matchesQuery(item.id, query));
+  const optionRow = (group, item, favoriteRow = false) => {
+    const selected = sameRoute(current, group.id, item.id);
+    const favorited = hasFavorite(favorites, group.id, item.id);
+    const name = label(group, item, 'option', selected);
+    return h('button', {
+      key: favoriteKey(group.id, item.id), type: 'button', className: 'lcsl-row lcsl-option', disabled: controlsLocked,
+      'aria-disabled': mutationBusy || undefined, 'aria-pressed': selected, title: item.name,
+      onClick: () => chooseModel(group, item),
+    }, favoriteRow
+      ? h('span', { className: 'lcsl-fav-label' },
+        h('span', { className: 'lcsl-fav-provider' }, `${groupName(group)} ·`), name)
+      : name,
+    h('span', { className: 'lcsl-row-tail' },
+      selected && h('span', { className: 'lcsl-confirmed' }, icon(check)),
+      h('span', {
+        className: 'lcsl-star-hit', title: t(favorited ? 'unfavorite' : 'favorite'),
+        onClick: event => { event.preventDefault(); event.stopPropagation(); toggleFavoriteEntry(group, item); },
+      }, favoriteStar(favorited))));
   };
-  const filtered = groups.map(group => ({ ...group, models: group.models.filter(item => matching(item.name) || matching(item.id)) }))
-    .filter(group => group.models.length > 0);
   const modelCount = groups.reduce((count, group) => count + group.models.length, 0);
   const show = () => {
     setError(null);
@@ -640,17 +712,14 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
             h('button', { type: 'button', onClick: load }, t('retry'))),
           state.failures.map(failure => h('p', { key: failure.id, className: 'lcsl-status lcsl-error' }, `${groupName(failure)}: ${failure.message}`, ' ',
             h('button', { type: 'button', onClick: load }, t('retry')))),
+          favoriteRows.length > 0 && h('section', { key: 'favorites', 'aria-label': t('favorites') },
+            h('p', { className: 'lcsl-provider' }, t('favorites')),
+            favoriteRows.map(({ group, item }) => optionRow(group, item, true))),
           filtered.map(group => h('section', { key: group.id, 'aria-label': groupName(group) },
             h('p', { className: 'lcsl-provider' }, groupName(group)),
-            group.models.map(item => {
-              const selected = sameRoute(current, group.id, item.id);
-              return h('button', {
-                key: item.id, type: 'button', className: 'lcsl-row lcsl-option', disabled: controlsLocked,
-                'aria-disabled': mutationBusy || undefined,
-                'aria-pressed': selected, title: item.name, onClick: () => chooseModel(group, item),
-              }, label(group, item, 'option', selected), selected && h('span', { className: 'lcsl-confirmed' }, icon(check)));
-            }))),
-          filtered.length === 0 && state.status === 'ready' && h('p', { className: 'lcsl-status', role: 'status' }, t('none')))),
+            group.models.map(item => optionRow(group, item)))),
+          filtered.length === 0 && favoriteRows.length === 0 && state.status === 'ready'
+            && h('p', { className: 'lcsl-status', role: 'status' }, t('none')))),
       busy && readStatus !== 'saving' && h('p', { className: 'lcsl-status lcsl-subtle', role: 'status' }, t('working')),
       pane !== 'root' && error && h('p', { className: 'lcsl-status lcsl-error', role: 'alert' }, error)), document.body));
 }
