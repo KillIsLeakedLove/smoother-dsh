@@ -1,6 +1,6 @@
 # Smoother DSH
 
-一个 DeepSeek Harness 插件包，包含上下文快捷调整、输入框图片编辑和输入框高度调整。支持的 DSH 版本写在 `package.json` 的 `engines.dsh`（当前为 `>=0.2.2-rc.5 <0.2.3-0`，即适配 DSH Desktop / Web 0.2.2-rc.5）；安装后无需构建依赖。每个版本的改动见 [CHANGELOG.md](CHANGELOG.md)。
+一个 DeepSeek Harness 插件包，包含上下文快捷调整、输入框图片编辑和输入框高度调整。支持的 DSH 版本写在 `package.json` 的 `engines.dsh`（当前为 `>=0.2.2-rc.5 <0.2.4-0`，即适配 DSH Desktop / Web 0.2.2 到 0.2.3）；安装后无需构建依赖。每个版本的改动见 [CHANGELOG.md](CHANGELOG.md)。
 
 ## 上下文快捷调整
 
