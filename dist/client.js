@@ -1512,7 +1512,7 @@ var import_react_dom2 = require("react-dom");
 var en_default = {
   meta: {
     title: "Chat image editor",
-    description: "Select an unsent still image to annotate or crop it. Point comments add a marked, replaceable block with coordinates and text to the message draft without painting the text into the image. Supports still PNG, JPEG, and WebP; edits replace the draft image once ready and never send the message."
+    description: "Select an unsent still image to annotate or crop it. Point comments add a compact image-attachment block to the message draft without painting the text into the image; re-editing replaces the block. Supports still PNG, JPEG, and WebP; edits replace the draft image once ready and never send the message."
   },
   ui: {
     "rail.attachments": "Draft attachments",
@@ -1564,7 +1564,7 @@ var en_default = {
     "editor.lineHelp": "Drag to draw a straight line. Press Enter or Space to set the start, move with the arrow keys, then press Enter or Space to finish.",
     "editor.textLabel": "Point note",
     "editor.textPlaceholder": "Add a point note\u2026",
-    "editor.textHelp": "Click an empty spot to add a point; drag a numbered point to move it, or click to expand or collapse its note. Notes go into a marked block in the message draft, not the image; re-editing replaces the block and removing all notes deletes it. Enter saves; Shift+Enter adds a line.",
+    "editor.textHelp": "Click an empty spot to add a point; drag a numbered point to move it, or click to expand or collapse its note. Notes go into a compact image-attachment block in the message draft, not the image; re-editing replaces the block and removing all notes deletes it. Enter saves; Shift+Enter adds a line.",
     "editor.noteMarker": "Image note {number}; use arrow keys to move",
     "editor.noteMarkerHelp": "Drag or use the arrow keys to move; hold Shift for fine movement. Click to expand or collapse the note.",
     "editor.noteMoved": "Image note {number} moved.",
@@ -1585,7 +1585,7 @@ var en_default = {
 var zh_default = {
   meta: {
     title: "\u804A\u5929\u56FE\u7247\u7F16\u8F91",
-    description: "\u70B9\u5F85\u53D1\u9001\u7684\u9759\u6001\u56FE\u7247\u7F29\u7565\u56FE\u5373\u53EF\u6807\u6CE8\u548C\u88C1\u526A\u3002\u70B9\u4F4D\u5907\u6CE8\u4F1A\u4EE5\u5E26\u8FB9\u754C\u3001\u53EF\u66F4\u65B0\u7684\u5185\u5BB9\u5757\u5199\u5165\u804A\u5929\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u70D9\u8FDB\u56FE\u7247\u3002\u652F\u6301\u9759\u6001 PNG\u3001JPEG\u3001WebP\uFF1B\u7F16\u8F91\u7248\u786E\u8BA4\u53EF\u7528\u540E\u66FF\u6362\u8349\u7A3F\u56FE\u7247\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u3002"
+    description: "\u70B9\u5F85\u53D1\u9001\u7684\u9759\u6001\u56FE\u7247\u7F29\u7565\u56FE\u5373\u53EF\u6807\u6CE8\u548C\u88C1\u526A\u3002\u70B9\u4F4D\u5907\u6CE8\u4F1A\u4EE5\u56FE\u7247\u9644\u4EF6\u5757\u548C\u7D27\u51D1\u5750\u6807\u683C\u5F0F\u5199\u5165\u804A\u5929\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u70D9\u8FDB\u56FE\u7247\uFF1B\u91CD\u65B0\u7F16\u8F91\u4F1A\u66F4\u65B0\u539F\u5757\u3002\u652F\u6301\u9759\u6001 PNG\u3001JPEG\u3001WebP\uFF1B\u7F16\u8F91\u7248\u786E\u8BA4\u53EF\u7528\u540E\u66FF\u6362\u8349\u7A3F\u56FE\u7247\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u3002"
   },
   ui: {
     "rail.attachments": "\u5F85\u53D1\u9001\u9644\u4EF6",
@@ -1637,7 +1637,7 @@ var zh_default = {
     "editor.lineHelp": "\u62D6\u52A8\u7ED8\u5236\u76F4\u7EBF\uFF1B\u6309 Enter \u6216\u7A7A\u683C\u786E\u5B9A\u8D77\u70B9\uFF0C\u7528\u65B9\u5411\u952E\u79FB\u52A8\u5149\u6807\uFF0C\u518D\u6309 Enter \u6216\u7A7A\u683C\u5B8C\u6210\u3002",
     "editor.textLabel": "\u70B9\u4F4D\u5907\u6CE8",
     "editor.textPlaceholder": "\u6DFB\u52A0\u70B9\u4F4D\u5907\u6CE8\u2026",
-    "editor.textHelp": "\u5728\u56FE\u7247\u7A7A\u767D\u5904\u70B9\u51FB\u6DFB\u52A0\u70B9\u4F4D\uFF1B\u62D6\u52A8\u7F16\u53F7\u70B9\u4F4D\u53EF\u79FB\u52A8\uFF0C\u70B9\u51FB\u53EF\u5C55\u5F00\u6216\u6536\u8D77\u5907\u6CE8\u6846\u3002\u5907\u6CE8\u4F1A\u5199\u5165\u804A\u5929\u8349\u7A3F\u4E2D\u7684\u72EC\u7ACB\u5185\u5BB9\u5757\uFF0C\u4E0D\u4F1A\u7ED8\u5236\u8FDB\u56FE\u7247\uFF1B\u91CD\u65B0\u7F16\u8F91\u4F1A\u66F4\u65B0\u539F\u5757\uFF0C\u5220\u9664\u5168\u90E8\u5907\u6CE8\u4F1A\u79FB\u9664\u6574\u5757\u3002Enter \u4FDD\u5B58\uFF0CShift+Enter \u6362\u884C\u3002",
+    "editor.textHelp": "\u5728\u56FE\u7247\u7A7A\u767D\u5904\u70B9\u51FB\u6DFB\u52A0\u70B9\u4F4D\uFF1B\u62D6\u52A8\u7F16\u53F7\u70B9\u4F4D\u53EF\u79FB\u52A8\uFF0C\u70B9\u51FB\u53EF\u5C55\u5F00\u6216\u6536\u8D77\u5907\u6CE8\u6846\u3002\u5907\u6CE8\u4F1A\u4EE5\u56FE\u7247\u9644\u4EF6\u5757\u548C\u7D27\u51D1\u5750\u6807\u683C\u5F0F\u5199\u5165\u804A\u5929\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u7ED8\u5236\u8FDB\u56FE\u7247\uFF1B\u91CD\u65B0\u7F16\u8F91\u4F1A\u66F4\u65B0\u539F\u5757\uFF0C\u5220\u9664\u5168\u90E8\u5907\u6CE8\u4F1A\u79FB\u9664\u6574\u5757\u3002Enter \u4FDD\u5B58\uFF0CShift+Enter \u6362\u884C\u3002",
     "editor.noteMarker": "\u70B9\u4F4D\u5907\u6CE8 {number}\uFF0C\u6309\u65B9\u5411\u952E\u79FB\u52A8",
     "editor.noteMarkerHelp": "\u62D6\u52A8\u6216\u4F7F\u7528\u65B9\u5411\u952E\u79FB\u52A8\uFF1BShift+\u65B9\u5411\u952E\u5FAE\u8C03\uFF1B\u70B9\u51FB\u70B9\u4F4D\u5C55\u5F00\u6216\u6536\u8D77\u5907\u6CE8\u6846\u3002",
     "editor.noteMoved": "\u70B9\u4F4D\u5907\u6CE8 {number} \u5DF2\u79FB\u52A8\u3002",
@@ -2106,28 +2106,35 @@ function scrollbarGutter() {
   }
   return scrollbarSide;
 }
-var noteBlockEnd = (imageName) => `\u3010/Smoother DSH \u56FE\u7247\u6279\u6CE8\uFF1A${JSON.stringify(imageName)}\u3011`;
-var noteBlockStart = (imageName) => `\u3010Smoother DSH \u56FE\u7247\u6279\u6CE8\uFF1A${JSON.stringify(imageName)}\u3011`;
+var noteBlockStart = (imageName) => `[image-attachment: ${JSON.stringify(imageName)}]`;
+var noteBlockEnd = "[/image-attachment]";
+var legacyNoteBlockStart = (imageName) => `\u3010Smoother DSH \u56FE\u7247\u6279\u6CE8\uFF1A${JSON.stringify(imageName)}\u3011`;
+var legacyNoteBlockEnd = (imageName) => `\u3010/Smoother DSH \u56FE\u7247\u6279\u6CE8\uFF1A${JSON.stringify(imageName)}\u3011`;
 function findNoteBlock(draft, imageNames) {
   for (const imageName of imageNames) {
-    const startMarker = noteBlockStart(imageName);
-    const start = draft.indexOf(startMarker);
-    if (start < 0) continue;
-    const endMarker = noteBlockEnd(imageName);
-    const markerEnd = draft.indexOf(endMarker, start + startMarker.length);
-    if (markerEnd < 0) continue;
-    let end = markerEnd + endMarker.length;
-    let trailing = "";
-    while (draft[end] === "\n" && trailing.length < 2) trailing += draft[end++];
-    if (!trailing.length && draft.slice(end, end + 2) === "\r\n") {
-      trailing = "\r\n";
-      end += 2;
+    const formats = [
+      { start: noteBlockStart(imageName), end: noteBlockEnd },
+      { start: legacyNoteBlockStart(imageName), end: legacyNoteBlockEnd(imageName) },
+      { start: legacyNoteBlockStart(imageName), end: "\u3010/Smoother DSH \u56FE\u7247\u6279\u6CE8\u3011" }
+    ];
+    for (const format of formats) {
+      const start = draft.indexOf(format.start);
+      if (start < 0) continue;
+      const markerEnd = draft.indexOf(format.end, start + format.start.length);
+      if (markerEnd < 0) continue;
+      let end = markerEnd + format.end.length;
+      let trailing = "";
+      while (draft[end] === "\n" && trailing.length < 2) trailing += draft[end++];
+      if (!trailing.length && draft.slice(end, end + 2) === "\r\n") {
+        trailing = "\r\n";
+        end += 2;
+      }
+      if (trailing === "\r\n" && draft.slice(end, end + 2) === "\r\n") {
+        trailing += "\r\n";
+        end += 2;
+      }
+      return { start, end, trailing };
     }
-    if (trailing === "\r\n" && draft.slice(end, end + 2) === "\r\n") {
-      trailing += "\r\n";
-      end += 2;
-    }
-    return { start, end, trailing };
   }
   return null;
 }
@@ -2142,32 +2149,26 @@ function commentInsertion(text, draft, span, imageName, previousName = "") {
       const after = draft.slice(existing.end);
       return { text: before.trim() && after.trim() ? "\n\n" : "", span: { ...span, start, end: existing.end } };
     }
-    return { text: `${noteBlockStart(imageName)}
-${text}
-${noteBlockEnd(imageName)}${existing.trailing}`, span: { ...span, start: existing.start, end: existing.end } };
+    return { text: `${text}${existing.trailing}`, span: { ...span, start: existing.start, end: existing.end } };
   }
   if (!text) return null;
   return {
-    text: `${draft.trim() ? "\n\n" : ""}${noteBlockStart(imageName)}
-${text}
-${noteBlockEnd(imageName)}
+    text: `${draft.trim() ? "\n\n" : ""}${text}
 
 `,
     span: span ? { ...span, start: span.end, end: span.end } : null
   };
 }
-function noteContext(notes, imageName, previousName = "") {
-  const name = JSON.stringify(imageName);
-  const renamed = previousName && previousName !== imageName ? ` (renamed from ${JSON.stringify(previousName)})` : "";
-  const header = `Latest point comments for image ${name}${renamed} (complete list; it replaces earlier comments for this image):`;
+function noteContext(notes, imageName) {
   if (!notes.length) return "";
-  const lines = notes.map((note, index) => {
+  const lines = notes.map((note) => {
     const x = (note.a.x / note.view.width * 100).toFixed(1);
     const y = (note.a.y / note.view.height * 100).toFixed(1);
-    return `${index + 1}. (x: ${x}%, y: ${y}%) ${note.text.trim()}`;
+    return `(${x}%, ${y}%): ${JSON.stringify(note.text.trim())}`;
   });
-  return `${header}
-${lines.join("\n")}`;
+  return `[image-attachment: ${JSON.stringify(imageName)}]
+${lines.join("\n")}
+[/image-attachment]`;
 }
 function drawAnnotations(ctx, operations) {
   for (const op of operations) {
@@ -3738,7 +3739,7 @@ function createRail(React2, createPortal3, readFileDrag) {
       const noteImageName = previousName && !nameTaken ? previousName : notes.length || commentsChanged ? uniqueNoteFileName(file, latest.current.attachments, selected.id) : null;
       const output = noteImageName ? renamedFile(file, noteImageName) : file;
       const includeComments = commentsChanged || notes.length > 0 && noteImageName !== previousName;
-      const comments = includeComments ? noteContext(notes, noteImageName, previousName) : "";
+      const comments = includeComments ? noteContext(notes, noteImageName) : "";
       const actions = latest.current.inputActions;
       const insertion = includeComments ? commentInsertion(comments, latest.current.draft, actions?.captureInsertion?.(), noteImageName, previousName) : null;
       if (insertion && !actions) {

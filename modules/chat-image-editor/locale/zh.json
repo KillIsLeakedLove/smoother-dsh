@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "聊天图片编辑",
-    "description": "点待发送的静态图片缩略图即可标注和裁剪。点位备注会以带边界、可更新的内容块写入聊天草稿，不会烙进图片。支持静态 PNG、JPEG、WebP；编辑版确认可用后替换草稿图片，不会自动发送。"
+    "description": "点待发送的静态图片缩略图即可标注和裁剪。点位备注会以图片附件块和紧凑坐标格式写入聊天草稿，不会烙进图片；重新编辑会更新原块。支持静态 PNG、JPEG、WebP；编辑版确认可用后替换草稿图片，不会自动发送。"
   },
   "ui": {
     "rail.attachments": "待发送附件",
@@ -53,7 +53,7 @@
     "editor.lineHelp": "拖动绘制直线；按 Enter 或空格确定起点，用方向键移动光标，再按 Enter 或空格完成。",
     "editor.textLabel": "点位备注",
     "editor.textPlaceholder": "添加点位备注…",
-    "editor.textHelp": "在图片空白处点击添加点位；拖动编号点位可移动，点击可展开或收起备注框。备注会写入聊天草稿中的独立内容块，不会绘制进图片；重新编辑会更新原块，删除全部备注会移除整块。Enter 保存，Shift+Enter 换行。",
+    "editor.textHelp": "在图片空白处点击添加点位；拖动编号点位可移动，点击可展开或收起备注框。备注会以图片附件块和紧凑坐标格式写入聊天草稿，不会绘制进图片；重新编辑会更新原块，删除全部备注会移除整块。Enter 保存，Shift+Enter 换行。",
     "editor.noteMarker": "点位备注 {number}，按方向键移动",
     "editor.noteMarkerHelp": "拖动或使用方向键移动；Shift+方向键微调；点击点位展开或收起备注框。",
     "editor.noteMoved": "点位备注 {number} 已移动。",

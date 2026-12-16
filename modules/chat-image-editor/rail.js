@@ -294,7 +294,7 @@ export function createRail(React, createPortal, readFileDrag) {
         : notes.length || commentsChanged ? uniqueNoteFileName(file, latest.current.attachments, selected.id) : null;
       const output = noteImageName ? renamedFile(file, noteImageName) : file;
       const includeComments = commentsChanged || (notes.length > 0 && noteImageName !== previousName);
-      const comments = includeComments ? noteContext(notes, noteImageName, previousName) : '';
+      const comments = includeComments ? noteContext(notes, noteImageName) : '';
       const actions = latest.current.inputActions;
       const insertion = includeComments ? commentInsertion(comments, latest.current.draft, actions?.captureInsertion?.(), noteImageName, previousName) : null;
       if (insertion && !actions) {

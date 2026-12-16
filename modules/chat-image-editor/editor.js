@@ -65,23 +65,30 @@ function scrollbarGutter() {
   return scrollbarSide
 }
 
-const noteBlockEnd = imageName => `【/Smoother DSH 图片批注：${JSON.stringify(imageName)}】`
-const noteBlockStart = imageName => `【Smoother DSH 图片批注：${JSON.stringify(imageName)}】`
+const noteBlockStart = imageName => `[image-attachment: ${JSON.stringify(imageName)}]`
+const noteBlockEnd = '[/image-attachment]'
+const legacyNoteBlockStart = imageName => `【Smoother DSH 图片批注：${JSON.stringify(imageName)}】`
+const legacyNoteBlockEnd = imageName => `【/Smoother DSH 图片批注：${JSON.stringify(imageName)}】`
 
 function findNoteBlock(draft, imageNames) {
   for (const imageName of imageNames) {
-    const startMarker = noteBlockStart(imageName)
-    const start = draft.indexOf(startMarker)
-    if (start < 0) continue
-    const endMarker = noteBlockEnd(imageName)
-    const markerEnd = draft.indexOf(endMarker, start + startMarker.length)
-    if (markerEnd < 0) continue
-    let end = markerEnd + endMarker.length
-    let trailing = ''
-    while (draft[end] === '\n' && trailing.length < 2) trailing += draft[end++]
-    if (!trailing.length && draft.slice(end, end + 2) === '\r\n') { trailing = '\r\n'; end += 2 }
-    if (trailing === '\r\n' && draft.slice(end, end + 2) === '\r\n') { trailing += '\r\n'; end += 2 }
-    return { start, end, trailing }
+    const formats = [
+      { start: noteBlockStart(imageName), end: noteBlockEnd },
+      { start: legacyNoteBlockStart(imageName), end: legacyNoteBlockEnd(imageName) },
+      { start: legacyNoteBlockStart(imageName), end: '【/Smoother DSH 图片批注】' },
+    ]
+    for (const format of formats) {
+      const start = draft.indexOf(format.start)
+      if (start < 0) continue
+      const markerEnd = draft.indexOf(format.end, start + format.start.length)
+      if (markerEnd < 0) continue
+      let end = markerEnd + format.end.length
+      let trailing = ''
+      while (draft[end] === '\n' && trailing.length < 2) trailing += draft[end++]
+      if (!trailing.length && draft.slice(end, end + 2) === '\r\n') { trailing = '\r\n'; end += 2 }
+      if (trailing === '\r\n' && draft.slice(end, end + 2) === '\r\n') { trailing += '\r\n'; end += 2 }
+      return { start, end, trailing }
+    }
   }
   return null
 }
@@ -97,26 +104,23 @@ export function commentInsertion(text, draft, span, imageName, previousName = ''
       const after = draft.slice(existing.end)
       return { text: before.trim() && after.trim() ? '\n\n' : '', span: { ...span, start, end: existing.end } }
     }
-    return { text: `${noteBlockStart(imageName)}\n${text}\n${noteBlockEnd(imageName)}${existing.trailing}`, span: { ...span, start: existing.start, end: existing.end } }
+    return { text: `${text}${existing.trailing}`, span: { ...span, start: existing.start, end: existing.end } }
   }
   if (!text) return null
   return {
-    text: `${draft.trim() ? '\n\n' : ''}${noteBlockStart(imageName)}\n${text}\n${noteBlockEnd(imageName)}\n\n`,
+    text: `${draft.trim() ? '\n\n' : ''}${text}\n\n`,
     span: span ? { ...span, start: span.end, end: span.end } : null,
   }
 }
 
-export function noteContext(notes, imageName, previousName = '') {
-  const name = JSON.stringify(imageName)
-  const renamed = previousName && previousName !== imageName ? ` (renamed from ${JSON.stringify(previousName)})` : ''
-  const header = `Latest point comments for image ${name}${renamed} (complete list; it replaces earlier comments for this image):`
+export function noteContext(notes, imageName) {
   if (!notes.length) return ''
-  const lines = notes.map((note, index) => {
+  const lines = notes.map(note => {
     const x = (note.a.x / note.view.width * 100).toFixed(1)
     const y = (note.a.y / note.view.height * 100).toFixed(1)
-    return `${index + 1}. (x: ${x}%, y: ${y}%) ${note.text.trim()}`
+    return `(${x}%, ${y}%): ${JSON.stringify(note.text.trim())}`
   })
-  return `${header}\n${lines.join('\n')}`
+  return `[image-attachment: ${JSON.stringify(imageName)}]\n${lines.join('\n')}\n[/image-attachment]`
 }
 
 function drawAnnotations(ctx, operations) {

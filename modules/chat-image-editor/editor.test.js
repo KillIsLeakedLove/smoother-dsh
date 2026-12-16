@@ -72,7 +72,7 @@ test('point notes are normalized to the cropped view and named in the message co
   assert.ok(save)
   assert.deepEqual(save.input.notes, [note(1, point(5, 10), 'Move this control', { x: 0, y: 0, width: 30, height: 40 })])
   assert.equal(noteContext(save.input.notes, 'sample-edited-note-ab12cd34.png'),
-    'Latest point comments for image "sample-edited-note-ab12cd34.png" (complete list; it replaces earlier comments for this image):\n1. (x: 16.7%, y: 25.0%) Move this control')
+    '[image-attachment: "sample-edited-note-ab12cd34.png"]\n(16.7%, 25.0%): "Move this control"\n[/image-attachment]')
 })
 
 test('undoing a crop restores the previous view', () => {
@@ -290,27 +290,37 @@ test('zoom raises the backing-store cap up to the source pixels and the hard sid
 })
 
 test('comment blocks insert at a collapsed detect-coordinate caret without replacing a selection', () => {
-  const insertion = commentInsertion('Latest image comments', '@a-long-reference-chip', { start: 1, end: 2, draftRev: 7 }, 'sample.png')
+  const block = '[image-attachment: "sample.png"]\n(11.5%, 20.3%): "This place needs a change"\n[/image-attachment]'
+  const insertion = commentInsertion(block, '@a-long-reference-chip', { start: 1, end: 2, draftRev: 7 }, 'sample.png')
   assert.deepEqual(insertion, {
-    text: '\n\n【Smoother DSH 图片批注："sample.png"】\nLatest image comments\n【/Smoother DSH 图片批注："sample.png"】\n\n',
+    text: `\n\n${block}\n\n`,
     span: { start: 2, end: 2, draftRev: 7 },
   })
 })
 
 test('re-editing replaces the image block and updates its filename', () => {
-  const draft = 'Please inspect this.\n\n【Smoother DSH 图片批注："old.png"】\nold notes\n【/Smoother DSH 图片批注："old.png"】\n\n';
-  const insertion = commentInsertion('new notes', draft, { start: draft.length, end: draft.length, draftRev: 8 }, 'new.png', 'old.png');
-  assert.equal(insertion.text, '【Smoother DSH 图片批注："new.png"】\nnew notes\n【/Smoother DSH 图片批注："new.png"】\n\n');
-  assert.equal(draft.slice(insertion.span.start, insertion.span.end), '【Smoother DSH 图片批注："old.png"】\nold notes\n【/Smoother DSH 图片批注："old.png"】\n\n');
-  assert.equal(commentInsertion('new notes', draft, { start: draft.length, end: draft.length }, 'new.png', 'old.png').span.start, insertion.span.start);
+  const legacyBlock = '【Smoother DSH 图片批注："old.png"】\nold notes\n【/Smoother DSH 图片批注："old.png"】';
+  const draft = `Please inspect this.\n\n${legacyBlock}\n\n`;
+  const newBlock = '[image-attachment: "new.png"]\n(11.5%, 20.3%): "new notes"\n[/image-attachment]';
+  const insertion = commentInsertion(newBlock, draft, { start: draft.length, end: draft.length, draftRev: 8 }, 'new.png', 'old.png');
+  assert.equal(insertion.text, `${newBlock}\n\n`);
+  assert.equal(draft.slice(insertion.span.start, insertion.span.end), `${legacyBlock}\n\n`);
+  assert.equal(commentInsertion(newBlock, draft, { start: draft.length, end: draft.length }, 'new.png', 'old.png').span.start, insertion.span.start);
 });
 
 test('removing the last point note deletes its entire managed block', () => {
-  const draft = 'Please inspect this.\n\n【Smoother DSH 图片批注："sample.png"】\nold notes\n【/Smoother DSH 图片批注："sample.png"】\n\n';
+  const block = '[image-attachment: "sample.png"]\n(11.5%, 20.3%): "old notes"\n[/image-attachment]';
+  const draft = `Please inspect this.\n\n${block}\n\n`;
   const removal = commentInsertion('', draft, { start: draft.length, end: draft.length }, 'sample.png');
-  assert.equal(draft.slice(removal.span.start, removal.span.end), '\n\n【Smoother DSH 图片批注："sample.png"】\nold notes\n【/Smoother DSH 图片批注："sample.png"】\n\n');
+  assert.equal(draft.slice(removal.span.start, removal.span.end), `\n\n${block}\n\n`);
   assert.equal(removal.text, '');
   assert.equal(commentInsertion('', 'ordinary draft', { start: 0, end: 0 }, 'sample.png'), null);
+});
+
+test('point note text is JSON-quoted inside the compact attachment block', () => {
+  const text = 'say "left"'
+  assert.equal(noteContext([note(1, point(11.5, 20.3), text)], 'cat.png'),
+    `[image-attachment: "cat.png"]\n(11.5%, 20.3%): ${JSON.stringify(text)}\n[/image-attachment]`);
 });
 
 function image(type, parts, name = 'test') {
