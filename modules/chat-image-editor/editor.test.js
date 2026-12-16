@@ -1,67 +1,215 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { commentInsertion, cropBounds, exportPng, inspectImageFormat, isEditableImage, moveNoteOperations, noteContext, notePointFromPointer, notesChanged, notesForView, pendingNoteOperations, previewSize, recordNoteMove, undoOperations } from './editor.js'
+import { commentInsertion, exportPng, inspectImageFormat, isEditableImage, noteContext } from './editor.js'
+import { cropBounds, createEditorDocument, previewSize, snapshot as documentSnapshot, step } from './editor-document.js'
 
 const viewport = { x: 10, y: 20, width: 30, height: 40 }
 const point = (x, y) => ({ x, y })
-const note = (id, a, text, view = viewport) => ({ kind: 'note', id, a, text, view })
+const note = (id, a, text, view = { x: 0, y: 0, width: 100, height: 100 }) => ({ kind: 'note', id, a, text, view })
+const send = (state, intent) => step(state, intent).state
+const newDocument = (initialNotes = [], width = 100, height = 100) => createEditorDocument({ width, height, initialNotes })
 
-test('point notes are normalized to the cropped image and named in the message context', () => {
-  const operations = [note(1, point(15, 30), 'Move this control'), note(2, point(90, 90), 'outside')]
-  assert.deepEqual(notesForView(operations, null), [])
-  const notes = notesForView(operations, viewport)
-  assert.deepEqual(notes, [note(1, point(5, 10), 'Move this control', { x: 0, y: 0, width: 30, height: 40 })])
-  assert.equal(noteContext(notes, 'sample-edited-note-ab12cd34.png'),
+function addTextNote(state, at, text, pointerId = 1) {
+  let next = send(state, { type: 'pointer-down', pointerId, point: at })
+  next = send(next, { type: 'pointer-up', pointerId, point: at, moved: false })
+  next = send(next, { type: 'edit-change', value: text })
+  return send(next, { type: 'edit-finish' })
+}
+
+test('a drag commits one annotation, and undo removes it', () => {
+  let state = newDocument()
+  state = send(state, { type: 'pointer-down', pointerId: 1, point: point(10, 20) })
+  state = send(state, { type: 'pointer-move', pointerId: 1, point: point(60, 70), moved: true })
+  assert.equal(state.draft.kind, 'rectangle')
+  state = send(state, { type: 'pointer-up', pointerId: 1, point: point(60, 70), moved: true })
+  assert.equal(state.pointer, null)
+  assert.equal(state.draft, null)
+  assert.equal(state.operations.length, 1)
+  assert.equal(state.operations[0].kind, 'rectangle')
+  assert.deepEqual(state.operations[0].a, point(10, 20))
+  assert.deepEqual(state.operations[0].b, point(60, 70))
+  assert.equal(state.operations[0].color, '#ed3434')
+  assert.equal(state.operations[0].weight, 1)
+  assert.equal(state.operations[0].size, 8)
+  assert.equal(documentSnapshot(state).dirty, true)
+  state = send(state, { type: 'undo' })
+  assert.deepEqual(state.operations, [])
+  assert.equal(documentSnapshot(state).dirty, false)
+})
+
+test('save returns the export input and commits the pending text edit', () => {
+  let state = newDocument()
+  state = send(state, { type: 'tool', tool: 'text' })
+  state = send(state, { type: 'pointer-down', pointerId: 1, point: point(20, 30) })
+  state = send(state, { type: 'pointer-up', pointerId: 1, point: point(20, 30), moved: false })
+  assert.deepEqual(state.editing, { index: null, noteId: 1, point: point(20, 30), value: '' })
+  assert.equal(documentSnapshot(state).dirty, false)
+  state = send(state, { type: 'edit-change', value: '  Move this control  ' })
+  assert.equal(documentSnapshot(state).overlay.preview.text, '  Move this control  ')
+  assert.equal(documentSnapshot(state).dirty, true)
+  const result = step(state, { type: 'save' })
+  const save = result.effects.find(effect => effect.type === 'save')
+  assert.ok(save)
+  assert.deepEqual(result.effects.map(effect => effect.type), ['clearError', 'save'])
+  assert.deepEqual(save.input.view, { x: 0, y: 0, width: 100, height: 100 })
+  assert.equal(save.input.commentsChanged, true)
+  assert.deepEqual(save.input.notes, [note(1, point(20, 30), 'Move this control')])
+  assert.equal(result.state.editing, null)
+  assert.equal(result.state.operations.length, 1)
+})
+
+test('point notes are normalized to the cropped view and named in the message context', () => {
+  let state = newDocument()
+  state = send(state, { type: 'tool', tool: 'text' })
+  state = addTextNote(state, point(15, 30), 'Move this control', 1)
+  state = addTextNote(state, point(90, 90), 'outside', 2)
+  state = send(state, { type: 'tool', tool: 'crop' })
+  state = send(state, { type: 'pointer-down', pointerId: 3, point: point(10, 20) })
+  state = send(state, { type: 'pointer-up', pointerId: 3, point: point(40, 60), moved: true })
+  assert.deepEqual(documentSnapshot(state).view, viewport)
+  const result = step(state, { type: 'save' })
+  const save = result.effects.find(effect => effect.type === 'save')
+  assert.ok(save)
+  assert.deepEqual(save.input.notes, [note(1, point(5, 10), 'Move this control', { x: 0, y: 0, width: 30, height: 40 })])
+  assert.equal(noteContext(save.input.notes, 'sample-edited-note-ab12cd34.png'),
     'Latest point comments for image "sample-edited-note-ab12cd34.png" (complete list; it replaces earlier comments for this image):\n1. (x: 16.7%, y: 25.0%) Move this control')
 })
 
-test('comment updates detect crop changes and report removals in the complete list', () => {
-  const previous = [note(1, point(20, 20), 'Move this control', { x: 0, y: 0, width: 100, height: 100 })]
-  const cropped = [note(1, point(20, 20), 'Move this control', { x: 0, y: 0, width: 50, height: 50 })]
-  assert.equal(notesChanged(previous, previous), false)
-  assert.equal(notesChanged(cropped, previous), true)
-  assert.equal(notesChanged([{ ...previous[0], a: point(21, 20) }], previous), true)
-  assert.equal(notesChanged([], previous), true)
-  assert.match(noteContext([], 'sample-edited-note-ab12cd34.png'), /none\. Ignore any earlier comments/)
+test('undoing a crop restores the previous view', () => {
+  let state = newDocument()
+  state = send(state, { type: 'tool', tool: 'crop' })
+  state = send(state, { type: 'pointer-down', pointerId: 1, point: point(10, 20) })
+  state = send(state, { type: 'pointer-up', pointerId: 1, point: point(40, 60), moved: true })
+  assert.deepEqual(documentSnapshot(state).view, viewport)
+  state = send(state, { type: 'undo' })
+  assert.deepEqual(documentSnapshot(state).view, { x: 0, y: 0, width: 100, height: 100 })
+  assert.equal(state.operations.length, 0)
 })
 
-test('note edits follow stable ids and retain a dragged position after earlier notes are removed', () => {
-  const notes = [note(1, point(5, 5), 'first'), note(2, point(15, 15), 'second')]
-  const afterDelete = pendingNoteOperations(notes, { index: 0, noteId: 1, value: '' }, viewport)
-  const movedPoint = point(18, 19)
-  const afterMove = moveNoteOperations(afterDelete, 2, movedPoint)
-  const afterEdit = pendingNoteOperations(afterMove, { index: 1, noteId: 2, value: 'updated second' }, viewport)
-  assert.deepEqual(afterEdit, [note(2, movedPoint, 'updated second')])
+test('editing an existing note updates it in place; cancel keeps the text and empty text deletes it', () => {
+  let state = newDocument([note(1, point(15, 30), 'first')])
+  state = send(state, { type: 'note-click', noteId: 1, detail: 1 })
+  assert.deepEqual(state.editing, { index: 0, noteId: 1, point: point(15, 30), value: 'first' })
+  state = send(state, { type: 'edit-change', value: 'changed' })
+  assert.equal(documentSnapshot(state).overlay.preview.text, 'changed')
+  state = send(state, { type: 'edit-cancel' })
+  assert.equal(state.editing, null)
+  assert.equal(state.operations[0].text, 'first')
+  state = send(state, { type: 'note-click', noteId: 1, detail: 1 })
+  state = send(state, { type: 'edit-change', value: 'updated' })
+  let result = step(state, { type: 'edit-finish' })
+  assert.equal(result.state.operations[0].text, 'updated')
+  assert.equal(result.state.editing, null)
+  assert.ok(result.effects.some(effect => effect.type === 'focusBoard'))
+  assert.ok(result.effects.some(effect => effect.type === 'clearError'))
+  state = send(result.state, { type: 'note-click', noteId: 1, detail: 1 })
+  state = send(state, { type: 'edit-change', value: '   ' })
+  state = send(state, { type: 'edit-finish' })
+  assert.deepEqual(state.operations, [])
 })
 
-test('drag movement preserves the grab offset while allowing the marker center to reach image edges', () => {
-  const view = { x: 0, y: 0, width: 100, height: 100 }
-  assert.deepEqual(notePointFromPointer(point(70, 50), point(-4, 0), view), point(66, 50))
-  assert.deepEqual(notePointFromPointer(point(108, 50), point(-4, 0), view), point(100, 50))
+test('editing after a deletion keeps stable ids and the dragged position', () => {
+  let state = newDocument([note(1, point(5, 5), 'first'), note(2, point(15, 15), 'second')])
+  state = send(state, { type: 'note-click', noteId: 1, detail: 1 })
+  state = send(state, { type: 'edit-change', value: '' })
+  state = send(state, { type: 'edit-finish' })
+  assert.deepEqual(state.operations.map(op => op.id), [2])
+  let result = step(state, { type: 'note-key', noteId: 2, point: point(15, 15), key: 'ArrowRight', shiftKey: true })
+  state = result.state
+  assert.deepEqual(state.operations[0].a, point(16, 15))
+  assert.deepEqual(state.operations.at(-1), { kind: 'note-move', id: 2, from: point(15, 15) })
+  state = send(state, { type: 'note-click', noteId: 2, detail: 1 })
+  assert.equal(state.editing.index, 0)
+  assert.deepEqual(state.editing.point, point(16, 15))
+  state = send(state, { type: 'edit-change', value: 'updated second' })
+  state = send(state, { type: 'edit-finish' })
+  assert.deepEqual(state.operations.filter(op => op.kind === 'note'), [note(2, point(16, 15), 'updated second')])
 })
 
-test('dragging a point updates only the matching note operation', () => {
-  const notes = [note(1, point(5, 5), 'first'), note(2, point(15, 15), 'second')]
-  const movedPoint = point(17, 21)
-  assert.deepEqual(moveNoteOperations(notes, 2, movedPoint), [notes[0], note(2, movedPoint, 'second')])
+test('dragging a marker preserves the grab offset, clamps to the view, and suppresses its click', () => {
+  let state = newDocument([note(1, point(66, 50), 'first'), note(2, point(30, 30), 'second')])
+  state = send(state, { type: 'note-drag-start', pointerId: 4, noteId: 1, point: point(66, 50), rawPoint: point(70, 50) })
+  state = send(state, { type: 'note-drag-move', pointerId: 4, rawPoint: point(108, 50), moved: true })
+  assert.deepEqual(state.operations[0].a, point(100, 50))
+  assert.equal(documentSnapshot(state).draggingNoteId, 1)
+  let result = step(state, { type: 'note-drag-end', pointerId: 4, rawPoint: point(108, 50), moved: true })
+  state = result.state
+  assert.deepEqual(state.operations[0].a, point(100, 50))
+  assert.deepEqual(state.operations.at(-1), { kind: 'note-move', id: 1, from: point(66, 50) })
+  assert.equal(state.suppressNoteClick, 1)
+  assert.equal(documentSnapshot(state).draggingNoteId, null)
+  assert.ok(result.effects.some(effect => effect.type === 'announceNoteMoved'))
+  state = send(state, { type: 'note-click', noteId: 1, detail: 1 })
+  assert.equal(state.editing, null)
+  assert.equal(state.suppressNoteClick, null)
+  state = send(state, { type: 'note-click', noteId: 1, detail: 1 })
+  assert.equal(state.editing.noteId, 1)
 })
 
-test('point movement creates one undo step and undo does not remove another annotation', () => {
-  const notes = [note(1, point(5, 5), 'first'), note(2, point(15, 15), 'second'),
-    { kind: 'rectangle', id: 3, a: point(0, 0), b: point(10, 10), points: [], view: viewport }]
-  const moved = moveNoteOperations(notes, 1, point(8, 9))
-  const history = recordNoteMove(moved, 1, point(5, 5), point(8, 9))
-  const undone = undoOperations(history)
-  assert.deepEqual(undone, notes)
-  assert.deepEqual(recordNoteMove(history, 1, point(8, 9), point(8, 9)), history)
+test('undo reverses a note move, rewinds its editing point, then cancels the edit before popping further', () => {
+  let state = newDocument([note(1, point(10, 10), 'first'), note(2, point(30, 30), 'second')])
+  state = send(state, { type: 'note-key', noteId: 1, point: point(10, 10), key: 'ArrowRight', shiftKey: true })
+  assert.deepEqual(state.operations[0].a, point(11, 10))
+  state = send(state, { type: 'note-click', noteId: 1, detail: 1 })
+  assert.equal(state.editing.point.x, 11)
+  let result = step(state, { type: 'undo' })
+  state = result.state
+  assert.deepEqual(state.editing.point, point(10, 10))
+  assert.deepEqual(state.operations[0].a, point(10, 10))
+  assert.equal(state.operations.length, 2)
+  result = step(state, { type: 'undo' })
+  state = result.state
+  assert.equal(state.editing, null)
+  assert.equal(state.operations.length, 2)
+  assert.ok(result.effects.some(effect => effect.type === 'focusBoard'))
+  state = send(state, { type: 'undo' })
+  assert.equal(state.operations.length, 1)
+  assert.equal(state.operations[0].id, 1)
 })
 
-test('comment text inserts at a collapsed detect-coordinate caret without replacing a selection', () => {
-  const insertion = commentInsertion('Latest image comments', '@a-long-reference-chip', { start: 1, end: 2, draftRev: 7 })
-  assert.deepEqual(insertion, {
-    text: '\n\nLatest image comments\n\n',
-    span: { start: 2, end: 2, draftRev: 7 },
-  })
+test('keyboard moves the cursor and Enter commits the anchor shape', () => {
+  let state = newDocument()
+  state = send(state, { type: 'key', key: 'ArrowRight', shiftKey: true, repeat: false, up: false, current: point(50, 50) })
+  assert.deepEqual(state.cursor, point(51, 50))
+  state = send(state, { type: 'key', key: 'Enter', shiftKey: false, repeat: false, up: false, current: state.cursor })
+  assert.deepEqual(state.anchor, point(51, 50))
+  state = send(state, { type: 'key', key: 'ArrowRight', shiftKey: true, repeat: false, up: false, current: state.cursor })
+  assert.equal(state.draft, null)
+  state = send(state, { type: 'key', key: 'ArrowDown', shiftKey: true, repeat: false, up: false, current: state.cursor })
+  assert.equal(state.draft.kind, 'rectangle')
+  state = send(state, { type: 'key', key: 'Enter', shiftKey: false, repeat: false, up: false, current: state.cursor })
+  assert.equal(state.operations.length, 1)
+  assert.equal(state.operations[0].kind, 'rectangle')
+  assert.deepEqual(state.operations[0].a, point(51, 50))
+  assert.deepEqual(state.operations[0].b, point(52, 51))
+  assert.equal(state.anchor, null)
+  assert.equal(state.draft, null)
+})
+
+test('changing the tool or cancelling a pointer drops an in-progress gesture', () => {
+  let state = newDocument()
+  state = send(state, { type: 'pointer-down', pointerId: 1, point: point(10, 10) })
+  state = send(state, { type: 'pointer-move', pointerId: 1, point: point(30, 30), moved: true })
+  state = send(state, { type: 'pointer-cancel', pointerId: 1 })
+  assert.equal(state.pointer, null)
+  assert.equal(state.draft, null)
+  assert.equal(state.operations.length, 0)
+  state = send(state, { type: 'pointer-down', pointerId: 2, point: point(10, 10) })
+  state = send(state, { type: 'pointer-move', pointerId: 2, point: point(30, 30), moved: true })
+  state = send(state, { type: 'tool', tool: 'arrow' })
+  assert.equal(state.pointer, null)
+  assert.equal(state.draft, null)
+  assert.equal(state.tool, 'arrow')
+})
+
+test('clicking another note commits the pending edit and opens the clicked one', () => {
+  let state = newDocument([note(1, point(15, 30), 'first'), note(2, point(50, 60), 'second')])
+  state = send(state, { type: 'note-click', noteId: 1, detail: 1 })
+  state = send(state, { type: 'edit-change', value: 'updated first' })
+  state = send(state, { type: 'note-click', noteId: 2, detail: 1 })
+  assert.equal(state.editing.noteId, 2)
+  assert.equal(state.editing.index, 1)
+  assert.equal(state.operations[0].text, 'updated first')
 })
 
 test('crop sorts both corners, snaps outward to pixel edges, and clamps to the active view', () => {
@@ -87,6 +235,14 @@ test('zoom raises the backing-store cap up to the source pixels and the hard sid
   assert.deepEqual(previewSize(3000, 2000, 8), { width: 3000, height: 2000 })
   assert.deepEqual(previewSize(12000, 6000, 8), { width: 4096, height: 2048 })
   assert.deepEqual(previewSize(300, 200, 4), { width: 300, height: 200 })
+})
+
+test('comment text inserts at a collapsed detect-coordinate caret without replacing a selection', () => {
+  const insertion = commentInsertion('Latest image comments', '@a-long-reference-chip', { start: 1, end: 2, draftRev: 7 })
+  assert.deepEqual(insertion, {
+    text: '\n\nLatest image comments\n\n',
+    span: { start: 2, end: 2, draftRev: 7 },
+  })
 })
 
 function image(type, parts, name = 'test') {

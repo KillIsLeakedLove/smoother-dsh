@@ -13,3 +13,7 @@
 ## replacement transaction
 
 把编辑后的图片替换进草稿、并移除原图的受控过程：接纳 → 等上传 → 插入备注 → 移除原图，失败则回滚。由 `replacement-transaction.js` 的纯状态机拥有。
+
+## editor document
+
+图片编辑器里尚未保存的编辑内容、当前视图和输入状态：图形与备注操作、正在编辑的备注、指针和键盘手势、撤销以及保存输入。由 `editor-document.js` 的纯状态机（`step(state, intent)`）拥有；React 外壳只测量 DOM、绘制快照并执行它返回的 effects。
