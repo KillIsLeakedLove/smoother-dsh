@@ -1,6 +1,6 @@
 import { ChevronLeft, ChevronRight, FileText, Image as ImageIcon, RefreshCw, X } from 'lucide-react';
 import { commentInsertion, createEditor, isEditableImage, noteContext } from './editor.js';
-import { nextReplacement } from './replacement.js';
+import { begin, step } from './replacement-transaction.js';
 import { editorCss } from './editor-css.js';
 import { railCss } from './rail-css.js';
 
@@ -157,6 +157,7 @@ export function createRail(React, createPortal, readFileDrag) {
     const hasItems = count > 0;
     const full = Boolean(dropLimits && attachments.filter(item => item.kind === 'image').length >= dropLimits.count);
     const transaction = useRef(null);
+    const timer = useRef(null);
     const emptyNotes = useRef([]);
     const latest = useRef(null);
     latest.current = { ...props, inline, mayRemove, draft };
@@ -197,70 +198,78 @@ export function createRail(React, createPortal, readFileDrag) {
     }, [hasItems]);
     useEffect(() => { if (!full) showFullNotice(false); }, [full]);
     useLayoutEffect(() => () => {
-      const tx = transaction.current;
-      if (tx) {
-        clearTimeout(tx.timer);
-        transaction.current = null;
-        tx.resolve(false);
-      }
+      const current = transaction.current;
+      if (!current) return;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      transaction.current = null;
+      current.resolve(false);
     }, []);
 
-    function finish(tx, failure = null) {
-      if (transaction.current !== tx) return;
-      clearTimeout(tx.timer);
-      transaction.current = null;
-      setError(failure);
-      setBusy(false);
-      if (!failure) {
-        if (tx.noteImageName) noteNamesByFile.set(tx.file, tx.noteImageName);
-        if (tx.notes.length) notesByFile.set(tx.file, tx.notes);
-        else notesByFile.delete(tx.file);
-        setSelected(null);
-      }
-      tx.resolve(!failure);
+    function context() {
+      const { attachments: items, uploads: files, inline: conversation, canAcceptDrop: accepts, mayRemove: removable } = latest.current;
+      return { attachments: items, uploads: files, inline: conversation, canAcceptDrop: accepts, mayRemove: removable };
     }
 
-    function fail(tx, failure) {
-      if (transaction.current !== tx || tx.failure) return;
-      clearTimeout(tx.timer);
-      tx.failure = failure;
-      setError(failure);
+    function finish(current, ok) {
+      if (transaction.current !== current) return;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      const { state } = current;
+      transaction.current = null;
+      setError(ok ? null : state.failure);
+      setBusy(false);
+      if (ok) {
+        if (state.noteImageName) noteNamesByFile.set(state.file, state.noteImageName);
+        if (state.notes.length) notesByFile.set(state.file, state.notes);
+        else notesByFile.delete(state.file);
+        setSelected(null);
+      }
+      current.resolve(ok);
+    }
+
+    function perform(command, current) {
+      if (command.type === 'armTimer') {
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(() => {
+          if (transaction.current === current) dispatch({ type: 'timeout', timer: command.timer, context: context() });
+        }, command.ms);
+      } else if (command.type === 'clearTimer') {
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = null;
+      } else if (command.type === 'addFile') {
+        try { latest.current.onAddFiles([command.file]); }
+        catch { dispatch({ type: 'addFailed', context: context() }); }
+      } else if (command.type === 'removeAttachment') {
+        latest.current.onRemoveAttachment(command.id);
+      } else if (command.type === 'insertText') {
+        const ok = Boolean(latest.current.inputActions?.insertText(command.text, command.span));
+        dispatch({ type: 'insertResult', ok, context: context() });
+      } else if (command.type === 'finish') {
+        finish(current, command.ok);
+      }
+    }
+
+    function dispatch(event) {
+      const current = transaction.current;
+      if (!current) return;
+      const before = current.state;
+      const result = step(before, event);
+      current.state = result.state;
+      if (!before.failure && result.state.failure) setError(result.state.failure);
+      for (const command of result.commands) {
+        if (transaction.current !== current) break;
+        perform(command, current);
+      }
     }
 
     useLayoutEffect(() => {
-      const tx = transaction.current;
-      if (!tx) return;
-      const next = nextReplacement(tx, latest.current);
-      if (next.kind === 'done') return finish(tx);
-      if (next.kind === 'rolled-back') return finish(tx, tx.failure);
-      if (next.kind === 'error') return fail(tx, next);
-      if (next.kind === 'rollback-blocked') tx.rollbackRequested = false;
-      // Keep rollback in the rail even if the user dismisses it while frozen.
-      if (next.kind === 'rollback') {
-        tx.rollbackRequested = true;
-        onRemoveAttachment(next.id);
-        return;
-      }
-      if (tx.failure || next.kind === 'admitting') return;
-      if (!tx.admitted) {
-        tx.admitted = true;
-        clearTimeout(tx.timer);
-        tx.timer = setTimeout(() => fail(tx, { key: 'rail.uploadFailed' }), 45000);
-      }
-      if (next.kind === 'remove-original') {
-        if (tx.noteText && !tx.notesInserted) {
-          if (!latest.current.inputActions?.insertText(tx.noteText, tx.noteSpan)) {
-            return fail(tx, { key: 'rail.notesInsertFailed' });
-          }
-          tx.notesInserted = true;
-        }
-        tx.removing = true;
-        onRemoveAttachment(tx.originalId);
-      }
+      if (!transaction.current) return;
+      dispatch({ type: 'snapshot', context: context() });
     });
 
     function closeEditor() {
-      if (!transaction.current || transaction.current.failure) {
+      if (!transaction.current || transaction.current.state.failure) {
         setSelected(null);
         setError(null);
       }
@@ -295,13 +304,11 @@ export function createRail(React, createPortal, readFileDrag) {
       setError(null);
       setBusy(true);
       return new Promise(resolve => {
-        const tx = { file: output, notes, noteImageName, noteText: insertion?.text ?? '', noteSpan: insertion?.span,
-          originalId: selected.id, admitted: false, removing: false, resolve };
-        transaction.current = tx;
-        // Composer intake is synchronous; a rejected batch never appears in the rail.
-        tx.timer = setTimeout(() => fail(tx, { key: 'rail.notAdded' }), 1500);
-        try { onAddFiles([output]); }
-        catch { fail(tx, { key: 'rail.notAdded' }); }
+        const started = begin({ file: output, notes, noteImageName, noteText: insertion?.text ?? '', noteSpan: insertion?.span,
+          originalId: selected.id });
+        const current = { state: started.state, resolve };
+        transaction.current = current;
+        for (const command of started.commands) perform(command, current);
       });
     }
 

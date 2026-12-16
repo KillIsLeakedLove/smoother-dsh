@@ -665,9 +665,9 @@ function RangeControl({
       (0, import_react3.createElement)(
         "div",
         { className: "lcsl-range-segments", "aria-hidden": true },
-        Array.from({ length: choices.length - 1 }, (_, step) => (0, import_react3.createElement)("span", {
-          key: step,
-          "data-filled": step < index ? "" : void 0
+        Array.from({ length: choices.length - 1 }, (_, step2) => (0, import_react3.createElement)("span", {
+          key: step2,
+          "data-filled": step2 < index ? "" : void 0
         }))
       ),
       (0, import_react3.createElement)("input", {
@@ -2223,8 +2223,8 @@ function createEditor(React2, createPortal3) {
       const direction = directions[event.key];
       if (!direction) return;
       event.preventDefault();
-      const step = event.shiftKey ? 1 : Math.max(1, Math.min(view.width, view.height) / 40);
-      const next = clampPoint({ x: point.x + direction[0] * step, y: point.y + direction[1] * step }, view);
+      const step2 = event.shiftKey ? 1 : Math.max(1, Math.min(view.width, view.height) / 40);
+      const next = clampPoint({ x: point.x + direction[0] * step2, y: point.y + direction[1] * step2 }, view);
       if (next.x === point.x && next.y === point.y) return;
       setNotePoint(noteId, next);
       setOperations((previous) => recordNoteMove(previous, noteId, point, next));
@@ -2686,7 +2686,33 @@ function createEditor(React2, createPortal3) {
   };
 }
 
-// modules/chat-image-editor/replacement.js
+// modules/chat-image-editor/replacement-transaction.js
+var ADMISSION_TIMEOUT = 1500;
+var UPLOAD_TIMEOUT = 45e3;
+function begin(input) {
+  return {
+    state: {
+      file: input.file,
+      originalId: input.originalId,
+      notes: input.notes,
+      noteImageName: input.noteImageName,
+      noteText: input.noteText,
+      noteSpan: input.noteSpan,
+      admitted: false,
+      removing: false,
+      notesInserted: false,
+      inserting: false,
+      rollbackRequested: false,
+      failure: null,
+      phase: "active"
+    },
+    // Composer intake is synchronous; a rejected batch never appears in the rail.
+    commands: [
+      { type: "armTimer", timer: "admission", ms: ADMISSION_TIMEOUT },
+      { type: "addFile", file: input.file }
+    ]
+  };
+}
 function nextReplacement(tx, { attachments, uploads, inline, canAcceptDrop, mayRemove }) {
   const edited = attachments.find((item) => item.kind === "image" && item.file === tx.file);
   const original = attachments.some((item) => item.id === tx.originalId);
@@ -2706,6 +2732,71 @@ function nextReplacement(tx, { attachments, uploads, inline, canAcceptDrop, mayR
     return { kind: "remove-original" };
   }
   return { kind: "waiting" };
+}
+function advance(state, context, commands = []) {
+  let s = state;
+  for (; ; ) {
+    const next = nextReplacement(s, context);
+    if (next.kind === "done") {
+      commands.push({ type: "finish", ok: true });
+      return { state: { ...s, phase: "succeeded" }, commands };
+    }
+    if (next.kind === "rolled-back") {
+      commands.push({ type: "finish", ok: false });
+      return { state: { ...s, phase: "failed" }, commands };
+    }
+    if (next.kind === "error") {
+      if (s.failure) return { state: s, commands };
+      s = { ...s, failure: next.reason === void 0 ? { key: next.key } : { key: next.key, reason: next.reason } };
+      commands.push({ type: "clearTimer" });
+      continue;
+    }
+    if (next.kind === "rollback-blocked") {
+      if (!s.rollbackRequested) return { state: s, commands };
+      s = { ...s, rollbackRequested: false };
+      return { state: s, commands };
+    }
+    if (next.kind === "rollback") {
+      s = { ...s, rollbackRequested: true };
+      commands.push({ type: "removeAttachment", id: next.id });
+      return { state: s, commands };
+    }
+    if (next.kind === "rollback-pending" || next.kind === "admitting") return { state: s, commands };
+    if (!s.admitted) {
+      s = { ...s, admitted: true };
+      commands.push({ type: "clearTimer" }, { type: "armTimer", timer: "upload", ms: UPLOAD_TIMEOUT });
+    }
+    if (next.kind === "waiting") return { state: s, commands };
+    if (s.noteText && !s.notesInserted) {
+      if (!s.inserting) {
+        s = { ...s, inserting: true };
+        commands.push({ type: "insertText", text: s.noteText, span: s.noteSpan });
+      }
+      return { state: s, commands };
+    }
+    s = { ...s, removing: true };
+    commands.push({ type: "removeAttachment", id: s.originalId });
+    return { state: s, commands };
+  }
+}
+function step(state, event) {
+  if (state.phase !== "active") return { state, commands: [] };
+  if (event.type === "snapshot") return advance(state, event.context);
+  if (event.type === "timeout") {
+    if (state.failure) return { state, commands: [] };
+    const key = event.timer === "admission" ? "rail.notAdded" : "rail.uploadFailed";
+    return advance({ ...state, failure: { key } }, event.context, [{ type: "clearTimer" }]);
+  }
+  if (event.type === "insertResult") {
+    if (!state.inserting) return { state, commands: [] };
+    if (event.ok) return advance({ ...state, inserting: false, notesInserted: true }, event.context);
+    return advance({ ...state, inserting: false, failure: { key: "rail.notesInsertFailed" } }, event.context, [{ type: "clearTimer" }]);
+  }
+  if (event.type === "addFailed") {
+    if (state.failure) return { state, commands: [] };
+    return advance({ ...state, failure: { key: "rail.notAdded" } }, event.context, [{ type: "clearTimer" }]);
+  }
+  return { state, commands: [] };
 }
 
 // modules/chat-image-editor/editor-css.js
@@ -3270,6 +3361,7 @@ function createRail(React2, createPortal3, readFileDrag) {
     const hasItems = count > 0;
     const full = Boolean(dropLimits && attachments.filter((item) => item.kind === "image").length >= dropLimits.count);
     const transaction = useRef3(null);
+    const timer = useRef3(null);
     const emptyNotes = useRef3([]);
     const latest = useRef3(null);
     latest.current = { ...props, inline, mayRemove, draft };
@@ -3315,65 +3407,75 @@ function createRail(React2, createPortal3, readFileDrag) {
       if (!full) showFullNotice(false);
     }, [full]);
     useLayoutEffect3(() => () => {
-      const tx = transaction.current;
-      if (tx) {
-        clearTimeout(tx.timer);
-        transaction.current = null;
-        tx.resolve(false);
-      }
-    }, []);
-    function finish(tx, failure = null) {
-      if (transaction.current !== tx) return;
-      clearTimeout(tx.timer);
+      const current = transaction.current;
+      if (!current) return;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
       transaction.current = null;
-      setError(failure);
+      current.resolve(false);
+    }, []);
+    function context() {
+      const { attachments: items, uploads: files, inline: conversation, canAcceptDrop: accepts, mayRemove: removable } = latest.current;
+      return { attachments: items, uploads: files, inline: conversation, canAcceptDrop: accepts, mayRemove: removable };
+    }
+    function finish(current, ok) {
+      if (transaction.current !== current) return;
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = null;
+      const { state } = current;
+      transaction.current = null;
+      setError(ok ? null : state.failure);
       setBusy(false);
-      if (!failure) {
-        if (tx.noteImageName) noteNamesByFile.set(tx.file, tx.noteImageName);
-        if (tx.notes.length) notesByFile.set(tx.file, tx.notes);
-        else notesByFile.delete(tx.file);
+      if (ok) {
+        if (state.noteImageName) noteNamesByFile.set(state.file, state.noteImageName);
+        if (state.notes.length) notesByFile.set(state.file, state.notes);
+        else notesByFile.delete(state.file);
         setSelected(null);
       }
-      tx.resolve(!failure);
+      current.resolve(ok);
     }
-    function fail(tx, failure) {
-      if (transaction.current !== tx || tx.failure) return;
-      clearTimeout(tx.timer);
-      tx.failure = failure;
-      setError(failure);
+    function perform(command, current) {
+      if (command.type === "armTimer") {
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = setTimeout(() => {
+          if (transaction.current === current) dispatch({ type: "timeout", timer: command.timer, context: context() });
+        }, command.ms);
+      } else if (command.type === "clearTimer") {
+        if (timer.current) clearTimeout(timer.current);
+        timer.current = null;
+      } else if (command.type === "addFile") {
+        try {
+          latest.current.onAddFiles([command.file]);
+        } catch {
+          dispatch({ type: "addFailed", context: context() });
+        }
+      } else if (command.type === "removeAttachment") {
+        latest.current.onRemoveAttachment(command.id);
+      } else if (command.type === "insertText") {
+        const ok = Boolean(latest.current.inputActions?.insertText(command.text, command.span));
+        dispatch({ type: "insertResult", ok, context: context() });
+      } else if (command.type === "finish") {
+        finish(current, command.ok);
+      }
+    }
+    function dispatch(event) {
+      const current = transaction.current;
+      if (!current) return;
+      const before = current.state;
+      const result = step(before, event);
+      current.state = result.state;
+      if (!before.failure && result.state.failure) setError(result.state.failure);
+      for (const command of result.commands) {
+        if (transaction.current !== current) break;
+        perform(command, current);
+      }
     }
     useLayoutEffect3(() => {
-      const tx = transaction.current;
-      if (!tx) return;
-      const next = nextReplacement(tx, latest.current);
-      if (next.kind === "done") return finish(tx);
-      if (next.kind === "rolled-back") return finish(tx, tx.failure);
-      if (next.kind === "error") return fail(tx, next);
-      if (next.kind === "rollback-blocked") tx.rollbackRequested = false;
-      if (next.kind === "rollback") {
-        tx.rollbackRequested = true;
-        onRemoveAttachment(next.id);
-        return;
-      }
-      if (tx.failure || next.kind === "admitting") return;
-      if (!tx.admitted) {
-        tx.admitted = true;
-        clearTimeout(tx.timer);
-        tx.timer = setTimeout(() => fail(tx, { key: "rail.uploadFailed" }), 45e3);
-      }
-      if (next.kind === "remove-original") {
-        if (tx.noteText && !tx.notesInserted) {
-          if (!latest.current.inputActions?.insertText(tx.noteText, tx.noteSpan)) {
-            return fail(tx, { key: "rail.notesInsertFailed" });
-          }
-          tx.notesInserted = true;
-        }
-        tx.removing = true;
-        onRemoveAttachment(tx.originalId);
-      }
+      if (!transaction.current) return;
+      dispatch({ type: "snapshot", context: context() });
     });
     function closeEditor() {
-      if (!transaction.current || transaction.current.failure) {
+      if (!transaction.current || transaction.current.state.failure) {
         setSelected(null);
         setError(null);
       }
@@ -3403,24 +3505,17 @@ function createRail(React2, createPortal3, readFileDrag) {
       setError(null);
       setBusy(true);
       return new Promise((resolve) => {
-        const tx = {
+        const started = begin({
           file: output,
           notes,
           noteImageName,
           noteText: insertion?.text ?? "",
           noteSpan: insertion?.span,
-          originalId: selected.id,
-          admitted: false,
-          removing: false,
-          resolve
-        };
-        transaction.current = tx;
-        tx.timer = setTimeout(() => fail(tx, { key: "rail.notAdded" }), 1500);
-        try {
-          onAddFiles([output]);
-        } catch {
-          fail(tx, { key: "rail.notAdded" });
-        }
+          originalId: selected.id
+        });
+        const current = { state: started.state, resolve };
+        transaction.current = current;
+        for (const command of started.commands) perform(command, current);
       });
     }
     const action = (Icon2, label, onClick, disabled) => h3("button", {
