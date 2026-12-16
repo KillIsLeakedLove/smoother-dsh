@@ -289,13 +289,29 @@ test('zoom raises the backing-store cap up to the source pixels and the hard sid
   assert.deepEqual(previewSize(300, 200, 4), { width: 300, height: 200 })
 })
 
-test('comment text inserts at a collapsed detect-coordinate caret without replacing a selection', () => {
-  const insertion = commentInsertion('Latest image comments', '@a-long-reference-chip', { start: 1, end: 2, draftRev: 7 })
+test('comment blocks insert at a collapsed detect-coordinate caret without replacing a selection', () => {
+  const insertion = commentInsertion('Latest image comments', '@a-long-reference-chip', { start: 1, end: 2, draftRev: 7 }, 'sample.png')
   assert.deepEqual(insertion, {
-    text: '\n\nLatest image comments\n\n',
+    text: '\n\n【Smoother DSH 图片批注："sample.png"】\nLatest image comments\n【/Smoother DSH 图片批注："sample.png"】\n\n',
     span: { start: 2, end: 2, draftRev: 7 },
   })
 })
+
+test('re-editing replaces the image block and updates its filename', () => {
+  const draft = 'Please inspect this.\n\n【Smoother DSH 图片批注："old.png"】\nold notes\n【/Smoother DSH 图片批注："old.png"】\n\n';
+  const insertion = commentInsertion('new notes', draft, { start: draft.length, end: draft.length, draftRev: 8 }, 'new.png', 'old.png');
+  assert.equal(insertion.text, '【Smoother DSH 图片批注："new.png"】\nnew notes\n【/Smoother DSH 图片批注："new.png"】\n\n');
+  assert.equal(draft.slice(insertion.span.start, insertion.span.end), '【Smoother DSH 图片批注："old.png"】\nold notes\n【/Smoother DSH 图片批注："old.png"】\n\n');
+  assert.equal(commentInsertion('new notes', draft, { start: draft.length, end: draft.length }, 'new.png', 'old.png').span.start, insertion.span.start);
+});
+
+test('removing the last point note deletes its entire managed block', () => {
+  const draft = 'Please inspect this.\n\n【Smoother DSH 图片批注："sample.png"】\nold notes\n【/Smoother DSH 图片批注："sample.png"】\n\n';
+  const removal = commentInsertion('', draft, { start: draft.length, end: draft.length }, 'sample.png');
+  assert.equal(draft.slice(removal.span.start, removal.span.end), '\n\n【Smoother DSH 图片批注："sample.png"】\nold notes\n【/Smoother DSH 图片批注："sample.png"】\n\n');
+  assert.equal(removal.text, '');
+  assert.equal(commentInsertion('', 'ordinary draft', { start: 0, end: 0 }, 'sample.png'), null);
+});
 
 function image(type, parts, name = 'test') {
   return new File(parts, name, { type })

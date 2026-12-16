@@ -56,6 +56,15 @@ test('inserts notes before removing the original, and waits for the insert resul
   assert.equal(result.state.removing, true);
 });
 
+test('removes a managed notes block before removing the original image', () => {
+  const withRemovedNotes = { ...input, noteText: '', noteSpan: { from: 3, to: 20 } };
+  let result = snapshot(begin(withRemovedNotes).state, { uploads: ready });
+  assert.deepEqual(result.commands.map(command => command.type), ['clearTimer', 'armTimer', 'insertText']);
+  assert.equal(result.commands[2].text, '');
+  result = step(result.state, { type: 'insertResult', ok: true, context: context({ uploads: ready }) });
+  assert.deepEqual(result.commands, [{ type: 'removeAttachment', id: original.id }]);
+});
+
 test('a failed note insertion rolls back the edited file instead of removing the original', () => {
   let result = snapshot(begin({ ...input, noteText: 'look here' }).state, { uploads: ready });
   result = step(result.state, { type: 'insertResult', ok: false, context: context({ uploads: ready }) });

@@ -1512,7 +1512,7 @@ var import_react_dom2 = require("react-dom");
 var en_default = {
   meta: {
     title: "Chat image editor",
-    description: "Select an unsent still image to annotate or crop it. Point comments add coordinates and text to the message draft without painting the text into the image. Supports still PNG, JPEG, and WebP; edits replace the draft image once ready and never send the message."
+    description: "Select an unsent still image to annotate or crop it. Point comments add a marked, replaceable block with coordinates and text to the message draft without painting the text into the image. Supports still PNG, JPEG, and WebP; edits replace the draft image once ready and never send the message."
   },
   ui: {
     "rail.attachments": "Draft attachments",
@@ -1564,7 +1564,7 @@ var en_default = {
     "editor.lineHelp": "Drag to draw a straight line. Press Enter or Space to set the start, move with the arrow keys, then press Enter or Space to finish.",
     "editor.textLabel": "Point note",
     "editor.textPlaceholder": "Add a point note\u2026",
-    "editor.textHelp": "Click an empty spot to add a point; drag a numbered point to move it, or click to expand or collapse its note. Notes go into the message draft, not the image. Enter saves; Shift+Enter adds a line.",
+    "editor.textHelp": "Click an empty spot to add a point; drag a numbered point to move it, or click to expand or collapse its note. Notes go into a marked block in the message draft, not the image; re-editing replaces the block and removing all notes deletes it. Enter saves; Shift+Enter adds a line.",
     "editor.noteMarker": "Image note {number}; use arrow keys to move",
     "editor.noteMarkerHelp": "Drag or use the arrow keys to move; hold Shift for fine movement. Click to expand or collapse the note.",
     "editor.noteMoved": "Image note {number} moved.",
@@ -1585,7 +1585,7 @@ var en_default = {
 var zh_default = {
   meta: {
     title: "\u804A\u5929\u56FE\u7247\u7F16\u8F91",
-    description: "\u70B9\u5F85\u53D1\u9001\u7684\u9759\u6001\u56FE\u7247\u7F29\u7565\u56FE\u5373\u53EF\u6807\u6CE8\u548C\u88C1\u526A\u3002\u70B9\u4F4D\u5907\u6CE8\u4F1A\u4EE5\u5750\u6807\u548C\u6587\u5B57\u5199\u5165\u804A\u5929\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u70D9\u8FDB\u56FE\u7247\u3002\u652F\u6301\u9759\u6001 PNG\u3001JPEG\u3001WebP\uFF1B\u7F16\u8F91\u7248\u786E\u8BA4\u53EF\u7528\u540E\u66FF\u6362\u8349\u7A3F\u56FE\u7247\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u3002"
+    description: "\u70B9\u5F85\u53D1\u9001\u7684\u9759\u6001\u56FE\u7247\u7F29\u7565\u56FE\u5373\u53EF\u6807\u6CE8\u548C\u88C1\u526A\u3002\u70B9\u4F4D\u5907\u6CE8\u4F1A\u4EE5\u5E26\u8FB9\u754C\u3001\u53EF\u66F4\u65B0\u7684\u5185\u5BB9\u5757\u5199\u5165\u804A\u5929\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u70D9\u8FDB\u56FE\u7247\u3002\u652F\u6301\u9759\u6001 PNG\u3001JPEG\u3001WebP\uFF1B\u7F16\u8F91\u7248\u786E\u8BA4\u53EF\u7528\u540E\u66FF\u6362\u8349\u7A3F\u56FE\u7247\uFF0C\u4E0D\u4F1A\u81EA\u52A8\u53D1\u9001\u3002"
   },
   ui: {
     "rail.attachments": "\u5F85\u53D1\u9001\u9644\u4EF6",
@@ -1637,7 +1637,7 @@ var zh_default = {
     "editor.lineHelp": "\u62D6\u52A8\u7ED8\u5236\u76F4\u7EBF\uFF1B\u6309 Enter \u6216\u7A7A\u683C\u786E\u5B9A\u8D77\u70B9\uFF0C\u7528\u65B9\u5411\u952E\u79FB\u52A8\u5149\u6807\uFF0C\u518D\u6309 Enter \u6216\u7A7A\u683C\u5B8C\u6210\u3002",
     "editor.textLabel": "\u70B9\u4F4D\u5907\u6CE8",
     "editor.textPlaceholder": "\u6DFB\u52A0\u70B9\u4F4D\u5907\u6CE8\u2026",
-    "editor.textHelp": "\u5728\u56FE\u7247\u7A7A\u767D\u5904\u70B9\u51FB\u6DFB\u52A0\u70B9\u4F4D\uFF1B\u62D6\u52A8\u7F16\u53F7\u70B9\u4F4D\u53EF\u79FB\u52A8\uFF0C\u70B9\u51FB\u53EF\u5C55\u5F00\u6216\u6536\u8D77\u5907\u6CE8\u6846\u3002\u5907\u6CE8\u4F1A\u5199\u5165\u804A\u5929\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u7ED8\u5236\u8FDB\u56FE\u7247\u3002Enter \u4FDD\u5B58\uFF0CShift+Enter \u6362\u884C\u3002",
+    "editor.textHelp": "\u5728\u56FE\u7247\u7A7A\u767D\u5904\u70B9\u51FB\u6DFB\u52A0\u70B9\u4F4D\uFF1B\u62D6\u52A8\u7F16\u53F7\u70B9\u4F4D\u53EF\u79FB\u52A8\uFF0C\u70B9\u51FB\u53EF\u5C55\u5F00\u6216\u6536\u8D77\u5907\u6CE8\u6846\u3002\u5907\u6CE8\u4F1A\u5199\u5165\u804A\u5929\u8349\u7A3F\u4E2D\u7684\u72EC\u7ACB\u5185\u5BB9\u5757\uFF0C\u4E0D\u4F1A\u7ED8\u5236\u8FDB\u56FE\u7247\uFF1B\u91CD\u65B0\u7F16\u8F91\u4F1A\u66F4\u65B0\u539F\u5757\uFF0C\u5220\u9664\u5168\u90E8\u5907\u6CE8\u4F1A\u79FB\u9664\u6574\u5757\u3002Enter \u4FDD\u5B58\uFF0CShift+Enter \u6362\u884C\u3002",
     "editor.noteMarker": "\u70B9\u4F4D\u5907\u6CE8 {number}\uFF0C\u6309\u65B9\u5411\u952E\u79FB\u52A8",
     "editor.noteMarkerHelp": "\u62D6\u52A8\u6216\u4F7F\u7528\u65B9\u5411\u952E\u79FB\u52A8\uFF1BShift+\u65B9\u5411\u952E\u5FAE\u8C03\uFF1B\u70B9\u51FB\u70B9\u4F4D\u5C55\u5F00\u6216\u6536\u8D77\u5907\u6CE8\u6846\u3002",
     "editor.noteMoved": "\u70B9\u4F4D\u5907\u6CE8 {number} \u5DF2\u79FB\u52A8\u3002",
@@ -2106,19 +2106,61 @@ function scrollbarGutter() {
   }
   return scrollbarSide;
 }
-function commentInsertion(text, draft, span) {
+var noteBlockEnd = (imageName) => `\u3010/Smoother DSH \u56FE\u7247\u6279\u6CE8\uFF1A${JSON.stringify(imageName)}\u3011`;
+var noteBlockStart = (imageName) => `\u3010Smoother DSH \u56FE\u7247\u6279\u6CE8\uFF1A${JSON.stringify(imageName)}\u3011`;
+function findNoteBlock(draft, imageNames) {
+  for (const imageName of imageNames) {
+    const startMarker = noteBlockStart(imageName);
+    const start = draft.indexOf(startMarker);
+    if (start < 0) continue;
+    const endMarker = noteBlockEnd(imageName);
+    const markerEnd = draft.indexOf(endMarker, start + startMarker.length);
+    if (markerEnd < 0) continue;
+    let end = markerEnd + endMarker.length;
+    let trailing = "";
+    while (draft[end] === "\n" && trailing.length < 2) trailing += draft[end++];
+    if (!trailing.length && draft.slice(end, end + 2) === "\r\n") {
+      trailing = "\r\n";
+      end += 2;
+    }
+    if (trailing === "\r\n" && draft.slice(end, end + 2) === "\r\n") {
+      trailing += "\r\n";
+      end += 2;
+    }
+    return { start, end, trailing };
+  }
+  return null;
+}
+function commentInsertion(text, draft, span, imageName, previousName = "") {
+  const existing = findNoteBlock(draft, [...new Set([imageName, previousName].filter(Boolean))]);
+  if (existing) {
+    if (!text) {
+      let start = existing.start;
+      const separator = draft.slice(start - 4, start) === "\r\n\r\n" ? "\r\n\r\n" : draft.slice(Math.max(0, start - 2), start);
+      if ((separator === "\n\n" || separator === "\r\n\r\n") && draft.slice(0, start - separator.length).trim()) start -= separator.length;
+      const before = draft.slice(0, start);
+      const after = draft.slice(existing.end);
+      return { text: before.trim() && after.trim() ? "\n\n" : "", span: { ...span, start, end: existing.end } };
+    }
+    return { text: `${noteBlockStart(imageName)}
+${text}
+${noteBlockEnd(imageName)}${existing.trailing}`, span: { ...span, start: existing.start, end: existing.end } };
+  }
+  if (!text) return null;
   return {
-    text: `${draft.trim() ? "\n\n" : ""}${text}
+    text: `${draft.trim() ? "\n\n" : ""}${noteBlockStart(imageName)}
+${text}
+${noteBlockEnd(imageName)}
 
 `,
-    span: { ...span, start: span.end, end: span.end }
+    span: span ? { ...span, start: span.end, end: span.end } : null
   };
 }
 function noteContext(notes, imageName, previousName = "") {
   const name = JSON.stringify(imageName);
   const renamed = previousName && previousName !== imageName ? ` (renamed from ${JSON.stringify(previousName)})` : "";
   const header = `Latest point comments for image ${name}${renamed} (complete list; it replaces earlier comments for this image):`;
-  if (!notes.length) return `${header} none. Ignore any earlier comments for this image.`;
+  if (!notes.length) return "";
   const lines = notes.map((note, index) => {
     const x = (note.a.x / note.view.width * 100).toFixed(1);
     const y = (note.a.y / note.view.height * 100).toFixed(1);
@@ -2949,7 +2991,7 @@ function advance(state, context, commands = []) {
       commands.push({ type: "clearTimer" }, { type: "armTimer", timer: "upload", ms: UPLOAD_TIMEOUT });
     }
     if (next.kind === "waiting") return { state: s, commands };
-    if (s.noteText && !s.notesInserted) {
+    if ((s.noteText || s.noteSpan) && !s.notesInserted) {
       if (!s.inserting) {
         s = { ...s, inserting: true };
         commands.push({ type: "insertText", text: s.noteText, span: s.noteSpan });
@@ -3698,11 +3740,11 @@ function createRail(React2, createPortal3, readFileDrag) {
       const includeComments = commentsChanged || notes.length > 0 && noteImageName !== previousName;
       const comments = includeComments ? noteContext(notes, noteImageName, previousName) : "";
       const actions = latest.current.inputActions;
-      if (comments && !actions) {
+      const insertion = includeComments ? commentInsertion(comments, latest.current.draft, actions?.captureInsertion?.(), noteImageName, previousName) : null;
+      if (insertion && !actions) {
         setError({ key: "rail.notesUnavailable" });
         return Promise.resolve(false);
       }
-      const insertion = comments && commentInsertion(comments, latest.current.draft, actions.captureInsertion());
       setError(null);
       setBusy(true);
       return new Promise((resolve) => {

@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Chat image editor",
-    "description": "Select an unsent still image to annotate or crop it. Point comments add coordinates and text to the message draft without painting the text into the image. Supports still PNG, JPEG, and WebP; edits replace the draft image once ready and never send the message."
+    "description": "Select an unsent still image to annotate or crop it. Point comments add a marked, replaceable block with coordinates and text to the message draft without painting the text into the image. Supports still PNG, JPEG, and WebP; edits replace the draft image once ready and never send the message."
   },
   "ui": {
     "rail.attachments": "Draft attachments",
@@ -53,7 +53,7 @@
     "editor.lineHelp": "Drag to draw a straight line. Press Enter or Space to set the start, move with the arrow keys, then press Enter or Space to finish.",
     "editor.textLabel": "Point note",
     "editor.textPlaceholder": "Add a point note…",
-    "editor.textHelp": "Click an empty spot to add a point; drag a numbered point to move it, or click to expand or collapse its note. Notes go into the message draft, not the image. Enter saves; Shift+Enter adds a line.",
+    "editor.textHelp": "Click an empty spot to add a point; drag a numbered point to move it, or click to expand or collapse its note. Notes go into a marked block in the message draft, not the image; re-editing replaces the block and removing all notes deletes it. Enter saves; Shift+Enter adds a line.",
     "editor.noteMarker": "Image note {number}; use arrow keys to move",
     "editor.noteMarkerHelp": "Drag or use the arrow keys to move; hold Shift for fine movement. Click to expand or collapse the note.",
     "editor.noteMoved": "Image note {number} moved.",

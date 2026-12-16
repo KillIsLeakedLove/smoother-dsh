@@ -86,7 +86,7 @@ function advance(state, context, commands = []) {
       commands.push({ type: 'clearTimer' }, { type: 'armTimer', timer: 'upload', ms: UPLOAD_TIMEOUT })
     }
     if (next.kind === 'waiting') return { state: s, commands }
-    if (s.noteText && !s.notesInserted) {
+    if ((s.noteText || s.noteSpan) && !s.notesInserted) {
       if (!s.inserting) {
         s = { ...s, inserting: true }
         commands.push({ type: 'insertText', text: s.noteText, span: s.noteSpan })

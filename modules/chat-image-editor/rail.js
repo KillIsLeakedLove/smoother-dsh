@@ -296,11 +296,11 @@ export function createRail(React, createPortal, readFileDrag) {
       const includeComments = commentsChanged || (notes.length > 0 && noteImageName !== previousName);
       const comments = includeComments ? noteContext(notes, noteImageName, previousName) : '';
       const actions = latest.current.inputActions;
-      if (comments && !actions) {
+      const insertion = includeComments ? commentInsertion(comments, latest.current.draft, actions?.captureInsertion?.(), noteImageName, previousName) : null;
+      if (insertion && !actions) {
         setError({ key: 'rail.notesUnavailable' });
         return Promise.resolve(false);
       }
-      const insertion = comments && commentInsertion(comments, latest.current.draft, actions.captureInsertion());
       setError(null);
       setBusy(true);
       return new Promise(resolve => {

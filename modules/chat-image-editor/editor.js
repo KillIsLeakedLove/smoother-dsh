@@ -65,19 +65,52 @@ function scrollbarGutter() {
   return scrollbarSide
 }
 
-export function commentInsertion(text, draft, span) {
-  return {
-    text: `${draft.trim() ? '\n\n' : ''}${text}\n\n`,
-    span: { ...span, start: span.end, end: span.end },
+const noteBlockEnd = imageName => `【/Smoother DSH 图片批注：${JSON.stringify(imageName)}】`
+const noteBlockStart = imageName => `【Smoother DSH 图片批注：${JSON.stringify(imageName)}】`
+
+function findNoteBlock(draft, imageNames) {
+  for (const imageName of imageNames) {
+    const startMarker = noteBlockStart(imageName)
+    const start = draft.indexOf(startMarker)
+    if (start < 0) continue
+    const endMarker = noteBlockEnd(imageName)
+    const markerEnd = draft.indexOf(endMarker, start + startMarker.length)
+    if (markerEnd < 0) continue
+    let end = markerEnd + endMarker.length
+    let trailing = ''
+    while (draft[end] === '\n' && trailing.length < 2) trailing += draft[end++]
+    if (!trailing.length && draft.slice(end, end + 2) === '\r\n') { trailing = '\r\n'; end += 2 }
+    if (trailing === '\r\n' && draft.slice(end, end + 2) === '\r\n') { trailing += '\r\n'; end += 2 }
+    return { start, end, trailing }
   }
+  return null
 }
 
+export function commentInsertion(text, draft, span, imageName, previousName = '') {
+  const existing = findNoteBlock(draft, [...new Set([imageName, previousName].filter(Boolean))])
+  if (existing) {
+    if (!text) {
+      let start = existing.start
+      const separator = draft.slice(start - 4, start) === '\r\n\r\n' ? '\r\n\r\n' : draft.slice(Math.max(0, start - 2), start)
+      if ((separator === '\n\n' || separator === '\r\n\r\n') && draft.slice(0, start - separator.length).trim()) start -= separator.length
+      const before = draft.slice(0, start)
+      const after = draft.slice(existing.end)
+      return { text: before.trim() && after.trim() ? '\n\n' : '', span: { ...span, start, end: existing.end } }
+    }
+    return { text: `${noteBlockStart(imageName)}\n${text}\n${noteBlockEnd(imageName)}${existing.trailing}`, span: { ...span, start: existing.start, end: existing.end } }
+  }
+  if (!text) return null
+  return {
+    text: `${draft.trim() ? '\n\n' : ''}${noteBlockStart(imageName)}\n${text}\n${noteBlockEnd(imageName)}\n\n`,
+    span: span ? { ...span, start: span.end, end: span.end } : null,
+  }
+}
 
 export function noteContext(notes, imageName, previousName = '') {
   const name = JSON.stringify(imageName)
   const renamed = previousName && previousName !== imageName ? ` (renamed from ${JSON.stringify(previousName)})` : ''
   const header = `Latest point comments for image ${name}${renamed} (complete list; it replaces earlier comments for this image):`
-  if (!notes.length) return `${header} none. Ignore any earlier comments for this image.`
+  if (!notes.length) return ''
   const lines = notes.map((note, index) => {
     const x = (note.a.x / note.view.width * 100).toFixed(1)
     const y = (note.a.y / note.view.height * 100).toFixed(1)
