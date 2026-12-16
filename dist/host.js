@@ -19987,6 +19987,18 @@ function createContextWindow(ctx, getBaseline, saveBaseline, field = "contextWin
   };
 }
 
+// modules/composer-sliders/compaction-threshold.js
+var isRatio = (value) => Number.isFinite(value) && value > 0 && value <= 1;
+var isTokens = (value) => Number.isInteger(value) && value >= 0;
+function pressureThreshold(window, output2, policy) {
+  if (!isTokens(window) || !isTokens(output2) || policy?.auto !== true || !isRatio(policy.ratio) || !isTokens(policy.headroom) || policy.retainRatio === void 0 === (policy.retainTokens === void 0)) return null;
+  const budget = window - output2;
+  const threshold = Math.floor(Math.min(window * policy.ratio, budget - policy.headroom));
+  const retained = policy.retainRatio === void 0 ? policy.retainTokens : isRatio(policy.retainRatio) && policy.retainRatio < policy.ratio ? Math.floor(budget * policy.retainRatio) : null;
+  return isTokens(retained) && retained < threshold ? threshold : null;
+}
+var fitsBudget = (window, output2, policy) => window > output2 && (!policy?.auto || pressureThreshold(window, output2, policy) !== null);
+
 // modules/composer-sliders/compaction-policy.js
 var PRESET = "@deepseek-ai/dsh-agent-preset";
 var BASIC = "@deepseek-ai/dsh-compaction-basic";
@@ -19994,8 +20006,6 @@ var ORIGINAL = Symbol.for("cordis.original");
 var STOPS2 = Array.from({ length: 11 }, (_, index) => (50 + index * 5) / 100);
 var record3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value) && !Object.hasOwn(value, "__jsExpr");
 var nonempty = (value) => typeof value === "string" && value.length > 0;
-var isRatio = (value) => Number.isFinite(value) && value > 0 && value <= 1;
-var isTokens = (value) => Number.isInteger(value) && value >= 0;
 var enabled = (row) => row.disabled == null || row.disabled === false;
 var fields = new Map(Object.entries({
   thresholdRatio: isRatio,
@@ -20141,13 +20151,6 @@ async function setCompaction(ctx, agent, provider, model, ratio, expectedRatio, 
     throw new ContextWindowError("DeepSeek Harness could not save the compaction ratio. Check the preset settings.");
   }
 }
-function pressureThreshold(window, output2, policy) {
-  if (!isTokens(window) || !isTokens(output2) || policy?.auto !== true || !isRatio(policy.ratio) || !isTokens(policy.headroom) || policy.retainRatio === void 0 === (policy.retainTokens === void 0)) return null;
-  const budget = window - output2;
-  const threshold = Math.floor(Math.min(window * policy.ratio, budget - policy.headroom));
-  const retained = policy.retainRatio === void 0 ? policy.retainTokens : isRatio(policy.retainRatio) && policy.retainRatio < policy.ratio ? Math.floor(budget * policy.retainRatio) : null;
-  return isTokens(retained) && retained < threshold ? threshold : null;
-}
 
 // modules/composer-sliders/preferences.js
 function preferenceKey(provider, model) {
@@ -20250,8 +20253,7 @@ async function apply(ctx) {
   const readLimits = async (agent, provider, model, input2) => {
     const compaction = readCompaction(ctx, agent, provider, model);
     const explicit = agent?.options?.maxTokens;
-    const fits = (window, output3, policy) => window > output3 && (!policy?.auto || pressureThreshold(window, output3, policy) !== null);
-    const usable = (window, output3) => fits(window, explicit ?? output3, compaction.active) && fits(window, output3, compaction.next);
+    const usable = (window, output3) => fitsBudget(window, explicit ?? output3, compaction.active) && fitsBudget(window, output3, compaction.next);
     if (input2?.action === "context") await contextWindow.set(provider, model, input2.window, input2.expectedCurrent, usable);
     if (input2?.action === "output") await outputLimit.set(provider, model, input2.maxTokens, input2.expectedCurrent, usable);
     const [context, output2] = await Promise.all([
@@ -20259,7 +20261,7 @@ async function apply(ctx) {
       outputLimit.read(provider, model, usable)
     ]);
     const configuredOutput = output2.current ?? (context.current !== null ? 0 : null);
-    const validRatio = (policy) => context.current !== null && configuredOutput !== null && fits(context.current, configuredOutput, policy);
+    const validRatio = (policy) => context.current !== null && configuredOutput !== null && fitsBudget(context.current, configuredOutput, policy);
     if (input2?.action === "threshold") {
       await setCompaction(ctx, agent, provider, model, input2.ratio, input2.expectedRatio, validRatio);
       return readLimits(agent, provider, model);

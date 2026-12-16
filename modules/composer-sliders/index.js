@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { createContextWindow, ContextWindowError } from './context-window.js';
-import { pressureThreshold, readCompaction, setCompaction } from './compaction-policy.js';
+import { readCompaction, setCompaction } from './compaction-policy.js';
+import { fitsBudget } from './compaction-threshold.js';
 import { preferenceKey, registerNewSessionDefaults } from './preferences.js';
 
 export const inject = ['connection', 'agents', 'llm', 'settings', 'configEditor', 'storageDomain'];
@@ -62,17 +63,15 @@ export async function apply(ctx) {
   const readLimits = async (agent, provider, model, input) => {
     const compaction = readCompaction(ctx, agent, provider, model);
     const explicit = agent?.options?.maxTokens;
-    const fits = (window, output, policy) => window > output
-      && (!policy?.auto || pressureThreshold(window, output, policy) !== null);
-    const usable = (window, output) => fits(window, explicit ?? output, compaction.active)
-      && fits(window, output, compaction.next);
+    const usable = (window, output) => fitsBudget(window, explicit ?? output, compaction.active)
+      && fitsBudget(window, output, compaction.next);
     if (input?.action === 'context') await contextWindow.set(provider, model, input.window, input.expectedCurrent, usable);
     if (input?.action === 'output') await outputLimit.set(provider, model, input.maxTokens, input.expectedCurrent, usable);
     const [context, output] = await Promise.all([
       contextWindow.read(provider, model, usable), outputLimit.read(provider, model, usable),
     ]);
     const configuredOutput = output.current ?? (context.current !== null ? 0 : null);
-    const validRatio = policy => context.current !== null && configuredOutput !== null && fits(context.current, configuredOutput, policy);
+    const validRatio = policy => context.current !== null && configuredOutput !== null && fitsBudget(context.current, configuredOutput, policy);
     if (input?.action === 'threshold') {
       await setCompaction(ctx, agent, provider, model, input.ratio, input.expectedRatio, validRatio);
       return readLimits(agent, provider, model);

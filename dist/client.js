@@ -324,6 +324,17 @@ function matchesQuery(value, query) {
   return index === needle.length;
 }
 
+// modules/composer-sliders/compaction-threshold.js
+var isRatio = (value) => Number.isFinite(value) && value > 0 && value <= 1;
+var isTokens = (value) => Number.isInteger(value) && value >= 0;
+function pressureThreshold(window2, output, policy) {
+  if (!isTokens(window2) || !isTokens(output) || policy?.auto !== true || !isRatio(policy.ratio) || !isTokens(policy.headroom) || policy.retainRatio === void 0 === (policy.retainTokens === void 0)) return null;
+  const budget = window2 - output;
+  const threshold = Math.floor(Math.min(window2 * policy.ratio, budget - policy.headroom));
+  const retained = policy.retainRatio === void 0 ? policy.retainTokens : isRatio(policy.retainRatio) && policy.retainRatio < policy.ratio ? Math.floor(budget * policy.retainRatio) : null;
+  return isTokens(retained) && retained < threshold ? threshold : null;
+}
+
 // modules/composer-sliders/client.js
 var NS = "local-composer-sliders";
 var SLOT = "conversation.input.model";
@@ -823,14 +834,6 @@ function BudgetField({
     })
   );
 }
-function estimateCompaction(policy, window2, output) {
-  if (!policy?.auto || ![window2, output, policy.ratio, policy.headroom].every(Number.isFinite)) return null;
-  const input = window2 - output;
-  const pressure = input - policy.headroom;
-  const threshold = Math.floor(Math.min(window2 * policy.ratio, pressure));
-  if (pressure <= 0 || threshold <= 0 || policy.retainTokens >= threshold || Math.floor(policy.retainRatio * input) >= threshold) return null;
-  return threshold;
-}
 function BudgetControls({ id, t, data, status, pending, locked, busy, help, setHelp, onCommit }) {
   const [preview, setPreview] = (0, import_react3.useState)(null);
   const { context, output, compaction } = data ?? {};
@@ -878,8 +881,8 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
   const futureOutput = maxTokens ?? (output?.current === null && context?.current != null ? 0 : null);
   const effectiveOutput = output?.hasSessionOverride ? output.effective : changed?.field === "output" && changed.value !== null ? futureOutput : output?.effective === void 0 ? futureOutput : output.effective;
   const gated = active?.auto === false;
-  const currentThreshold = estimateCompaction(active, window2, effectiveOutput);
-  const nextThreshold = estimateCompaction(next, window2, futureOutput);
+  const currentThreshold = pressureThreshold(window2, effectiveOutput, active);
+  const nextThreshold = pressureThreshold(window2, futureOutput, next);
   const showNext = next && (changed?.field === "threshold" || active?.ratio !== next.ratio || active?.auto !== next.auto || currentThreshold !== nextThreshold);
   const summary = (label, policy, reservation, threshold) => (0, import_react3.createElement)(
     "span",

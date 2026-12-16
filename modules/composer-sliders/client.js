@@ -2,6 +2,7 @@ import { createElement as h, useEffect, useId, useLayoutEffect, useMemo, useRef,
 import { createPortal } from 'react-dom';
 import { RotateCcw } from 'lucide-react';
 import { favoriteKey, hasFavorite, matchesQuery, resolveFavorites, toggleFavorite } from './model-favorites.js';
+import { pressureThreshold } from './compaction-threshold.js';
 const NS = 'local-composer-sliders';
 const SLOT = 'conversation.input.model';
 // The native model seat stays registered and owns its own child slots.
@@ -329,16 +330,6 @@ function BudgetField({ id, label, helpLabel, note, current, shown, stops, disabl
     }));
 }
 
-function estimateCompaction(policy, window, output) {
-  if (!policy?.auto || ![window, output, policy.ratio, policy.headroom].every(Number.isFinite)) return null;
-  const input = window - output;
-  const pressure = input - policy.headroom;
-  const threshold = Math.floor(Math.min(window * policy.ratio, pressure));
-  if (pressure <= 0 || threshold <= 0 || policy.retainTokens >= threshold
-    || Math.floor(policy.retainRatio * input) >= threshold) return null;
-  return threshold;
-}
-
 function BudgetControls({ id, t, data, status, pending, locked, busy, help, setHelp, onCommit }) {
   const [preview, setPreview] = useState(null);
   const { context, output, compaction } = data ?? {};
@@ -374,8 +365,8 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
     : changed?.field === 'output' && changed.value !== null ? futureOutput
     : output?.effective === undefined ? futureOutput : output.effective;
   const gated = active?.auto === false;
-  const currentThreshold = estimateCompaction(active, window, effectiveOutput);
-  const nextThreshold = estimateCompaction(next, window, futureOutput);
+  const currentThreshold = pressureThreshold(window, effectiveOutput, active);
+  const nextThreshold = pressureThreshold(window, futureOutput, next);
   const showNext = next && (changed?.field === 'threshold' || active?.ratio !== next.ratio
     || active?.auto !== next.auto || currentThreshold !== nextThreshold);
   const summary = (label, policy, reservation, threshold) => h('span', { className: 'lcsl-help-case' },

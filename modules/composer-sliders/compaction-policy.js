@@ -1,4 +1,5 @@
 import { ContextWindowError } from './context-window.js'
+import { isRatio, isTokens } from './compaction-threshold.js'
 
 const PRESET = '@deepseek-ai/dsh-agent-preset'
 const BASIC = '@deepseek-ai/dsh-compaction-basic'
@@ -8,8 +9,6 @@ const STOPS = Array.from({ length: 11 }, (_, index) => (50 + index * 5) / 100)
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && !Object.hasOwn(value, '__jsExpr')
 const nonempty = value => typeof value === 'string' && value.length > 0
-const isRatio = value => Number.isFinite(value) && value > 0 && value <= 1
-const isTokens = value => Number.isInteger(value) && value >= 0
 const enabled = row => row.disabled == null || row.disabled === false
 
 const fields = new Map(Object.entries({
@@ -181,16 +180,4 @@ export async function setCompaction(ctx, agent, provider, model, ratio, expected
     if (error instanceof ContextWindowError) throw error
     throw new ContextWindowError('DeepSeek Harness could not save the compaction ratio. Check the preset settings.')
   }
-}
-
-export function pressureThreshold(window, output, policy) {
-  if (!isTokens(window) || !isTokens(output) || policy?.auto !== true || !isRatio(policy.ratio)
-    || !isTokens(policy.headroom) || (policy.retainRatio === undefined) === (policy.retainTokens === undefined)) return null
-  const budget = window - output
-  const threshold = Math.floor(Math.min(window * policy.ratio, budget - policy.headroom))
-  const retained = policy.retainRatio === undefined
-    ? policy.retainTokens
-    : isRatio(policy.retainRatio) && policy.retainRatio < policy.ratio
-      ? Math.floor(budget * policy.retainRatio) : null
-  return isTokens(retained) && retained < threshold ? threshold : null
 }

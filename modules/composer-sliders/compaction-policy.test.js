@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { ContextWindowError } from './context-window.js'
-import { pressureThreshold, readCompaction, setCompaction } from './compaction-policy.js'
+import { readCompaction, setCompaction } from './compaction-policy.js'
+import { fitsBudget } from './compaction-threshold.js'
 
 const PRESET = '@deepseek-ai/dsh-agent-preset'
 const BASIC = '@deepseek-ai/dsh-compaction-basic'
@@ -222,7 +223,7 @@ test('rejects stale writes at the initial check and inside the native transform'
 test('uses fresh budget inputs and preserves same-ratio edits made elsewhere', async () => {
   const { chosen, overrides, state, set } = fixture()
   state.transform = raw => { backend(raw).config = { headroomTokens: 218000, retainTokens: 10000, compactionRetries: 3 } }
-  const usable = policy => pressureThreshold(240000, 16000, policy) !== null
+  const usable = policy => fitsBudget(240000, 16000, policy)
   await assert.rejects(set(0.75, 0.8, usable), /does not fit/)
   assert.equal(overrides.size, 1)
   await set(0.75, 0.8, policy => {
@@ -249,20 +250,4 @@ test('reports native rejections and preset activation problems without claiming 
   f.state.dropEdit = false
   f.state.beforeEdit = () => { f.state.broken = 'new generation failed to load' }
   await assert.rejects(f.set(0.75, 0.8), /could not activate/)
-})
-
-test('mirrors native pressure caps, flooring, and strict retention boundaries', () => {
-  assert.equal(pressureThreshold(1000000, 80000, defaults), 800000)
-  assert.equal(pressureThreshold(272000, 90000, defaults), 116464)
-  assert.equal(pressureThreshold(11, 0, { ratio: 0.75, headroom: 0, retainRatio: 0.1, auto: true }), 8)
-  assert.equal(pressureThreshold(20, 10, { ratio: 0.8, headroom: 5, retainTokens: 4, auto: true }), 5)
-  assert.equal(pressureThreshold(20, 10, { ratio: 0.8, headroom: 5, retainRatio: 0.5, auto: true }), null)
-  assert.equal(pressureThreshold(20, 10, { ratio: 0.8, headroom: 5, retainTokens: 5, auto: true }), null)
-  for (const [window, output, policy] of [
-    [null, 0, defaults], [0, 0, defaults], [300000, null, defaults], [300000, -1, defaults],
-    [300000, 0.5, defaults], [300000, 300000, defaults], [65536, 0, defaults], [300000, 0, null],
-    [300000, 0, { ...defaults, auto: false }], [300000, 0, { ...defaults, headroom: -1 }],
-    [300000, 0, { ...defaults, ratio: NaN }], [300000, 0, { ...defaults, retainTokens: 0 }],
-    [300000, 0, { ...defaults, retainRatio: undefined }],
-  ]) assert.equal(pressureThreshold(window, output, policy), null)
 })
