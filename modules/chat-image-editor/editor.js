@@ -1,10 +1,10 @@
-import { ArrowUpRight, Check, Circle, Crop, Hand, MessageSquarePlus, Minus, Pencil, Plus, Square, Undo2, X } from 'lucide-react'
-import { clampPoint, colors, createEditorDocument, cropBounds, directions, previewSize, snapshot as documentSnapshot, step as editorStep } from './editor-document.js'
+import { ArrowUpRight, Check, Circle, Crop, Hand, MessageSquarePlus, Minus, Pencil, Plus, Slash, Square, Undo2, X } from 'lucide-react'
+import { clampPoint, colors, createEditorDocument, cropBounds, directions, previewSize, snapshot as documentSnapshot, step as editorStep, strokeWidthRange } from './editor-document.js'
 
 const MAX_ZOOM = 8
 const MAX_EXPORT_SIDE = 8192
 const MAX_EXPORT_PIXELS = 32 * 1024 * 1024
-const tools = { pan: Hand, rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: MessageSquarePlus, crop: Crop }
+const tools = { pan: Hand, rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, line: Slash, freehand: Pencil, text: MessageSquarePlus, crop: Crop }
 const pngSignature = [137, 80, 78, 71, 13, 10, 26, 10]
 const tag = (bytes, offset, length = 4) => String.fromCharCode(...bytes.subarray(offset, offset + length))
 const readBytes = async (file, offset, length) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer())
@@ -106,6 +106,9 @@ function drawAnnotations(ctx, operations) {
       ctx.moveTo(b.x - head * Math.cos(angle - Math.PI / 6), b.y - head * Math.sin(angle - Math.PI / 6))
       ctx.lineTo(b.x, b.y)
       ctx.lineTo(b.x - head * Math.cos(angle + Math.PI / 6), b.y - head * Math.sin(angle + Math.PI / 6))
+    } else if (op.kind === 'line') {
+      ctx.moveTo(a.x, a.y)
+      ctx.lineTo(b.x, b.y)
     } else if (op.points.length === 1) {
       ctx.arc(a.x, a.y, weight / 2, 0, Math.PI * 2)
       ctx.fill()
@@ -223,6 +226,7 @@ export function createEditor(React, createPortal) {
     const draggingNoteId = snap.draggingNoteId
     const tool = doc.tool
     const color = doc.color
+    const strokeWidth = doc.strokeWidth
     const operations = doc.operations
     const size = view && previewSize(view.width, view.height, zoom)
     const locked = busy || saving
@@ -701,6 +705,15 @@ export function createEditor(React, createPortal) {
         }, h('span', { style: { backgroundColor: value, color: ['white', 'yellow'].includes(key) ? '#161616' : '#fff' }, 'aria-hidden': true },
           color === key && h(Check, { size: 14, strokeWidth: 2.5 })))
       })),
+      h('label', { className: 'dsh-ie-stroke', title: label('strokeWidthHelp') },
+        h('span', { 'aria-hidden': true }, label('strokeWidth')),
+        h('input', {
+          type: 'range', min: strokeWidthRange.min, max: strokeWidthRange.max, step: strokeWidthRange.step,
+          value: strokeWidth, disabled: !canDraw || locked || ['crop', 'pan', 'text'].includes(tool),
+          'aria-label': label('strokeWidth'), 'aria-valuetext': `${strokeWidth}×`,
+          onChange: event => send({ type: 'stroke-width', value: Number(event.target.value) }),
+        }),
+        h('output', { 'aria-hidden': true }, `${strokeWidth}×`)),
       button('undo', Undo2, { className: 'dsh-ie-undo', disabled: (!operations.length && !editing) || locked, onClick: () => send({ type: 'undo' }) }),
       h('div', { className: 'dsh-ie-zoom' },
         button('zoomOut', Minus, { disabled: !canDraw || locked || zoom <= 1, onClick: () => applyZoom(zoom / 1.25) }),
@@ -728,7 +741,7 @@ export function createEditor(React, createPortal) {
           }),
           h('div', { className: 'dsh-ie-markers' }, noteMarkers),
           editing && note(editing),
-          h('span', { id: `${id}-help`, className: 'dsh-ie-sr' }, label(tool === 'pan' ? 'panHelp' : tool === 'freehand' ? 'freehandHelp' : tool === 'text' ? 'textHelp' : 'canvasHelp')),
+          h('span', { id: `${id}-help`, className: 'dsh-ie-sr' }, label(tool === 'pan' ? 'panHelp' : tool === 'freehand' ? 'freehandHelp' : tool === 'line' ? 'lineHelp' : tool === 'text' ? 'textHelp' : 'canvasHelp')),
           h('span', { id: `${id}-marker-help`, className: 'dsh-ie-sr' }, label('noteMarkerHelp')))
           : !message && h('span', { className: 'dsh-ie-loading' }, label('loading')))),
     h('div', { role: 'alert', className: 'dsh-ie-error' }, message || ''),

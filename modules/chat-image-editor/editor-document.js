@@ -1,10 +1,12 @@
 // The editor document: the editing session's state and rules. It owns the
 // operations, the cropped view, note editing, in-progress gestures, the
-// keyboard cursor and undo. React measures the DOM, paints snapshots and
-// executes the effects this module returns.
+// keyboard cursor, the stroke width setting and undo. React measures the DOM,
+// paints snapshots and executes the effects this module returns.
 
 export const colors = { red: '#ed3434', yellow: '#ffce3a', green: '#24bf75', blue: '#3079f3', white: '#fff', black: '#161616' }
 export const directions = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] }
+// Multiplier over the view-based default line weight; 1× keeps the original stroke.
+export const strokeWidthRange = { min: 0.5, max: 3, step: 0.25 }
 
 const MAX_PREVIEW_SIDE = 1440
 const MAX_ZOOM_SIDE = 4096
@@ -89,6 +91,7 @@ export function createEditorDocument({ width = null, height = null, initialNotes
     nextNoteId: Math.max(0, ...initialNotes.map(note => note.id || 0)) + 1,
     tool: 'rectangle',
     color: 'red',
+    strokeWidth: 1,
     editing: null,
     pointer: null,
     anchor: null,
@@ -145,10 +148,10 @@ export function snapshot(state) {
 function makeOperation(state, a, b, points) {
   const kind = state.tool
   if (['rectangle', 'ellipse', 'crop'].includes(kind) && (a.x === b.x || a.y === b.y)) return null
-  if (kind === 'arrow' && a.x === b.x && a.y === b.y) return null
+  if ((kind === 'arrow' || kind === 'line') && a.x === b.x && a.y === b.y) return null
   const view = viewOf(state)
   const edge = Math.min(view.width, view.height)
-  return { kind, a, b, points, color: colors[state.color], weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), view }
+  return { kind, a, b, points, color: colors[state.color], weight: Math.max(1, edge / 135 * state.strokeWidth), size: Math.max(8, Math.round(edge / 18)), view }
 }
 
 function resetGesture(state) {
@@ -242,6 +245,12 @@ export function step(state, intent) {
 
     case 'color':
       return state.color === intent.color ? { state, effects: [] } : { state: { ...state, color: intent.color }, effects: [] }
+
+    case 'stroke-width': {
+      if (!Number.isFinite(intent.value)) return { state, effects: [] }
+      const value = Math.min(strokeWidthRange.max, Math.max(strokeWidthRange.min, intent.value))
+      return value === state.strokeWidth ? { state, effects: [] } : { state: { ...state, strokeWidth: value }, effects: [] }
+    }
 
     case 'pointer-down': {
       if (state.pointer) return { state, effects: [] }

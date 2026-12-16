@@ -16,4 +16,4 @@
 
 ## editor document
 
-图片编辑器里尚未保存的编辑内容、当前视图和输入状态：图形与备注操作、正在编辑的备注、指针和键盘手势、撤销以及保存输入。由 `editor-document.js` 的纯状态机（`step(state, intent)`）拥有；React 外壳只测量 DOM、绘制快照并执行它返回的 effects。
+图片编辑器里尚未保存的编辑内容、当前视图和编辑设置：图形与备注操作、正在编辑的备注、指针和键盘手势、当前工具、颜色与线宽、撤销以及保存输入。由 `editor-document.js` 的纯状态机（`step(state, intent)`）拥有；React 外壳只测量 DOM、绘制快照并执行它返回的 effects。

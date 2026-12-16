@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { commentInsertion, exportPng, inspectImageFormat, isEditableImage, noteContext } from './editor.js'
-import { cropBounds, createEditorDocument, previewSize, snapshot as documentSnapshot, step } from './editor-document.js'
+import { cropBounds, createEditorDocument, previewSize, snapshot as documentSnapshot, step, strokeWidthRange } from './editor-document.js'
 
 const viewport = { x: 10, y: 20, width: 30, height: 40 }
 const point = (x, y) => ({ x, y })
@@ -186,6 +186,58 @@ test('keyboard moves the cursor and Enter commits the anchor shape', () => {
   assert.equal(state.draft, null)
 })
 
+test('the line tool draws straight lines in any direction and supports the anchor workflow', () => {
+  let state = newDocument([], 200, 200)
+  state = send(state, { type: 'tool', tool: 'line' })
+  state = send(state, { type: 'pointer-down', pointerId: 1, point: point(10, 90) })
+  state = send(state, { type: 'pointer-move', pointerId: 1, point: point(190, 90), moved: true })
+  assert.equal(state.draft.kind, 'line')
+  state = send(state, { type: 'pointer-up', pointerId: 1, point: point(190, 90), moved: true })
+  assert.equal(state.operations.length, 1)
+  assert.equal(state.operations[0].kind, 'line')
+  assert.deepEqual(state.operations[0].a, point(10, 90))
+  assert.deepEqual(state.operations[0].b, point(190, 90))
+  state = send(state, { type: 'pointer-down', pointerId: 2, point: point(40, 40) })
+  state = send(state, { type: 'pointer-up', pointerId: 2, point: point(40, 40), moved: false })
+  assert.deepEqual(state.anchor, point(40, 40))
+  state = send(state, { type: 'pointer-down', pointerId: 3, point: point(40, 40) })
+  state = send(state, { type: 'pointer-up', pointerId: 3, point: point(40, 40), moved: false })
+  assert.equal(state.operations.length, 1)
+  state = send(state, { type: 'key', key: 'ArrowRight', shiftKey: false, repeat: false, up: false, current: point(40, 40) })
+  assert.equal(state.draft.kind, 'line')
+  state = send(state, { type: 'key', key: 'Enter', shiftKey: false, repeat: false, up: false, current: state.cursor })
+  assert.equal(state.operations.length, 2)
+  assert.deepEqual(state.operations[1].a, point(40, 40))
+  assert.deepEqual(state.operations[1].b, point(45, 40))
+})
+
+test('stroke width scales new shapes, clamps to its range, and leaves existing strokes untouched', () => {
+  const base = 1000 / 135
+  let state = newDocument([], 1000, 1000)
+  state = send(state, { type: 'pointer-down', pointerId: 1, point: point(10, 20) })
+  state = send(state, { type: 'pointer-up', pointerId: 1, point: point(120, 220), moved: true })
+  assert.equal(state.operations[0].weight, base)
+  state = send(state, { type: 'stroke-width', value: 2 })
+  assert.equal(state.strokeWidth, 2)
+  assert.equal(state.operations[0].weight, base)
+  state = send(state, { type: 'pointer-down', pointerId: 2, point: point(30, 30) })
+  state = send(state, { type: 'pointer-move', pointerId: 2, point: point(300, 400), moved: true })
+  assert.equal(state.draft.weight, base * 2)
+  state = send(state, { type: 'pointer-up', pointerId: 2, point: point(300, 400), moved: true })
+  assert.equal(state.operations[1].weight, base * 2)
+  state = send(state, { type: 'stroke-width', value: 0.5 })
+  assert.equal(state.strokeWidth, 0.5)
+  state = send(state, { type: 'pointer-down', pointerId: 3, point: point(50, 50) })
+  state = send(state, { type: 'pointer-move', pointerId: 3, point: point(500, 600), moved: true })
+  assert.equal(state.draft.weight, base * 0.5)
+  assert.equal(state.operations[0].weight, base)
+  assert.equal(state.operations[1].weight, base * 2)
+  state = send(state, { type: 'stroke-width', value: 99 })
+  assert.equal(state.strokeWidth, strokeWidthRange.max)
+  state = send(state, { type: 'stroke-width', value: -1 })
+  assert.equal(state.strokeWidth, strokeWidthRange.min)
+})
+
 test('changing the tool or cancelling a pointer drops an in-progress gesture', () => {
   let state = newDocument()
   state = send(state, { type: 'pointer-down', pointerId: 1, point: point(10, 10) })
@@ -335,6 +387,28 @@ test('PNG export keeps point comments out of the image and preserves the edited 
     assert.equal(canvas.width, 0)
     assert.equal(canvas.height, 0)
     await assert.rejects(exportPng(source, original, { ...viewport, width: 8193 }, []), /Canvas size limit/)
+  } finally {
+    if (documentBefore) Object.defineProperty(globalThis, 'document', documentBefore)
+    else delete globalThis.document
+  }
+})
+
+test('PNG export draws a straight line as one stroke at its stored weight', async () => {
+  const calls = []
+  const ctx = {
+    clearRect() {}, drawImage() {}, translate() {},
+    beginPath() { calls.push('beginPath') },
+    moveTo(x, y) { calls.push(['moveTo', x, y]) },
+    lineTo(x, y) { calls.push(['lineTo', x, y]) },
+    stroke() { calls.push(['stroke', this.lineWidth]) },
+  }
+  const canvas = { getContext: () => ctx, toBlob(callback) { callback(new Blob(['mock PNG'], { type: 'image/png' })) } }
+  const documentBefore = Object.getOwnPropertyDescriptor(globalThis, 'document')
+  globalThis.document = { createElement: () => canvas }
+  try {
+    const line = { kind: 'line', a: point(15, 30), b: point(25, 35), color: '#ed3434', weight: 3 }
+    await exportPng({}, image('image/png', ['unchanged'], 'sample.png'), viewport, [line])
+    assert.deepEqual(calls, ['beginPath', ['moveTo', 15, 30], ['lineTo', 25, 35], ['stroke', 3]])
   } finally {
     if (documentBefore) Object.defineProperty(globalThis, 'document', documentBefore)
     else delete globalThis.document

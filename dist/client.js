@@ -270,25 +270,29 @@ var __iconNode16 = [
 ];
 var RotateCcw = createLucideIcon("rotate-ccw", __iconNode16);
 
+// node_modules/lucide-react/dist/esm/icons/slash.js
+var __iconNode17 = [["path", { d: "M22 2 2 22", key: "y4kqgn" }]];
+var Slash = createLucideIcon("slash", __iconNode17);
+
 // node_modules/lucide-react/dist/esm/icons/square.js
-var __iconNode17 = [
+var __iconNode18 = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
 ];
-var Square = createLucideIcon("square", __iconNode17);
+var Square = createLucideIcon("square", __iconNode18);
 
 // node_modules/lucide-react/dist/esm/icons/undo-2.js
-var __iconNode18 = [
+var __iconNode19 = [
   ["path", { d: "M9 14 4 9l5-5", key: "102s5s" }],
   ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11", key: "f3b9sd" }]
 ];
-var Undo2 = createLucideIcon("undo-2", __iconNode18);
+var Undo2 = createLucideIcon("undo-2", __iconNode19);
 
 // node_modules/lucide-react/dist/esm/icons/x.js
-var __iconNode19 = [
+var __iconNode20 = [
   ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
   ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
 ];
-var X = createLucideIcon("x", __iconNode19);
+var X = createLucideIcon("x", __iconNode20);
 
 // modules/composer-sliders/model-favorites.js
 var collator = new Intl.Collator(void 0, { numeric: true, sensitivity: "base" });
@@ -1538,10 +1542,13 @@ var en_default = {
     "editor.rectangle": "Rectangle",
     "editor.ellipse": "Ellipse",
     "editor.arrow": "Arrow",
+    "editor.line": "Line",
     "editor.freehand": "Freehand",
     "editor.text": "Point note",
     "editor.crop": "Crop",
     "editor.undo": "Undo",
+    "editor.strokeWidth": "Line width",
+    "editor.strokeWidthHelp": "Line width (1\xD7 is the default)",
     "editor.zoomIn": "Zoom in",
     "editor.zoomOut": "Zoom out",
     "editor.zoomReset": "Reset zoom",
@@ -1554,6 +1561,7 @@ var en_default = {
     "editor.canvasHelp": "Use the arrow keys to move the cursor, then Enter or Space to select a point.",
     "editor.panHelp": "Drag the image to move it, or scroll with the arrow keys.",
     "editor.freehandHelp": "Press Enter or Space to start a stroke. Draw with the arrow keys, then press Enter or Space to finish.",
+    "editor.lineHelp": "Drag to draw a straight line. Press Enter or Space to set the start, move with the arrow keys, then press Enter or Space to finish.",
     "editor.textLabel": "Point note",
     "editor.textPlaceholder": "Add a point note\u2026",
     "editor.textHelp": "Click an empty spot to add a point; drag a numbered point to move it, or click to expand or collapse its note. Notes go into the message draft, not the image. Enter saves; Shift+Enter adds a line.",
@@ -1607,10 +1615,13 @@ var zh_default = {
     "editor.rectangle": "\u77E9\u5F62",
     "editor.ellipse": "\u692D\u5706",
     "editor.arrow": "\u7BAD\u5934",
+    "editor.line": "\u76F4\u7EBF",
     "editor.freehand": "\u753B\u7B14",
     "editor.text": "\u70B9\u4F4D\u5907\u6CE8",
     "editor.crop": "\u88C1\u526A",
     "editor.undo": "\u64A4\u9500",
+    "editor.strokeWidth": "\u7EBF\u5BBD",
+    "editor.strokeWidthHelp": "\u7EBF\u5BBD\uFF081\xD7 \u4E3A\u9ED8\u8BA4\u7C97\u7EC6\uFF09",
     "editor.zoomIn": "\u653E\u5927",
     "editor.zoomOut": "\u7F29\u5C0F",
     "editor.zoomReset": "\u91CD\u7F6E\u7F29\u653E",
@@ -1623,6 +1634,7 @@ var zh_default = {
     "editor.canvasHelp": "\u65B9\u5411\u952E\u79FB\u52A8\u5149\u6807\uFF0CEnter \u6216\u7A7A\u683C\u9009\u62E9\u4F4D\u7F6E\u3002",
     "editor.panHelp": "\u62D6\u62FD\u56FE\u7247\u8C03\u6574\u4F4D\u7F6E\uFF0C\u6216\u7528\u65B9\u5411\u952E\u6EDA\u52A8\u3002",
     "editor.freehandHelp": "\u6309 Enter \u6216\u7A7A\u683C\u5F00\u59CB\u753B\u7EBF\uFF0C\u7528\u65B9\u5411\u952E\u753B\u7EBF\uFF0C\u518D\u6309 Enter \u6216\u7A7A\u683C\u7ED3\u675F\u3002",
+    "editor.lineHelp": "\u62D6\u52A8\u7ED8\u5236\u76F4\u7EBF\uFF1B\u6309 Enter \u6216\u7A7A\u683C\u786E\u5B9A\u8D77\u70B9\uFF0C\u7528\u65B9\u5411\u952E\u79FB\u52A8\u5149\u6807\uFF0C\u518D\u6309 Enter \u6216\u7A7A\u683C\u5B8C\u6210\u3002",
     "editor.textLabel": "\u70B9\u4F4D\u5907\u6CE8",
     "editor.textPlaceholder": "\u6DFB\u52A0\u70B9\u4F4D\u5907\u6CE8\u2026",
     "editor.textHelp": "\u5728\u56FE\u7247\u7A7A\u767D\u5904\u70B9\u51FB\u6DFB\u52A0\u70B9\u4F4D\uFF1B\u62D6\u52A8\u7F16\u53F7\u70B9\u4F4D\u53EF\u79FB\u52A8\uFF0C\u70B9\u51FB\u53EF\u5C55\u5F00\u6216\u6536\u8D77\u5907\u6CE8\u6846\u3002\u5907\u6CE8\u4F1A\u5199\u5165\u804A\u5929\u8349\u7A3F\uFF0C\u4E0D\u4F1A\u7ED8\u5236\u8FDB\u56FE\u7247\u3002Enter \u4FDD\u5B58\uFF0CShift+Enter \u6362\u884C\u3002",
@@ -1645,6 +1657,7 @@ var zh_default = {
 // modules/chat-image-editor/editor-document.js
 var colors = { red: "#ed3434", yellow: "#ffce3a", green: "#24bf75", blue: "#3079f3", white: "#fff", black: "#161616" };
 var directions = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] };
+var strokeWidthRange = { min: 0.5, max: 3, step: 0.25 };
 var MAX_PREVIEW_SIDE = 1440;
 var MAX_ZOOM_SIDE = 4096;
 function clampPoint({ x, y }, { x: left, y: top, width, height }) {
@@ -1709,6 +1722,7 @@ function createEditorDocument({ width = null, height = null, initialNotes = [] }
     nextNoteId: Math.max(0, ...initialNotes.map((note) => note.id || 0)) + 1,
     tool: "rectangle",
     color: "red",
+    strokeWidth: 1,
     editing: null,
     pointer: null,
     anchor: null,
@@ -1755,10 +1769,10 @@ function snapshot(state) {
 function makeOperation(state, a, b, points) {
   const kind = state.tool;
   if (["rectangle", "ellipse", "crop"].includes(kind) && (a.x === b.x || a.y === b.y)) return null;
-  if (kind === "arrow" && a.x === b.x && a.y === b.y) return null;
+  if ((kind === "arrow" || kind === "line") && a.x === b.x && a.y === b.y) return null;
   const view = viewOf(state);
   const edge = Math.min(view.width, view.height);
-  return { kind, a, b, points, color: colors[state.color], weight: Math.max(1, edge / 135), size: Math.max(8, Math.round(edge / 18)), view };
+  return { kind, a, b, points, color: colors[state.color], weight: Math.max(1, edge / 135 * state.strokeWidth), size: Math.max(8, Math.round(edge / 18)), view };
 }
 function resetGesture(state) {
   return { ...state, pointer: null, keyboardStroke: null, anchor: null, draft: null };
@@ -1841,6 +1855,11 @@ function step(state, intent) {
       return { state: { ...resetGesture(state), tool: intent.tool }, effects: [] };
     case "color":
       return state.color === intent.color ? { state, effects: [] } : { state: { ...state, color: intent.color }, effects: [] };
+    case "stroke-width": {
+      if (!Number.isFinite(intent.value)) return { state, effects: [] };
+      const value = Math.min(strokeWidthRange.max, Math.max(strokeWidthRange.min, intent.value));
+      return value === state.strokeWidth ? { state, effects: [] } : { state: { ...state, strokeWidth: value }, effects: [] };
+    }
     case "pointer-down": {
       if (state.pointer) return { state, effects: [] };
       const wasEditing = Boolean(state.editing);
@@ -2032,7 +2051,7 @@ function step(state, intent) {
 var MAX_ZOOM = 8;
 var MAX_EXPORT_SIDE = 8192;
 var MAX_EXPORT_PIXELS = 32 * 1024 * 1024;
-var tools = { pan: Hand, rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, freehand: Pencil, text: MessageSquarePlus, crop: Crop };
+var tools = { pan: Hand, rectangle: Square, ellipse: Circle, arrow: ArrowUpRight, line: Slash, freehand: Pencil, text: MessageSquarePlus, crop: Crop };
 var pngSignature = [137, 80, 78, 71, 13, 10, 26, 10];
 var tag = (bytes, offset, length = 4) => String.fromCharCode(...bytes.subarray(offset, offset + length));
 var readBytes = async (file, offset, length) => new Uint8Array(await file.slice(offset, offset + length).arrayBuffer());
@@ -2128,6 +2147,9 @@ function drawAnnotations(ctx, operations) {
       ctx.moveTo(b.x - head * Math.cos(angle - Math.PI / 6), b.y - head * Math.sin(angle - Math.PI / 6));
       ctx.lineTo(b.x, b.y);
       ctx.lineTo(b.x - head * Math.cos(angle + Math.PI / 6), b.y - head * Math.sin(angle + Math.PI / 6));
+    } else if (op.kind === "line") {
+      ctx.moveTo(a.x, a.y);
+      ctx.lineTo(b.x, b.y);
     } else if (op.points.length === 1) {
       ctx.arc(a.x, a.y, weight / 2, 0, Math.PI * 2);
       ctx.fill();
@@ -2239,6 +2261,7 @@ function createEditor(React2, createPortal3) {
     const draggingNoteId = snap.draggingNoteId;
     const tool = doc.tool;
     const color = doc.color;
+    const strokeWidth = doc.strokeWidth;
     const operations = doc.operations;
     const size = view && previewSize(view.width, view.height, zoom);
     const locked = busy || saving;
@@ -2748,6 +2771,23 @@ function createEditor(React2, createPortal3) {
             color === key && h3(Check, { size: 14, strokeWidth: 2.5 })
           ));
         })),
+        h3(
+          "label",
+          { className: "dsh-ie-stroke", title: label("strokeWidthHelp") },
+          h3("span", { "aria-hidden": true }, label("strokeWidth")),
+          h3("input", {
+            type: "range",
+            min: strokeWidthRange.min,
+            max: strokeWidthRange.max,
+            step: strokeWidthRange.step,
+            value: strokeWidth,
+            disabled: !canDraw || locked || ["crop", "pan", "text"].includes(tool),
+            "aria-label": label("strokeWidth"),
+            "aria-valuetext": `${strokeWidth}\xD7`,
+            onChange: (event) => send({ type: "stroke-width", value: Number(event.target.value) })
+          }),
+          h3("output", { "aria-hidden": true }, `${strokeWidth}\xD7`)
+        ),
         button("undo", Undo2, { className: "dsh-ie-undo", disabled: !operations.length && !editing || locked, onClick: () => send({ type: "undo" }) }),
         h3(
           "div",
@@ -2809,7 +2849,7 @@ function createEditor(React2, createPortal3) {
             }),
             h3("div", { className: "dsh-ie-markers" }, noteMarkers),
             editing && note(editing),
-            h3("span", { id: `${id}-help`, className: "dsh-ie-sr" }, label(tool === "pan" ? "panHelp" : tool === "freehand" ? "freehandHelp" : tool === "text" ? "textHelp" : "canvasHelp")),
+            h3("span", { id: `${id}-help`, className: "dsh-ie-sr" }, label(tool === "pan" ? "panHelp" : tool === "freehand" ? "freehandHelp" : tool === "line" ? "lineHelp" : tool === "text" ? "textHelp" : "canvasHelp")),
             h3("span", { id: `${id}-marker-help`, className: "dsh-ie-sr" }, label("noteMarkerHelp"))
           ) : !message && h3("span", { className: "dsh-ie-loading" }, label("loading"))
         )
@@ -3005,6 +3045,25 @@ var editorCss = `
   border-inline-start: 1px solid var(--dsw-alias-border-l1, #8885);
   padding-inline-start: .5rem;
 }
+.dsh-ie-stroke {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  border-inline-start: 1px solid var(--dsw-alias-border-l1, #8885);
+  padding-inline-start: .5rem;
+  color: var(--dsw-alias-label-secondary, CanvasText);
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+.dsh-ie-stroke input {
+  inline-size: 5rem;
+  margin: 0;
+  accent-color: var(--dsw-alias-brand-primary, LinkText);
+  cursor: pointer;
+}
+.dsh-ie-stroke input:disabled { cursor: default; }
+.dsh-ie-stroke:has(input:disabled) { opacity: .45; }
+.dsh-ie-stroke output { min-inline-size: 2rem; font-variant-numeric: tabular-nums; }
 .dsh-ie-undo { margin-inline-start: auto; }
 .dsh-ie-zoom {
   display: flex;
@@ -4063,6 +4122,7 @@ lucide-react/dist/esm/icons/pencil.js:
 lucide-react/dist/esm/icons/plus.js:
 lucide-react/dist/esm/icons/refresh-cw.js:
 lucide-react/dist/esm/icons/rotate-ccw.js:
+lucide-react/dist/esm/icons/slash.js:
 lucide-react/dist/esm/icons/square.js:
 lucide-react/dist/esm/icons/undo-2.js:
 lucide-react/dist/esm/icons/x.js:

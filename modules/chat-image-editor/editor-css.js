@@ -61,6 +61,25 @@ export const editorCss = `
   border-inline-start: 1px solid var(--dsw-alias-border-l1, #8885);
   padding-inline-start: .5rem;
 }
+.dsh-ie-stroke {
+  display: flex;
+  align-items: center;
+  gap: .375rem;
+  border-inline-start: 1px solid var(--dsw-alias-border-l1, #8885);
+  padding-inline-start: .5rem;
+  color: var(--dsw-alias-label-secondary, CanvasText);
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+.dsh-ie-stroke input {
+  inline-size: 5rem;
+  margin: 0;
+  accent-color: var(--dsw-alias-brand-primary, LinkText);
+  cursor: pointer;
+}
+.dsh-ie-stroke input:disabled { cursor: default; }
+.dsh-ie-stroke:has(input:disabled) { opacity: .45; }
+.dsh-ie-stroke output { min-inline-size: 2rem; font-variant-numeric: tabular-nums; }
 .dsh-ie-undo { margin-inline-start: auto; }
 .dsh-ie-zoom {
   display: flex;
