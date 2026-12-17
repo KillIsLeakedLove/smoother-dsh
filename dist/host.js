@@ -19722,8 +19722,7 @@ function date4(params) {
 }
 
 // modules/composer-sliders/context-window.js
-var STOPS = [272e3, 4e5, 5e5, 6e5, 7e5, 8e5, 9e5, 1e6];
-var OUTPUT_STOPS = [32e3, 64e3, 128e3, 256e3];
+var STEP = 1e3;
 var PI_AI = "@deepseek-ai/dsh-llm-pi-ai";
 var ACCOUNT = "@deepseek-ai/dsh-llm-deepseek-account";
 var UNSAFE_KEYS = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor", "__jsExpr"]);
@@ -19878,7 +19877,11 @@ function createContextWindow(ctx, getBaseline, saveBaseline, field = "contextWin
       const catalogCapacity = mode === "modelOverrides" && (family === PI_AI || current !== own2(descriptor.value, "defaultContextWindow"));
       if (!configuredDefault && !catalogCapacity) return { state: { ...state, max: null } };
     }
-    const stops = (output2 ? OUTPUT_STOPS : STOPS).filter((stop) => stop <= max && fits(stop));
+    const stops = [];
+    const first = Math.ceil(STEP / STEP) * STEP;
+    for (let stop = first; stop <= max; stop += STEP) {
+      if (fits(stop)) stops.push(stop);
+    }
     const restored = lastApplied === null ? void 0 : restoreValue(baseline, descriptor.base, provider, model, field);
     const budget = lastApplied === null ? null : restoreBudget(restored, baseline, descriptor, route2, field);
     const canRestore = lastApplied !== null && supportedField(restored) && budget !== null && fits(budget);
@@ -19922,8 +19925,8 @@ function createContextWindow(ctx, getBaseline, saveBaseline, field = "contextWin
         if (limit === null ? !state.canRestore : !state.canEdit) {
           throw new ContextWindowError(`The model ${label} cannot be changed here. Check the model settings.`);
         }
-        if (limit !== null && !state.stops.includes(limit)) {
-          throw new ContextWindowError(`Choose one of the available ${label} values.`);
+        if (limit !== null && (!Number.isSafeInteger(limit) || limit % STEP !== 0 || limit > state.max || !fits(limit))) {
+          throw new ContextWindowError(`Choose a valid ${label} value in 1,000-token increments.`);
         }
         if (limit === state.current) return state;
         const saved = lastApplied !== null ? baseline : null;
@@ -20003,7 +20006,7 @@ var fitsBudget = (window, output2, policy) => window > output2 && (!policy?.auto
 var PRESET = "@deepseek-ai/dsh-agent-preset";
 var BASIC = "@deepseek-ai/dsh-compaction-basic";
 var ORIGINAL = Symbol.for("cordis.original");
-var STOPS2 = Array.from({ length: 11 }, (_, index) => (50 + index * 5) / 100);
+var STOPS = Array.from({ length: 51 }, (_, index) => (50 + index) / 100);
 var record3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value) && !Object.hasOwn(value, "__jsExpr");
 var nonempty = (value) => typeof value === "string" && value.length > 0;
 var enabled = (row) => row.disabled == null || row.disabled === false;
@@ -20096,7 +20099,7 @@ function inspect(ctx, agent, provider, model) {
   const location = compactionRow(entry?.options.config, preset);
   const target = location && locatePolicy(location.row.config === void 0 ? {} : location.row.config, provider, model);
   state.next = target?.policy ?? null;
-  if (state.next?.auto) state.choices = STOPS2.filter((ratio) => ratio > (state.next.retainRatio ?? 0));
+  if (state.next?.auto) state.choices = STOPS.filter((ratio) => ratio > (state.next.retainRatio ?? 0));
   return { state, entry, editor, engine, preset, presets, target };
 }
 function readCompaction(ctx, agent, provider, model) {
@@ -20117,7 +20120,9 @@ async function setCompaction(ctx, agent, provider, model, ratio, expectedRatio, 
     const initial = inspect(ctx, agent, provider, model);
     if (!initial.state.next?.auto) throw new ContextWindowError("Automatic compaction cannot be changed for this preset.");
     if (initial.state.next.ratio !== expectedRatio) throw stale();
-    if (!initial.state.choices.includes(ratio)) throw new ContextWindowError("Choose an available compaction ratio.");
+    if (!Number.isFinite(ratio) || Math.round(ratio * 100) !== ratio * 100 || ratio < 0.5 || ratio > 1 || ratio <= (initial.state.next.retainRatio ?? 0)) {
+      throw new ContextWindowError("Choose a valid compaction ratio in 1% increments.");
+    }
     const { editor, entry, preset, presets, engine } = initial;
     async function checkPreset() {
       const availability = await presets.resolve(preset);

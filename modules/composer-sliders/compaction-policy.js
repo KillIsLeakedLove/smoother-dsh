@@ -4,7 +4,7 @@ import { isRatio, isTokens } from './compaction-threshold.js'
 const PRESET = '@deepseek-ai/dsh-agent-preset'
 const BASIC = '@deepseek-ai/dsh-compaction-basic'
 const ORIGINAL = Symbol.for('cordis.original')
-const STOPS = Array.from({ length: 11 }, (_, index) => (50 + index * 5) / 100)
+const STOPS = Array.from({ length: 51 }, (_, index) => (50 + index) / 100)
 
 const record = value => value !== null && typeof value === 'object' && !Array.isArray(value)
   && !Object.hasOwn(value, '__jsExpr')
@@ -136,7 +136,10 @@ export async function setCompaction(ctx, agent, provider, model, ratio, expected
     const initial = inspect(ctx, agent, provider, model)
     if (!initial.state.next?.auto) throw new ContextWindowError('Automatic compaction cannot be changed for this preset.')
     if (initial.state.next.ratio !== expectedRatio) throw stale()
-    if (!initial.state.choices.includes(ratio)) throw new ContextWindowError('Choose an available compaction ratio.')
+    if (!Number.isFinite(ratio) || Math.round(ratio * 100) !== ratio * 100
+      || ratio < 0.5 || ratio > 1 || ratio <= (initial.state.next.retainRatio ?? 0)) {
+      throw new ContextWindowError('Choose a valid compaction ratio in 1% increments.')
+    }
     const { editor, entry, preset, presets, engine } = initial
     async function checkPreset() {
       const availability = await presets.resolve(preset)

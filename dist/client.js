@@ -378,6 +378,8 @@ var messages = {
     reasoning: "Reasoning",
     default: "Provider default",
     noReasoning: "Not supported",
+    decrease: "Decrease by one step",
+    increase: "Increase by one step",
     favorites: "Favorites",
     favorite: "Add to favorites",
     unfavorite: "Remove from favorites",
@@ -426,6 +428,8 @@ var messages = {
     reasoning: "\u63A8\u7406\u7B49\u7EA7",
     default: "\u4F9B\u5E94\u5546\u9ED8\u8BA4",
     noReasoning: "\u4E0D\u652F\u6301",
+    decrease: "\u51CF\u5C11\u4E00\u6863",
+    increase: "\u589E\u52A0\u4E00\u6863",
     favorites: "\u6536\u85CF",
     favorite: "\u6536\u85CF",
     unfavorite: "\u53D6\u6D88\u6536\u85CF",
@@ -481,16 +485,12 @@ var css = `
   .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 5px; --lcsl-track-pad: 10px; }
   .lcsl-range { position: relative; box-sizing: border-box; display: block; width: 100%; height: 28px;
     margin: 0; border-radius: 6px; cursor: pointer; }
-  .lcsl-range-segments { display: none; }
+  .lcsl-range-steps { display: flex; align-items: center; gap: 4px; }
+  .lcsl-range-steps > .lcsl-range { flex: 1; min-width: 0; }
+  .lcsl-range-step-button { width: 30px; height: 30px; display: inline-grid; place-items: center;
+    border: 1px solid var(--dsw-alias-border-l1) !important; background: var(--dsw-alias-bg-module-platform) !important; }
   @media (forced-colors: none) {
-    .lcsl-range-stage { --lcsl-rail: color-mix(in srgb, var(--dsw-alias-label-secondary) 70%, var(--dsw-alias-bg-layer-2));
-      --lcsl-fill: var(--dsw-alias-state-business-primary); }
-    .lcsl-range-stage[data-unset], .lcsl-range-stage:has(.lcsl-range:disabled) { --lcsl-fill: var(--dsw-alias-label-secondary); }
-    .lcsl-range-segments { position: absolute; inset-inline: calc(var(--lcsl-track-pad) + var(--lcsl-thumb-size) / 2);
-      inset-block-start: 50%; display: flex; gap: 3px; height: var(--lcsl-track-size);
-      transform: translateY(-50%); pointer-events: none; }
-    .lcsl-range-segments > span { flex: 1; border-radius: 99px; background: var(--lcsl-rail); }
-    .lcsl-range-segments > [data-filled] { background: var(--lcsl-fill); }
+    .lcsl-range-stage { --lcsl-fill: var(--dsw-alias-state-business-primary); }
     .lcsl-range { appearance: none; padding: 0 var(--lcsl-track-pad); border: 0; background: transparent;
       --lcsl-thumb-halo: var(--dsw-alias-bg-layer-2); }
     .lcsl-range:not(:disabled, [aria-disabled='true']):hover { --lcsl-thumb-halo: var(--dsw-alias-state-business-tertiary); }
@@ -533,6 +533,13 @@ var css = `
   .lcsl-value { font-variant-numeric: tabular-nums; }
   .lcsl-controls { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
   .lcsl-controls button, .lcsl-nav, .lcsl-dialog button { min-height: 26px; padding: 2px 8px; }
+  .lcsl-effort-group { display: flex; justify-content: center; width: 100%; margin: 8px auto 2px; }
+  .lcsl-effort-group button { flex: 1; min-height: 42px; padding: 6px 10px; border: 1px solid var(--dsw-alias-border-l1);
+    background: var(--dsw-alias-bg-module-platform); font-weight: 600; }
+  .lcsl-effort-group button + button { border-inline-start: 0; }
+  .lcsl-effort-group button:first-child { border-radius: 7px 0 0 7px; }
+  .lcsl-effort-group button:last-child { border-radius: 0 7px 7px 0; }
+  .lcsl-effort-group button[aria-pressed='true'] { color: var(--dsw-alias-state-business-primary); background: var(--dsw-alias-state-business-tertiary); }
   .lcsl-search { box-sizing: border-box; width: calc(100% - 16px); min-height: 30px; margin: 4px 8px;
     padding: 4px 8px; font: inherit; color: inherit; background: var(--dsw-alias-bg-module-platform);
     border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; }
@@ -618,6 +625,7 @@ function RangeControl({
   anchor = choices.indexOf(value),
   describe,
   display = describe,
+  stepLabels,
   disabled,
   busy,
   status,
@@ -668,37 +676,47 @@ function RangeControl({
       { className: "lcsl-range-stage", "data-unset": !showingPreview && !choices.includes(value) ? "" : void 0 },
       (0, import_react3.createElement)(
         "div",
-        { className: "lcsl-range-segments", "aria-hidden": true },
-        Array.from({ length: choices.length - 1 }, (_, step3) => (0, import_react3.createElement)("span", {
-          key: step3,
-          "data-filled": step3 < index ? "" : void 0
-        }))
-      ),
-      (0, import_react3.createElement)("input", {
-        ref: input,
-        id,
-        className: "lcsl-range",
-        type: "range",
-        min: 0,
-        max: choices.length - 1,
-        step: 1,
-        value: index,
-        disabled,
-        "aria-disabled": busy || void 0,
-        "aria-valuetext": describe(shown),
-        "aria-labelledby": labelledBy,
-        "aria-describedby": describedBy,
-        onPointerDown: (event) => {
-          if (busy) event.preventDefault();
-        },
-        onPointerCancel: onPreview ? () => previewAt(null) : void 0,
-        onKeyDown: (event) => {
-          if (busy && /^(Arrow|Home$|End$|Page)/.test(event.key)) event.preventDefault();
-        },
-        onChange: (event) => {
-          if (!busy) previewAt(event.currentTarget.valueAsNumber);
-        }
-      })
+        { className: "lcsl-range-steps" },
+        (0, import_react3.createElement)("button", {
+          type: "button",
+          className: "lcsl-range-step-button",
+          "aria-label": stepLabels.decrease,
+          disabled: disabled || busy || index <= 0,
+          onClick: () => commit.current(index - 1)
+        }, "\u2212"),
+        (0, import_react3.createElement)("input", {
+          ref: input,
+          id,
+          className: "lcsl-range",
+          type: "range",
+          min: 0,
+          max: choices.length - 1,
+          step: 1,
+          value: index,
+          disabled,
+          "aria-disabled": busy || void 0,
+          "aria-valuetext": describe(shown),
+          "aria-labelledby": labelledBy,
+          "aria-describedby": describedBy,
+          onPointerDown: (event) => {
+            if (busy) event.preventDefault();
+          },
+          onPointerCancel: onPreview ? () => previewAt(null) : void 0,
+          onKeyDown: (event) => {
+            if (busy && /^(Arrow|Home$|End$|Page)/.test(event.key)) event.preventDefault();
+          },
+          onChange: (event) => {
+            if (!busy) previewAt(event.currentTarget.valueAsNumber);
+          }
+        }),
+        (0, import_react3.createElement)("button", {
+          type: "button",
+          className: "lcsl-range-step-button",
+          "aria-label": stepLabels.increase,
+          disabled: disabled || busy || index >= choices.length - 1,
+          onClick: () => commit.current(index + 1)
+        }, "+")
+      )
     )
   );
 }
@@ -778,6 +796,7 @@ function BudgetField({
   current,
   shown,
   stops,
+  stepLabels,
   disabled,
   busy,
   unavailable,
@@ -824,6 +843,7 @@ function BudgetField({
       proposed: shown,
       hideHeading: true,
       describe,
+      stepLabels,
       disabled,
       busy,
       onPreview,
@@ -861,6 +881,7 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
     current: state?.current ?? null,
     shown,
     stops: state?.stops ?? [],
+    stepLabels: { decrease: t("decrease"), increase: t("increase") },
     disabled: locked || !state?.canEdit,
     busy,
     unavailable,
@@ -936,22 +957,10 @@ function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit 
   const supportsDefault = reasoning != null && reasoning.defaultEffort === void 0;
   const values = [...supportsDefault ? [void 0] : [], ...levels.map((level) => level.id)];
   const describe = (value) => value === void 0 ? t("default") : levels.find((level) => level.id === value)?.name ?? value;
-  const hasRange = values.length >= 2 && values.includes(effective);
   return (0, import_react3.createElement)(
     "div",
     { className: "lcsl-section" },
-    hasRange ? (0, import_react3.createElement)(RangeControl, {
-      id,
-      label: t("reasoning"),
-      choices: values,
-      value: effective,
-      describe,
-      disabled: locked,
-      busy,
-      onCommit: (value) => {
-        if (value !== effective) onCommit(value);
-      }
-    }) : (0, import_react3.createElement)(
+    (0, import_react3.createElement)(
       "div",
       null,
       (0, import_react3.createElement)(
@@ -960,11 +969,14 @@ function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit 
         (0, import_react3.createElement)("span", null, t("reasoning")),
         (0, import_react3.createElement)("span", { className: "lcsl-value" }, reasoning ? describe(effective) : t("noReasoning"))
       ),
-      (0, import_react3.createElement)("div", { className: "lcsl-controls" }, values.filter((value) => value !== effective).map((value) => (0, import_react3.createElement)("button", {
+      (0, import_react3.createElement)("div", { className: "lcsl-effort-group", role: "group", "aria-label": t("reasoning") }, values.map((value) => (0, import_react3.createElement)("button", {
         key: value ?? "",
         type: "button",
-        disabled: locked || busy,
-        onClick: () => onCommit(value)
+        disabled: locked || busy || values.length === 0,
+        "aria-pressed": value === effective,
+        onClick: () => {
+          if (value !== effective) onCommit(value);
+        }
       }, describe(value))))
     )
   );

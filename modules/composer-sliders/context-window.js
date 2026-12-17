@@ -1,5 +1,4 @@
-const STOPS = [272000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000]
-const OUTPUT_STOPS = [32000, 64000, 128000, 256000]
+const STEP = 1000
 const PI_AI = '@deepseek-ai/dsh-llm-pi-ai'
 const ACCOUNT = '@deepseek-ai/dsh-llm-deepseek-account'
 const UNSAFE_KEYS = new Set(['__proto__', 'prototype', 'constructor', '__jsExpr'])
@@ -170,7 +169,11 @@ export function createContextWindow(ctx, getBaseline, saveBaseline, field = 'con
         || current !== own(descriptor.value, 'defaultContextWindow'))
       if (!configuredDefault && !catalogCapacity) return { state: { ...state, max: null } }
     }
-    const stops = (output ? OUTPUT_STOPS : STOPS).filter(stop => stop <= max && fits(stop))
+    const stops = []
+    const first = Math.ceil(STEP / STEP) * STEP
+    for (let stop = first; stop <= max; stop += STEP) {
+      if (fits(stop)) stops.push(stop)
+    }
     const restored = lastApplied === null ? undefined : restoreValue(baseline, descriptor.base, provider, model, field)
     const budget = lastApplied === null ? null : restoreBudget(restored, baseline, descriptor, route, field)
     const canRestore = lastApplied !== null && supportedField(restored) && budget !== null && fits(budget)
@@ -207,8 +210,8 @@ export function createContextWindow(ctx, getBaseline, saveBaseline, field = 'con
         if (limit === null ? !state.canRestore : !state.canEdit) {
           throw new ContextWindowError(`The model ${label} cannot be changed here. Check the model settings.`)
         }
-        if (limit !== null && !state.stops.includes(limit)) {
-          throw new ContextWindowError(`Choose one of the available ${label} values.`)
+        if (limit !== null && (!Number.isSafeInteger(limit) || limit % STEP !== 0 || limit > state.max || !fits(limit))) {
+          throw new ContextWindowError(`Choose a valid ${label} value in 1,000-token increments.`)
         }
         if (limit === state.current) return state
         const saved = lastApplied !== null ? baseline : null
