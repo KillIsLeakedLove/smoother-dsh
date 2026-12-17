@@ -2,6 +2,12 @@
 
 本文件按版本倒序记录 `@ddraveller/smoother-dsh` 的改动，最新版本在最上面。每次提升 `package.json` 的 `version` 时，在本文件顶部补一条同版本号的记录，写法见 `AGENTS.md`。
 
+## 1.7.5 — 2026-12-18
+
+### 变更
+
+- 新版本改由 GitHub Actions 自动构建、测试并发布到 npm，发布包附带 npm provenance 来源证明；后续发版不再需要本机 npm 登录验证。
+
 ## 1.7.4 — 2026-12-18
 
 ### 修复
