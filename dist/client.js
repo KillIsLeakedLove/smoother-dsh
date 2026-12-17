@@ -535,6 +535,7 @@ var css = `
     color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2);
     border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; box-shadow: var(--dsw-elevation-prominent); }
   .lcsl-budget-head > .lcsl-range-meta { margin-inline-start: auto; }
+  .lcsl-head > .lcsl-value { margin-inline-start: auto; }
   .lcsl-help-budget { box-sizing: border-box; padding: 10px;
     max-height: min(260px, max(72px, calc(var(--lcsl-space, 375px) - 64px))); }
   .lcsl-help-line { display: block; }
@@ -1072,7 +1073,7 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
     )
   );
 }
-function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit }) {
+function ReasoningControl({ id, t, reasoning, effective, locked, busy, saving, onCommit }) {
   const viewport = (0, import_react3.useRef)(null);
   const levels = reasoning?.efforts ?? [];
   const supportsDefault = reasoning != null && reasoning.defaultEffort === void 0;
@@ -1099,7 +1100,9 @@ function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit 
         "div",
         { className: "lcsl-head" },
         (0, import_react3.createElement)("span", null, t("reasoning")),
-        (0, import_react3.createElement)("span", { className: "lcsl-value" }, reasoning ? describe(effective) : t("noReasoning"))
+        saving && (0, import_react3.createElement)("span", { className: "lcsl-budget-saving", role: "status" }, t("working")),
+        (0, import_react3.createElement)("span", { className: "lcsl-value" }, reasoning ? describe(effective) : t("noReasoning")),
+        saving && (0, import_react3.createElement)("span", { className: "lcsl-save-spinner", role: "status", "aria-label": t("working") })
       ),
       (0, import_react3.createElement)(
         "div",
@@ -1131,7 +1134,8 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
   const [pane, setPane] = (0, import_react3.useState)(null);
   const [help, setHelp] = (0, import_react3.useState)(null);
   const [query, setQuery] = (0, import_react3.useState)("");
-  const [busy, setBusy] = (0, import_react3.useState)(false);
+  const [busyTask, setBusyTask] = (0, import_react3.useState)(null);
+  const busy = busyTask !== null;
   const [error, setError] = (0, import_react3.useState)(null);
   const [read, setRead] = (0, import_react3.useState)({});
   const [reload, setReload] = (0, import_react3.useState)(0);
@@ -1244,11 +1248,11 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     if (pane === "root") modelRow.current?.focus();
     if (pane === "models") (window.matchMedia("(pointer: coarse)").matches ? backButton.current : search.current ?? backButton.current)?.focus();
   }, [pane]);
-  const run = async (action) => {
+  const run = async (action, task) => {
     if (blocked || operation.current !== null) return;
     const controller = new AbortController();
     operation.current = controller;
-    setBusy(true);
+    setBusyTask(task);
     setError(null);
     try {
       await action(controller.signal);
@@ -1256,7 +1260,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       if (!controller.signal.aborted) setError(failure(error2));
     } finally {
       operation.current = null;
-      if (!controller.signal.aborted) setBusy(false);
+      if (!controller.signal.aborted) setBusyTask(null);
     }
   };
   const select = async (selection) => {
@@ -1279,7 +1283,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       const effort = options?.efforts.some((level) => level.id === saved?.effort) ? saved.effort : options?.defaultEffort;
       await select({ ...target, ...effort === void 0 ? {} : { reasoningEffort: effort } });
       if (!signal.aborted && backButton.current === openedPane) dismiss();
-    });
+    }, "model");
   };
   const toggleFavoriteEntry = (group, option) => {
     const list = favoritesRef.current;
@@ -1310,7 +1314,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       const selection = { provider: current.provider, model: current.model };
       await select({ ...selection, ...effort === void 0 ? {} : { reasoningEffort: effort } });
       await request(identity(selection), "rememberEffort", { effort: effort ?? null }, signal);
-    });
+    }, "effort");
   };
   const chooseBudget = (field, value) => {
     const queued = budgetPending.current;
@@ -1348,7 +1352,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
         } finally {
           writingBudget.current = null;
         }
-      });
+      }, "budget");
     };
     next.timer = setTimeout(flush, 500);
     budgetPending.current = next;
@@ -1520,7 +1524,16 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
           (0, import_react3.createElement)("button", { type: "button", onClick: () => setReload((n) => n + 1) }, t("retry"))
         ),
         error && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-error", role: "alert" }, error),
-        (0, import_react3.createElement)(ReasoningControl, { id: `${id}-effort`, t, reasoning, effective, locked: controlsLocked, busy: mutationBusy, onCommit: chooseEffort }),
+        (0, import_react3.createElement)(ReasoningControl, {
+          id: `${id}-effort`,
+          t,
+          reasoning,
+          effective,
+          locked: controlsLocked,
+          busy: mutationBusy,
+          saving: busyTask === "effort",
+          onCommit: chooseEffort
+        }),
         renderSlot(OPTIONS, { locked: blocked, dismiss, reportFailure: setError })
       )) : (0, import_react3.createElement)(
         "div",
@@ -1572,7 +1585,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
           filtered.length === 0 && favoriteRows.length === 0 && state.status === "ready" && (0, import_react3.createElement)("p", { className: "lcsl-status", role: "status" }, t("none"))
         )
       ),
-      busy && readStatus !== "saving" && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-subtle", role: "status" }, t("working")),
+      busyTask === "model" && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-subtle", role: "status" }, t("working")),
       pane !== "root" && error && (0, import_react3.createElement)("p", { className: "lcsl-status lcsl-error", role: "alert" }, error)
     ), document.body)
   );

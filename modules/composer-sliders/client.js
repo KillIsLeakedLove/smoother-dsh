@@ -148,6 +148,7 @@ const css = `
     color: var(--dsw-alias-label-primary); background: var(--dsw-alias-bg-layer-2);
     border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; box-shadow: var(--dsw-elevation-prominent); }
   .lcsl-budget-head > .lcsl-range-meta { margin-inline-start: auto; }
+  .lcsl-head > .lcsl-value { margin-inline-start: auto; }
   .lcsl-help-budget { box-sizing: border-box; padding: 10px;
     max-height: min(260px, max(72px, calc(var(--lcsl-space, 375px) - 64px))); }
   .lcsl-help-line { display: block; }
@@ -474,7 +475,7 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
     );
 }
 
-function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit }) {
+function ReasoningControl({ id, t, reasoning, effective, locked, busy, saving, onCommit }) {
   const viewport = useRef(null);
   const levels = reasoning?.efforts ?? [];
   const supportsDefault = reasoning != null && reasoning.defaultEffort === undefined;
@@ -494,7 +495,9 @@ function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit 
   return h('div', { className: 'lcsl-section' },
     h('div', null,
       h('div', { className: 'lcsl-head' }, h('span', null, t('reasoning')),
-        h('span', { className: 'lcsl-value' }, reasoning ? describe(effective) : t('noReasoning'))),
+        saving && h('span', { className: 'lcsl-budget-saving', role: 'status' }, t('working')),
+        h('span', { className: 'lcsl-value' }, reasoning ? describe(effective) : t('noReasoning')),
+        saving && h('span', { className: 'lcsl-save-spinner', role: 'status', 'aria-label': t('working') })),
       h('div', { ref: viewport, className: 'lcsl-effort-viewport' },
       h('div', { className: 'lcsl-effort-group', role: 'group', 'aria-label': t('reasoning') }, values.map(value => h('button', {
         key: value ?? '', type: 'button', disabled: locked || busy || values.length === 0, 'aria-pressed': value === effective,
@@ -516,7 +519,8 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
   const [pane, setPane] = useState(null);
   const [help, setHelp] = useState(null);
   const [query, setQuery] = useState('');
-  const [busy, setBusy] = useState(false);
+  const [busyTask, setBusyTask] = useState(null);
+  const busy = busyTask !== null;
   const [error, setError] = useState(null);
   const [read, setRead] = useState({});
   const [reload, setReload] = useState(0);
@@ -621,17 +625,17 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     if (pane === 'models') (window.matchMedia('(pointer: coarse)').matches ? backButton.current : search.current ?? backButton.current)?.focus();
   }, [pane]);
 
-  const run = async action => {
+  const run = async (action, task) => {
     if (blocked || operation.current !== null) return;
     const controller = new AbortController();
     operation.current = controller;
-    setBusy(true);
+    setBusyTask(task);
     setError(null);
     try { await action(controller.signal); }
     catch (error) { if (!controller.signal.aborted) setError(failure(error)); }
     finally {
       operation.current = null;
-      if (!controller.signal.aborted) setBusy(false);
+      if (!controller.signal.aborted) setBusyTask(null);
     }
   };
   const select = async selection => {
@@ -651,7 +655,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       const effort = options?.efforts.some(level => level.id === saved?.effort) ? saved.effort : options?.defaultEffort;
       await select({ ...target, ...(effort === undefined ? {} : { reasoningEffort: effort }) });
       if (!signal.aborted && backButton.current === openedPane) dismiss();
-    });
+    }, 'model');
   };
   const toggleFavoriteEntry = (group, option) => {
     const list = favoritesRef.current;
@@ -675,7 +679,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       const selection = { provider: current.provider, model: current.model };
       await select({ ...selection, ...(effort === undefined ? {} : { reasoningEffort: effort }) });
       await request(identity(selection), 'rememberEffort', { effort: effort ?? null }, signal);
-    });
+    }, 'effort');
   };
   const chooseBudget = (field, value) => {
     const queued = budgetPending.current;
@@ -711,7 +715,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
           }
           throw error;
         } finally { writingBudget.current = null; }
-      });
+      }, 'budget');
     };
     next.timer = setTimeout(flush, 500);
     budgetPending.current = next;
@@ -807,7 +811,8 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
         readStatus === 'error' && h('div', { className: 'lcsl-status lcsl-error', role: 'status' },
           t('readFailure', { message: read.error }), ' ', h('button', { type: 'button', onClick: () => setReload(n => n + 1) }, t('retry'))),
          error && h('p', { className: 'lcsl-status lcsl-error', role: 'alert' }, error),
-         h(ReasoningControl, { id: `${id}-effort`, t, reasoning, effective, locked: controlsLocked, busy: mutationBusy, onCommit: chooseEffort }),
+         h(ReasoningControl, { id: `${id}-effort`, t, reasoning, effective, locked: controlsLocked, busy: mutationBusy,
+           saving: busyTask === 'effort', onCommit: chooseEffort }),
         renderSlot(OPTIONS, { locked: blocked, dismiss, reportFailure: setError }))) : h('div', { className: 'lcsl-pane' },
         h('div', { className: 'lcsl-pane-head' },
           h('button', { ref: backButton, className: 'lcsl-nav', type: 'button', onClick: () => setPane('root') }, icon(back), ' ', t('back')),
@@ -827,7 +832,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
             group.models.map(item => optionRow(group, item)))),
           filtered.length === 0 && favoriteRows.length === 0 && state.status === 'ready'
             && h('p', { className: 'lcsl-status', role: 'status' }, t('none')))),
-      busy && readStatus !== 'saving' && h('p', { className: 'lcsl-status lcsl-subtle', role: 'status' }, t('working')),
+      busyTask === 'model' && h('p', { className: 'lcsl-status lcsl-subtle', role: 'status' }, t('working')),
       pane !== 'root' && error && h('p', { className: 'lcsl-status lcsl-error', role: 'alert' }, error)), document.body));
 }
 

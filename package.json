@@ -1,6 +1,6 @@
 {
   "name": "@ddraveller/smoother-dsh",
-  "version": "1.7.2",
+  "version": "1.7.3",
   "type": "module",
   "description": "Quick model and context controls, model favorites, a remembered Agent Teams setting, and editing for unsent chat images in DeepSeek Harness.",
   "repository": { "type": "git", "url": "git+https://github.com/KillIsLeakedLove/smoother-dsh.git" },
