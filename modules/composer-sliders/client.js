@@ -91,7 +91,7 @@ const css = `
   .lcsl-trigger > .lcsl-badge { flex: none; white-space: nowrap; padding: 0 5px; font-size: 12px; font-weight: 600;
     background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); }
   .lcsl-section { padding: 5px 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
-  .lcsl-section > .lcsl-head { min-height: 24px; }
+  .lcsl-section .lcsl-head { min-height: 24px; }
   .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
   .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 6px; }
   .lcsl-range { position: relative; box-sizing: border-box; display: block; width: 100%; height: 28px;
@@ -159,10 +159,11 @@ const css = `
   .lcsl-controls { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
   .lcsl-controls button, .lcsl-nav, .lcsl-dialog button { min-height: 26px; padding: 2px 8px; }
   .lcsl-effort-viewport { width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none;
-    margin: 8px auto 2px; }
+    margin: 3px auto 0; }
   .lcsl-effort-viewport::-webkit-scrollbar { display: none; }
   .lcsl-effort-group { display: flex; justify-content: center; width: max-content; min-width: 100%; }
-  .lcsl-effort-group button { flex: none; min-width: 72px; min-height: 42px; padding: 6px 10px; border: 1px solid var(--dsw-alias-border-l1);
+  .lcsl-effort-group button { flex: none; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center;
+    min-width: 61px; height: 27px; padding: 0 4px; border: 1px solid var(--dsw-alias-border-l1); text-align: center;
     background: var(--dsw-alias-bg-module-platform); font-weight: 600; }
   .lcsl-effort-group button + button { border-inline-start: 0; }
   .lcsl-effort-group button:first-child { border-radius: 7px 0 0 7px; }

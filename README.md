@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.7.1-4D6BFE" alt="版本 1.7.1"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.7.2-4D6BFE" alt="版本 1.7.2"></a>
   <a href="#兼容性"><img src="https://img.shields.io/badge/DSH-0.2.2--rc.5%20~%200.2.3%20%2F%200.3.0--alpha.1-6366F1" alt="DSH 兼容范围"></a>
   <a href="NOTICE"><img src="https://img.shields.io/badge/third--party-NOTICE-64748B" alt="第三方声明"></a>
 </p>
