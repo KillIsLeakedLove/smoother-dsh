@@ -20142,7 +20142,8 @@ async function setCompaction(ctx, agent, provider, model, ratio, expectedRatio, 
     const initial = inspect(ctx, agent, provider, model);
     if (!initial.state.next?.auto) throw new ContextWindowError("Automatic compaction cannot be changed for this preset.");
     if (initial.state.next.ratio !== expectedRatio) throw stale();
-    if (!Number.isFinite(ratio) || Math.round(ratio * 100) !== ratio * 100 || ratio < 0.5 || ratio > 1 || ratio <= (initial.state.next.retainRatio ?? 0)) {
+    const percent = Math.round(ratio * 100);
+    if (!Number.isFinite(ratio) || percent / 100 !== ratio || ratio < 0.5 || ratio > 1 || ratio <= (initial.state.next.retainRatio ?? 0)) {
       throw new ContextWindowError("Choose a valid compaction ratio in 1% increments.");
     }
     const { editor, entry, preset, presets, engine } = initial;
@@ -20202,8 +20203,11 @@ function registerNewSessionDefaults(ctx, { effort, team }) {
     const reasoningEffort = effort.get(preferenceKey(current.provider, current.model));
     if (reasoningEffort === void 0 || current.reasoningEffort === reasoningEffort) return;
     const info = await ctx.llm.resolveModelInfo(current.provider, current.model, signal);
-    if (info.reasoning?.efforts.some(({ id }) => id === reasoningEffort) && !signal?.aborted) {
-      await agent.model.select({ ...current, reasoningEffort });
+    if (signal?.aborted) return;
+    const latest = agent.model.current();
+    if (!latest || latest.provider !== current.provider || latest.model !== current.model || latest.reasoningEffort !== current.reasoningEffort) return;
+    if (info.reasoning?.efforts.some(({ id }) => id === reasoningEffort)) {
+      await agent.model.select({ ...latest, reasoningEffort });
     }
   });
   ctx.inject(["agentTeams"], (scope) => {

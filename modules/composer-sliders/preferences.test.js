@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { apply } from './host.js';
 import { preferenceKey, registerNewSessionDefaults } from './preferences.js';
 
-function fixture({ source = 'startup', origin, isSeeded, signal, savedEffort = 'high', fail } = {}) {
+function fixture({ source = 'startup', origin, isSeeded, signal, savedEffort = 'high', fail, duringResolve } = {}) {
   const selected = { provider: 'gateway', model: 'reasoner', reasoningEffort: 'low' };
   const effects = [];
   const handlers = [];
@@ -18,11 +18,12 @@ function fixture({ source = 'startup', origin, isSeeded, signal, savedEffort = '
   const agent = {
     ctx: { get: name => name === 'agentTeams' ? teams : undefined },
     session: { header: { origin, isSeeded } },
-    model: { current: () => selected, select: value => effects.push(['reasoning', value]) },
+    model: { current: () => ({ ...selected }), select: value => effects.push(['reasoning', value]) },
   };
   const ctx = {
     llm: { resolveModelInfo: async () => {
       if (fail === 'reasoning') throw new Error('model lost');
+      duringResolve?.(selected);
       return { reasoning: { efforts: [{ id: 'low' }, { id: 'high' }] } };
     } },
     on: (name, handle) => { assert.equal(name, 'agent/created'); handlers.push(handle); },
@@ -59,6 +60,17 @@ test('stale effort does not override a valid selection', async () => {
   const { effects, run } = fixture({ savedEffort: 'no-longer-supported' });
   await run();
   assert.deepEqual(effects, [['team', false]]);
+});
+
+test('startup defaults do not overwrite a choice made while the model was resolving', async () => {
+  for (const change of [
+    selected => { selected.reasoningEffort = 'medium'; },
+    selected => { selected.provider = 'other'; selected.model = 'different'; selected.reasoningEffort = undefined; },
+  ]) {
+    const { effects, run } = fixture({ duringResolve: change });
+    await run();
+    assert.deepEqual(effects, [['team', false]]);
+  }
 });
 
 test('either default can fail without failing startup or blocking the other', async () => {

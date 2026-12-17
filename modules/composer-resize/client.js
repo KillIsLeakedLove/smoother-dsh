@@ -137,7 +137,7 @@ function ComposerResize({ t }) {
     return h('button', {
       type: 'button', title: t(key), 'aria-label': t(key), 'aria-disabled': atLimit,
       onMouseDown: keepDraftFocus,
-      onClick: event => { if (!atLimit) changeBy(event.currentTarget, delta); },
+      onClick: event => { event.stopPropagation(); if (!atLimit) changeBy(event.currentTarget, delta); },
     }, h(Icon, { size: 14, 'aria-hidden': true }));
   };
 
@@ -159,7 +159,7 @@ function ComposerResize({ t }) {
       onMouseDown: keepDraftFocus,
       onPointerDown, onPointerMove: event => updateDrag(event, false), onPointerUp: event => updateDrag(event, true),
       onPointerCancel: cancelDrag, onLostPointerCapture: cancelDrag,
-      onClick: event => { if (event.detail === 0 || !dragged.current) save(null); },
+      onClick: event => { event.stopPropagation(); if (event.detail === 0 || !dragged.current) save(null); },
       onKeyDown: event => {
         if (event.key === 'Home') save(null);
         else if (event.key === 'ArrowUp' || event.key === 'ArrowDown') {

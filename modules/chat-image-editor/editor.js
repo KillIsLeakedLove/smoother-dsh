@@ -93,18 +93,34 @@ function findNoteBlock(draft, imageNames) {
   return null
 }
 
-export function commentInsertion(text, draft, span, imageName, previousName = '') {
+function detectOffset(offset, occurrences) {
+  let shift = 0
+  for (const occurrence of occurrences) {
+    if (!occurrence || !Number.isFinite(occurrence.offset) || !Number.isFinite(occurrence.length)) continue
+    if (occurrence.offset >= offset) break
+    if (occurrence.offset + occurrence.length <= offset) shift += Math.max(0, occurrence.length - 1)
+    else return Math.max(0, occurrence.offset - shift + 1)
+  }
+  return Math.max(0, offset - shift)
+}
+
+export function commentInsertion(text, draft, span, imageName, previousName = '', occurrences = []) {
   const existing = findNoteBlock(draft, [...new Set([imageName, previousName].filter(Boolean))])
+  const chips = [...occurrences].filter(item => item && Number.isFinite(item.offset) && Number.isFinite(item.length))
+    .sort((a, b) => a.offset - b.offset)
+  const toDetect = offset => detectOffset(offset, chips)
   if (existing) {
     if (!text) {
       let start = existing.start
       const separator = draft.slice(start - 4, start) === '\r\n\r\n' ? '\r\n\r\n' : draft.slice(Math.max(0, start - 2), start)
-      if ((separator === '\n\n' || separator === '\r\n\r\n') && draft.slice(0, start - separator.length).trim()) start -= separator.length
+      if (start >= separator.length && (separator === '\n\n' || separator === '\r\n\r\n')) start -= separator.length
       const before = draft.slice(0, start)
       const after = draft.slice(existing.end)
-      return { text: before.trim() && after.trim() ? '\n\n' : '', span: { ...span, start, end: existing.end } }
+      return { text: before.trim() && after.trim() ? '\n\n' : '',
+        span: { ...span, start: toDetect(start), end: toDetect(existing.end) } }
     }
-    return { text: `${text}${existing.trailing}`, span: { ...span, start: existing.start, end: existing.end } }
+    return { text: `${text}${existing.trailing}`,
+      span: { ...span, start: toDetect(existing.start), end: toDetect(existing.end) } }
   }
   if (!text) return null
   return {
@@ -265,6 +281,7 @@ export function createEditor(React, createPortal) {
     const color = doc.color
     const strokeWidth = doc.strokeWidth
     const operations = doc.operations
+    const history = doc.history
     const size = view && previewSize(view.width, view.height, zoom)
     const locked = busy || saving
     const canDraw = Boolean(image && view && localError !== 'loadError')
@@ -751,7 +768,7 @@ export function createEditor(React, createPortal) {
           onChange: event => send({ type: 'stroke-width', value: Number(event.target.value) }),
         }),
         h('output', { 'aria-hidden': true }, `${strokeWidth}×`)),
-      button('undo', Undo2, { className: 'dsh-ie-undo', disabled: (!operations.length && !editing) || locked, onClick: () => send({ type: 'undo' }) }),
+      button('undo', Undo2, { className: 'dsh-ie-undo', disabled: (!history.length && !editing) || locked, onClick: () => send({ type: 'undo' }) }),
       h('div', { className: 'dsh-ie-zoom' },
         button('zoomOut', Minus, { disabled: !canDraw || locked || zoom <= 1, onClick: () => applyZoom(zoom / 1.25) }),
         h('button', { type: 'button', className: 'dsh-ie-zoom-value', disabled: !canDraw || locked,

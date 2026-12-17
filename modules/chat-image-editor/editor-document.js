@@ -76,10 +76,12 @@ function recordNoteMove(operations, noteId, from, to) {
   return [...operations, { kind: 'note-move', id: noteId, from }]
 }
 
-function undoOperations(operations) {
-  const last = operations.at(-1)
-  if (last?.kind !== 'note-move') return operations.slice(0, -1)
-  return moveNoteOperations(operations.slice(0, -1), last.id, last.from)
+function sameOperations(a, b) {
+  return a === b || JSON.stringify(a) === JSON.stringify(b)
+}
+
+function pushHistory(state, operations, kind) {
+  return [...state.history, { operations, kind }]
 }
 
 export function createEditorDocument({ width = null, height = null, initialNotes = [] } = {}) {
@@ -88,6 +90,7 @@ export function createEditorDocument({ width = null, height = null, initialNotes
     height,
     initialNotes,
     operations: initialNotes.map(note => ({ ...note, a: { ...note.a } })),
+    history: [],
     nextNoteId: Math.max(0, ...initialNotes.map(note => note.id || 0)) + 1,
     tool: 'rectangle',
     color: 'red',
@@ -175,8 +178,10 @@ function finishEditState(state) {
   const active = state.editing
   if (!active) return { state, effects: [] }
   let next = cancelMarkerDrag(state, active.noteId)
+  const before = next.operations
   next = { ...next, editing: null, anchor: null, draft: null }
-  next = { ...next, operations: pendingNoteOperations(next.operations, active, viewOf(next)) }
+  next = { ...next, operations: pendingNoteOperations(before, active, viewOf(next)) }
+  if (!sameOperations(before, next.operations)) next = { ...next, history: pushHistory(next, before, 'note') }
   const effects = []
   if (active.value.trim()) effects.push({ type: 'clearError' })
   effects.push({ type: 'focusBoard' })
@@ -217,7 +222,8 @@ function commitOperation(state, op) {
     committed = { kind: 'crop', view: box }
     if (cursor) cursor = clampPoint(cursor, box)
   }
-  const next = { ...state, cursor, anchor: null, draft: null, operations: [...state.operations, committed] }
+  const next = { ...state, cursor, anchor: null, draft: null, operations: [...state.operations, committed],
+    history: pushHistory(state, state.operations, 'operation') }
   return { state: next, effects: [{ type: 'clearError' }], committed: true }
 }
 
@@ -360,6 +366,7 @@ export function step(state, intent) {
       const noteDrag = {
         pointerId: intent.pointerId, noteId: intent.noteId, origin: intent.point,
         offset: { x: intent.point.x - intent.rawPoint.x, y: intent.point.y - intent.rawPoint.y }, moved: false,
+        before: state.operations,
       }
       return { state: { ...state, noteDrag }, effects: [] }
     }
@@ -381,7 +388,14 @@ export function step(state, intent) {
       if (!moved) return { state: next, effects: [] }
       const point = notePointFromPointer(intent.rawPoint, drag.offset, viewOf(next))
       next = setNotePoint(next, drag.noteId, point)
-      next = { ...next, operations: recordNoteMove(next.operations, drag.noteId, drag.origin, point), suppressNoteClick: drag.noteId }
+      const movingDraft = next.editing?.noteId === drag.noteId && next.editing.index === null
+      if (!movingDraft) {
+        const operations = recordNoteMove(next.operations, drag.noteId, drag.origin, point)
+        if (operations !== next.operations) {
+          next = { ...next, operations, history: pushHistory(next, drag.before, 'note-move') }
+        }
+      }
+      next = { ...next, suppressNoteClick: drag.noteId }
       const effects = []
       if (point.x !== drag.origin.x || point.y !== drag.origin.y) effects.push({ type: 'announceNoteMoved', noteId: drag.noteId })
       if (next.editing?.noteId === drag.noteId) effects.push({ type: 'scrollNoteIntoView' })
@@ -405,7 +419,10 @@ export function step(state, intent) {
       const point = clampPoint({ x: intent.point.x + dir[0] * stepSize, y: intent.point.y + dir[1] * stepSize }, view)
       if (point.x === intent.point.x && point.y === intent.point.y) return { state, effects: [] }
       let next = setNotePoint(state, intent.noteId, point)
-      next = { ...next, operations: recordNoteMove(next.operations, intent.noteId, intent.point, point) }
+      if (!(next.editing?.noteId === intent.noteId && next.editing.index === null)) {
+        next = { ...next, operations: recordNoteMove(next.operations, intent.noteId, intent.point, point),
+          history: pushHistory(next, state.operations, 'note-move') }
+      }
       return { state: next, effects: [{ type: 'reveal', point }, { type: 'announceNoteMoved', noteId: intent.noteId }] }
     }
 
@@ -421,14 +438,18 @@ export function step(state, intent) {
 
     case 'undo': {
       let next = resetGesture(state)
-      const last = next.operations.at(-1)
-      if (last?.kind === 'note-move') {
-        if (next.editing?.noteId === last.id) next = { ...next, editing: { ...next.editing, point: last.from } }
-        next = { ...next, operations: undoOperations(next.operations) }
-        return { state: next, effects: [{ type: 'clearError' }] }
+      const entry = next.history.at(-1)
+      if (next.editing) {
+        if (entry?.kind === 'note-move') {
+          next = { ...next, operations: entry.operations, history: next.history.slice(0, -1) }
+          const restored = next.operations.find(op => op.kind === 'note' && op.id === next.editing.noteId)
+          if (restored) next = { ...next, editing: { ...next.editing, point: restored.a } }
+          return { state: next, effects: [{ type: 'clearError' }] }
+        }
+        return cancelEditState(next)
       }
-      if (next.editing) return cancelEditState(next)
-      next = { ...next, operations: undoOperations(next.operations) }
+      if (!entry) return { state: next, effects: [] }
+      next = { ...next, operations: entry.operations, history: next.history.slice(0, -1) }
       return { state: next, effects: [{ type: 'clearError' }] }
     }
 
@@ -437,7 +458,8 @@ export function step(state, intent) {
       if (!view) return { state, effects: [] }
       const next = pendingNoteOperations(state.operations, state.editing, view)
       if (!hasChanges(state, next)) return { state, effects: [] }
-      const after = { ...resetGesture(state), operations: next, editing: null }
+      const after = { ...resetGesture(state), operations: next, editing: null,
+        ...(sameOperations(state.operations, next) ? {} : { history: pushHistory(state, state.operations, 'note') }) }
       const notes = notesForView(next, view)
       const commentsChanged = notesChanged(notes, state.initialNotes)
       return {

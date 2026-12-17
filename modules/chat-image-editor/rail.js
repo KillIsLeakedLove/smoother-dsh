@@ -25,6 +25,7 @@ function fileSize(bytes) {
 }
 
 const noteNamePattern = /-note-[a-f0-9]{8}\.png$/i;
+const EMPTY_OCCURRENCES = [];
 const notesByFile = new WeakMap();
 const noteNamesByFile = new WeakMap();
 
@@ -142,6 +143,7 @@ export function createRail(React, createPortal, readFileDrag) {
     const inline = useSession(state => Boolean(state?.subagent));
     const phase = useInput(state => state?.phase);
     const draft = useInput(state => state?.draft ?? '');
+    const occurrences = useInput(state => state?.occurrences ?? EMPTY_OCCURRENCES);
     const mayRemove = phase === 'plain' || phase === 'claimed';
     const [preview, setPreview] = useState(null);
     const [selected, setSelected] = useState(null);
@@ -160,7 +162,7 @@ export function createRail(React, createPortal, readFileDrag) {
     const timer = useRef(null);
     const emptyNotes = useRef([]);
     const latest = useRef(null);
-    latest.current = { ...props, inline, mayRemove, draft };
+    latest.current = { ...props, inline, mayRemove, draft, occurrences };
 
     useEffect(() => registerDrop({ root: root.current,
       card: root.current.closest('[data-composer-card]'), props: latest, setDrag }), []);
@@ -296,7 +298,8 @@ export function createRail(React, createPortal, readFileDrag) {
       const includeComments = commentsChanged || (notes.length > 0 && noteImageName !== previousName);
       const comments = includeComments ? noteContext(notes, noteImageName) : '';
       const actions = latest.current.inputActions;
-      const insertion = includeComments ? commentInsertion(comments, latest.current.draft, actions?.captureInsertion?.(), noteImageName, previousName) : null;
+      const insertion = includeComments ? commentInsertion(comments, latest.current.draft, actions?.captureInsertion?.(),
+        noteImageName, previousName, latest.current.occurrences) : null;
       if (insertion && !actions) {
         setError({ key: 'rail.notesUnavailable' });
         return Promise.resolve(false);

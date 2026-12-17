@@ -163,8 +163,41 @@ test('undo reverses a note move, rewinds its editing point, then cancels the edi
   assert.equal(state.operations.length, 2)
   assert.ok(result.effects.some(effect => effect.type === 'focusBoard'))
   state = send(state, { type: 'undo' })
-  assert.equal(state.operations.length, 1)
+  assert.equal(state.operations.length, 2)
   assert.equal(state.operations[0].id, 1)
+  assert.equal(documentSnapshot(state).dirty, false)
+})
+
+test('undo restores note text edits and deletions instead of removing the note', () => {
+  let state = newDocument([note(1, point(15, 30), 'first')])
+  assert.equal(documentSnapshot(state).dirty, false)
+  state = send(state, { type: 'undo' })
+  assert.deepEqual(state.operations.map(op => op.text), ['first'])
+  state = send(state, { type: 'note-click', noteId: 1, detail: 1 })
+  state = send(state, { type: 'edit-change', value: 'updated' })
+  state = send(state, { type: 'edit-finish' })
+  assert.equal(state.operations[0].text, 'updated')
+  state = send(state, { type: 'undo' })
+  assert.equal(state.operations[0].text, 'first')
+  assert.equal(documentSnapshot(state).dirty, false)
+  state = send(state, { type: 'note-click', noteId: 1, detail: 1 })
+  state = send(state, { type: 'edit-change', value: '' })
+  state = send(state, { type: 'edit-finish' })
+  assert.deepEqual(state.operations, [])
+  state = send(state, { type: 'undo' })
+  assert.deepEqual(state.operations.map(op => op.text), ['first'])
+  assert.equal(documentSnapshot(state).dirty, false)
+})
+
+test('undo after saving a pending note edit restores the previous text', () => {
+  let state = newDocument([note(1, point(15, 30), 'first')])
+  state = send(state, { type: 'note-click', noteId: 1, detail: 1 })
+  state = send(state, { type: 'edit-change', value: 'saved' })
+  state = send(state, { type: 'save' })
+  assert.equal(state.operations[0].text, 'saved')
+  state = send(state, { type: 'undo' })
+  assert.equal(state.operations[0].text, 'first')
+  assert.equal(documentSnapshot(state).dirty, false)
 })
 
 test('keyboard moves the cursor and Enter commits the anchor shape', () => {
@@ -315,6 +348,27 @@ test('removing the last point note deletes its entire managed block', () => {
   assert.equal(draft.slice(removal.span.start, removal.span.end), `\n\n${block}\n\n`);
   assert.equal(removal.text, '');
   assert.equal(commentInsertion('', 'ordinary draft', { start: 0, end: 0 }, 'sample.png'), null);
+});
+
+test('removing a block at the start of the draft leaves no leading separator', () => {
+  const block = '[image-attachment: "sample.png"]\n(11.5%, 20.3%): "old notes"\n[/image-attachment]';
+  const draft = `\n\n${block}\n\nhello`;
+  const removal = commentInsertion('', draft, { start: draft.length, end: draft.length }, 'sample.png');
+  assert.equal(draft.slice(removal.span.start, removal.span.end), `\n\n${block}\n\n`);
+  assert.equal(removal.text, '');
+  assert.equal(draft.slice(0, removal.span.start) + removal.text + draft.slice(removal.span.end), 'hello');
+});
+
+test('existing note blocks map past reference chips into detect coordinates', () => {
+  const chip = '@a-very-long-file-reference.ts';
+  const occurrences = [{ offset: 0, length: chip.length, clipboardText: chip }];
+  const block = '[image-attachment: "sample.png"]\n(11.5%, 20.3%): "old notes"\n[/image-attachment]';
+  const draft = `${chip}\n\n${block}\n\nhello`;
+  const replacement = commentInsertion(block, draft, { start: 99, end: 99, draftRev: 4 }, 'sample.png', 'sample.png', occurrences);
+  assert.deepEqual(replacement.span, { start: 3, end: 3 + block.length + 2, draftRev: 4 });
+  const removal = commentInsertion('', draft, { start: 99, end: 99, draftRev: 4 }, 'sample.png', 'sample.png', occurrences);
+  assert.deepEqual(removal.span, { start: 1, end: 5 + block.length, draftRev: 4 });
+  assert.equal(removal.text, '\n\n');
 });
 
 test('point note text is JSON-quoted inside the compact attachment block', () => {

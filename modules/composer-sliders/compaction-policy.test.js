@@ -130,6 +130,16 @@ test('adds a route override to an existing configless Basic backend at native de
   })
 })
 
+test('accepts every whole-percent slider step without floating point drift', async () => {
+  for (let value = 50; value <= 100; value += 1) {
+    const ratio = value / 100
+    const { read, set } = fixture()
+    const state = await set(ratio, 0.8)
+    assert.equal(state.next.ratio, ratio)
+    assert.equal(read().next.ratio, ratio)
+  }
+})
+
 test('keeps the declared ratio editable while another plugin gates the native backend', async () => {
   const { bound, chosen, read, set, overrides } = fixture()
   backend(chosen.options.config).disabled = true

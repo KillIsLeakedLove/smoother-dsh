@@ -741,7 +741,7 @@ function RangeControl({
     )
   );
 }
-function NumericRangeControl({ id, minimum, maximum, value, proposed, step: step3, describe, stepLabels, disabled, busy, onPreview, onCommit }) {
+function NumericRangeControl({ id, minimum, maximum, value, proposed, step: step3, describe, stepLabels, disabled, busy, labelledBy, describedBy, onPreview, onCommit }) {
   const input = (0, import_react3.useRef)(null);
   const preview = (0, import_react3.useRef)(null);
   const shown = preview.current ?? proposed;
@@ -787,6 +787,8 @@ function NumericRangeControl({ id, minimum, maximum, value, proposed, step: step
         disabled,
         "aria-disabled": busy || void 0,
         "aria-valuetext": describe(shown),
+        "aria-labelledby": labelledBy,
+        "aria-describedby": describedBy,
         onPointerDown: (event) => {
           if (busy) event.preventDefault();
         },
@@ -906,6 +908,7 @@ function BudgetField({
 }) {
   const head = (0, import_react3.useRef)(null);
   const refocus = (0, import_react3.useRef)(false);
+  const helpId = helpLabel?.props?.id;
   const choices = sliderMin === null ? current === null ? [] : [.../* @__PURE__ */ new Set([...stops, current])].sort((a, b) => a - b) : [];
   const hasRange = sliderMin !== null ? sliderMax >= sliderMin : choices.length > 1;
   (0, import_react3.useLayoutEffect)(() => {
@@ -947,6 +950,8 @@ function BudgetField({
       stepLabels,
       disabled,
       busy,
+      labelledBy: helpId,
+      describedBy: helpId ? `${helpId}-help` : void 0,
       onPreview: (value) => onPreview(value),
       onCommit: (value) => {
         refocus.current = document.activeElement?.id === id;
@@ -964,10 +969,10 @@ function BudgetField({
       disabled,
       busy,
       onPreview,
-      labelledBy: helpLabel ? `${id}-label` : void 0,
-      describedBy: note ? `${id}-note` : void 0,
+      labelledBy: helpId,
+      describedBy: helpId ? `${helpId}-help` : void 0,
       onCommit: (value) => {
-        if (value !== current && stops.includes(value)) {
+        if (value !== shown && choices.includes(value)) {
           refocus.current = document.activeElement?.id === id;
           onCommit(value);
         }
@@ -978,8 +983,7 @@ function BudgetField({
 function BudgetControls({ id, t, data, status, pending, locked, busy, help, setHelp, onCommit }) {
   const [preview, setPreview] = (0, import_react3.useState)(null);
   const { context, output, compaction } = data ?? {};
-  const changed = status === "saving" ? pending : preview;
-  const changedEntry = (field2) => status === "saving" ? changed?.[field2] : changed?.field === field2 ? changed : null;
+  const changedEntry = (field2) => preview?.field === field2 ? preview : status === "saving" ? pending?.[field2] : null;
   const proposed = (field2, current) => changedEntry(field2)?.value ?? current ?? null;
   const window2 = proposed("context", context?.current);
   const maxTokens = proposed("output", output?.current);
@@ -1141,6 +1145,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
   const [reload, setReload] = (0, import_react3.useState)(0);
   const [favorites, setFavorites] = (0, import_react3.useState)([]);
   const favoritesRef = (0, import_react3.useRef)(null);
+  const favoritesVersion = (0, import_react3.useRef)(0);
   const favoriteWrites = (0, import_react3.useRef)(Promise.resolve());
   const subscribe2 = (0, import_react3.useMemo)(() => (fn) => directory.store.subscribe(fn), [directory]);
   const snapshot3 = (0, import_react3.useMemo)(() => () => directory.store.getSnapshot(), [directory]);
@@ -1182,7 +1187,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     }
   }, [route]);
   (0, import_react3.useEffect)(() => {
-    if (!open || !modelAccess || !current || writingBudget.current === route) return;
+    if (!open || !modelAccess || !current || writingBudget.current === route || budgetPending.current?.route === route) return;
     const controller = new AbortController();
     setRead({ route, status: "loading" });
     request({ sessionId, provider: current.provider, model: current.model }, "read", {}, controller.signal).then(
@@ -1289,6 +1294,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     const list = favoritesRef.current;
     if (controlsLocked || list === null) return;
     const next = toggleFavorite(list, group.id, option.id);
+    const version = ++favoritesVersion.current;
     favoritesRef.current = next;
     setFavorites(next);
     const save2 = favoriteWrites.current.then(() => request({}, "rememberFavorites", { favorites: next }));
@@ -1296,12 +1302,15 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     });
     save2.catch(() => {
       console.warn("Composer sliders: favorites could not be saved.");
+      if (favoritesVersion.current !== version) return;
       void request({}, "favorites", {}).then(
         (result) => {
+          if (favoritesVersion.current !== version) return;
           favoritesRef.current = result.favorites;
           setFavorites(result.favorites);
         },
         () => {
+          if (favoritesVersion.current !== version) return;
           favoritesRef.current = list;
           setFavorites(list);
         }
@@ -1431,10 +1440,10 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       else if (pane === "models") setPane("root");
       else dismiss();
     } else if (pane === "models" && event.target === search.current && event.key === "Enter") {
-      const first = filtered[0];
+      const first = favoriteRows[0] ?? (filtered[0] ? { group: filtered[0], item: filtered[0].models[0] } : null);
       if (first) {
         event.preventDefault();
-        chooseModel(first, first.models[0]);
+        chooseModel(first.group, first.item);
       }
     } else if (pane === "models" && ["ArrowDown", "ArrowUp"].includes(event.key)) {
       const rows = [...panel.current.querySelectorAll('.lcsl-option:not(:disabled):not([aria-disabled="true"])')];
@@ -1898,10 +1907,11 @@ function recordNoteMove(operations, noteId, from, to) {
   if (from.x === to.x && from.y === to.y) return operations;
   return [...operations, { kind: "note-move", id: noteId, from }];
 }
-function undoOperations(operations) {
-  const last = operations.at(-1);
-  if (last?.kind !== "note-move") return operations.slice(0, -1);
-  return moveNoteOperations(operations.slice(0, -1), last.id, last.from);
+function sameOperations(a, b) {
+  return a === b || JSON.stringify(a) === JSON.stringify(b);
+}
+function pushHistory(state, operations, kind) {
+  return [...state.history, { operations, kind }];
 }
 function createEditorDocument({ width = null, height = null, initialNotes = [] } = {}) {
   return {
@@ -1909,6 +1919,7 @@ function createEditorDocument({ width = null, height = null, initialNotes = [] }
     height,
     initialNotes,
     operations: initialNotes.map((note) => ({ ...note, a: { ...note.a } })),
+    history: [],
     nextNoteId: Math.max(0, ...initialNotes.map((note) => note.id || 0)) + 1,
     tool: "rectangle",
     color: "red",
@@ -1982,8 +1993,10 @@ function finishEditState(state) {
   const active = state.editing;
   if (!active) return { state, effects: [] };
   let next = cancelMarkerDrag(state, active.noteId);
+  const before = next.operations;
   next = { ...next, editing: null, anchor: null, draft: null };
-  next = { ...next, operations: pendingNoteOperations(next.operations, active, viewOf(next)) };
+  next = { ...next, operations: pendingNoteOperations(before, active, viewOf(next)) };
+  if (!sameOperations(before, next.operations)) next = { ...next, history: pushHistory(next, before, "note") };
   const effects = [];
   if (active.value.trim()) effects.push({ type: "clearError" });
   effects.push({ type: "focusBoard" });
@@ -2021,7 +2034,14 @@ function commitOperation(state, op) {
     committed = { kind: "crop", view: box };
     if (cursor) cursor = clampPoint(cursor, box);
   }
-  const next = { ...state, cursor, anchor: null, draft: null, operations: [...state.operations, committed] };
+  const next = {
+    ...state,
+    cursor,
+    anchor: null,
+    draft: null,
+    operations: [...state.operations, committed],
+    history: pushHistory(state, state.operations, "operation")
+  };
   return { state: next, effects: [{ type: "clearError" }], committed: true };
 }
 function selectPointState(state, point) {
@@ -2152,7 +2172,8 @@ function step(state, intent) {
         noteId: intent.noteId,
         origin: intent.point,
         offset: { x: intent.point.x - intent.rawPoint.x, y: intent.point.y - intent.rawPoint.y },
-        moved: false
+        moved: false,
+        before: state.operations
       };
       return { state: { ...state, noteDrag }, effects: [] };
     }
@@ -2172,7 +2193,14 @@ function step(state, intent) {
       if (!moved) return { state: next, effects: [] };
       const point = notePointFromPointer(intent.rawPoint, drag.offset, viewOf(next));
       next = setNotePoint(next, drag.noteId, point);
-      next = { ...next, operations: recordNoteMove(next.operations, drag.noteId, drag.origin, point), suppressNoteClick: drag.noteId };
+      const movingDraft = next.editing?.noteId === drag.noteId && next.editing.index === null;
+      if (!movingDraft) {
+        const operations = recordNoteMove(next.operations, drag.noteId, drag.origin, point);
+        if (operations !== next.operations) {
+          next = { ...next, operations, history: pushHistory(next, drag.before, "note-move") };
+        }
+      }
+      next = { ...next, suppressNoteClick: drag.noteId };
       const effects = [];
       if (point.x !== drag.origin.x || point.y !== drag.origin.y) effects.push({ type: "announceNoteMoved", noteId: drag.noteId });
       if (next.editing?.noteId === drag.noteId) effects.push({ type: "scrollNoteIntoView" });
@@ -2194,7 +2222,13 @@ function step(state, intent) {
       const point = clampPoint({ x: intent.point.x + dir[0] * stepSize, y: intent.point.y + dir[1] * stepSize }, view);
       if (point.x === intent.point.x && point.y === intent.point.y) return { state, effects: [] };
       let next = setNotePoint(state, intent.noteId, point);
-      next = { ...next, operations: recordNoteMove(next.operations, intent.noteId, intent.point, point) };
+      if (!(next.editing?.noteId === intent.noteId && next.editing.index === null)) {
+        next = {
+          ...next,
+          operations: recordNoteMove(next.operations, intent.noteId, intent.point, point),
+          history: pushHistory(next, state.operations, "note-move")
+        };
+      }
       return { state: next, effects: [{ type: "reveal", point }, { type: "announceNoteMoved", noteId: intent.noteId }] };
     }
     case "edit-change":
@@ -2206,14 +2240,18 @@ function step(state, intent) {
       return cancelEditState(state);
     case "undo": {
       let next = resetGesture(state);
-      const last = next.operations.at(-1);
-      if (last?.kind === "note-move") {
-        if (next.editing?.noteId === last.id) next = { ...next, editing: { ...next.editing, point: last.from } };
-        next = { ...next, operations: undoOperations(next.operations) };
-        return { state: next, effects: [{ type: "clearError" }] };
+      const entry = next.history.at(-1);
+      if (next.editing) {
+        if (entry?.kind === "note-move") {
+          next = { ...next, operations: entry.operations, history: next.history.slice(0, -1) };
+          const restored = next.operations.find((op) => op.kind === "note" && op.id === next.editing.noteId);
+          if (restored) next = { ...next, editing: { ...next.editing, point: restored.a } };
+          return { state: next, effects: [{ type: "clearError" }] };
+        }
+        return cancelEditState(next);
       }
-      if (next.editing) return cancelEditState(next);
-      next = { ...next, operations: undoOperations(next.operations) };
+      if (!entry) return { state: next, effects: [] };
+      next = { ...next, operations: entry.operations, history: next.history.slice(0, -1) };
       return { state: next, effects: [{ type: "clearError" }] };
     }
     case "save": {
@@ -2221,7 +2259,12 @@ function step(state, intent) {
       if (!view) return { state, effects: [] };
       const next = pendingNoteOperations(state.operations, state.editing, view);
       if (!hasChanges(state, next)) return { state, effects: [] };
-      const after = { ...resetGesture(state), operations: next, editing: null };
+      const after = {
+        ...resetGesture(state),
+        operations: next,
+        editing: null,
+        ...sameOperations(state.operations, next) ? {} : { history: pushHistory(state, state.operations, "note") }
+      };
       const notes = notesForView(next, view);
       const commentsChanged = notesChanged(notes, state.initialNotes);
       return {
@@ -2328,18 +2371,36 @@ function findNoteBlock(draft, imageNames) {
   }
   return null;
 }
-function commentInsertion(text, draft, span, imageName, previousName = "") {
+function detectOffset(offset, occurrences) {
+  let shift = 0;
+  for (const occurrence of occurrences) {
+    if (!occurrence || !Number.isFinite(occurrence.offset) || !Number.isFinite(occurrence.length)) continue;
+    if (occurrence.offset >= offset) break;
+    if (occurrence.offset + occurrence.length <= offset) shift += Math.max(0, occurrence.length - 1);
+    else return Math.max(0, occurrence.offset - shift + 1);
+  }
+  return Math.max(0, offset - shift);
+}
+function commentInsertion(text, draft, span, imageName, previousName = "", occurrences = []) {
   const existing = findNoteBlock(draft, [...new Set([imageName, previousName].filter(Boolean))]);
+  const chips = [...occurrences].filter((item) => item && Number.isFinite(item.offset) && Number.isFinite(item.length)).sort((a, b) => a.offset - b.offset);
+  const toDetect = (offset) => detectOffset(offset, chips);
   if (existing) {
     if (!text) {
       let start = existing.start;
       const separator = draft.slice(start - 4, start) === "\r\n\r\n" ? "\r\n\r\n" : draft.slice(Math.max(0, start - 2), start);
-      if ((separator === "\n\n" || separator === "\r\n\r\n") && draft.slice(0, start - separator.length).trim()) start -= separator.length;
+      if (start >= separator.length && (separator === "\n\n" || separator === "\r\n\r\n")) start -= separator.length;
       const before = draft.slice(0, start);
       const after = draft.slice(existing.end);
-      return { text: before.trim() && after.trim() ? "\n\n" : "", span: { ...span, start, end: existing.end } };
+      return {
+        text: before.trim() && after.trim() ? "\n\n" : "",
+        span: { ...span, start: toDetect(start), end: toDetect(existing.end) }
+      };
     }
-    return { text: `${text}${existing.trailing}`, span: { ...span, start: existing.start, end: existing.end } };
+    return {
+      text: `${text}${existing.trailing}`,
+      span: { ...span, start: toDetect(existing.start), end: toDetect(existing.end) }
+    };
   }
   if (!text) return null;
   return {
@@ -2496,6 +2557,7 @@ function createEditor(React2, createPortal3) {
     const color = doc.color;
     const strokeWidth = doc.strokeWidth;
     const operations = doc.operations;
+    const history = doc.history;
     const size = view && previewSize(view.width, view.height, zoom);
     const locked = busy || saving;
     const canDraw = Boolean(image && view && localError !== "loadError");
@@ -3021,7 +3083,7 @@ function createEditor(React2, createPortal3) {
           }),
           h3("output", { "aria-hidden": true }, `${strokeWidth}\xD7`)
         ),
-        button("undo", Undo2, { className: "dsh-ie-undo", disabled: !operations.length && !editing || locked, onClick: () => send({ type: "undo" }) }),
+        button("undo", Undo2, { className: "dsh-ie-undo", disabled: !history.length && !editing || locked, onClick: () => send({ type: "undo" }) }),
         h3(
           "div",
           { className: "dsh-ie-zoom" },
@@ -3651,6 +3713,7 @@ function fileSize(bytes) {
   return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
 }
 var noteNamePattern = /-note-[a-f0-9]{8}\.png$/i;
+var EMPTY_OCCURRENCES = [];
 var notesByFile = /* @__PURE__ */ new WeakMap();
 var noteNamesByFile = /* @__PURE__ */ new WeakMap();
 function uniqueNoteFileName(file, attachments, selectedId) {
@@ -3780,6 +3843,7 @@ function createRail(React2, createPortal3, readFileDrag) {
     const inline = useSession((state) => Boolean(state?.subagent));
     const phase = useInput((state) => state?.phase);
     const draft = useInput((state) => state?.draft ?? "");
+    const occurrences = useInput((state) => state?.occurrences ?? EMPTY_OCCURRENCES);
     const mayRemove = phase === "plain" || phase === "claimed";
     const [preview, setPreview] = useState3(null);
     const [selected, setSelected] = useState3(null);
@@ -3798,7 +3862,7 @@ function createRail(React2, createPortal3, readFileDrag) {
     const timer = useRef3(null);
     const emptyNotes = useRef3([]);
     const latest = useRef3(null);
-    latest.current = { ...props, inline, mayRemove, draft };
+    latest.current = { ...props, inline, mayRemove, draft, occurrences };
     useEffect2(() => registerDrop({
       root: root.current,
       card: root.current.closest("[data-composer-card]"),
@@ -3931,7 +3995,14 @@ function createRail(React2, createPortal3, readFileDrag) {
       const includeComments = commentsChanged || notes.length > 0 && noteImageName !== previousName;
       const comments = includeComments ? noteContext(notes, noteImageName) : "";
       const actions = latest.current.inputActions;
-      const insertion = includeComments ? commentInsertion(comments, latest.current.draft, actions?.captureInsertion?.(), noteImageName, previousName) : null;
+      const insertion = includeComments ? commentInsertion(
+        comments,
+        latest.current.draft,
+        actions?.captureInsertion?.(),
+        noteImageName,
+        previousName,
+        latest.current.occurrences
+      ) : null;
       if (insertion && !actions) {
         setError({ key: "rail.notesUnavailable" });
         return Promise.resolve(false);
@@ -4272,6 +4343,7 @@ function ComposerResize({ t }) {
       "aria-disabled": atLimit,
       onMouseDown: keepDraftFocus,
       onClick: (event) => {
+        event.stopPropagation();
         if (!atLimit) changeBy(event.currentTarget, delta);
       }
     }, (0, import_react5.createElement)(Icon2, { size: 14, "aria-hidden": true }));
@@ -4303,6 +4375,7 @@ function ComposerResize({ t }) {
       onPointerCancel: cancelDrag,
       onLostPointerCapture: cancelDrag,
       onClick: (event) => {
+        event.stopPropagation();
         if (event.detail === 0 || !dragged.current) save(null);
       },
       onKeyDown: (event) => {

@@ -22,8 +22,12 @@ export function registerNewSessionDefaults(ctx, { effort, team }) {
     const reasoningEffort = effort.get(preferenceKey(current.provider, current.model));
     if (reasoningEffort === undefined || current.reasoningEffort === reasoningEffort) return;
     const info = await ctx.llm.resolveModelInfo(current.provider, current.model, signal);
-    if (info.reasoning?.efforts.some(({ id }) => id === reasoningEffort) && !signal?.aborted) {
-      await agent.model.select({ ...current, reasoningEffort });
+    if (signal?.aborted) return;
+    const latest = agent.model.current();
+    if (!latest || latest.provider !== current.provider || latest.model !== current.model
+      || latest.reasoningEffort !== current.reasoningEffort) return;
+    if (info.reasoning?.efforts.some(({ id }) => id === reasoningEffort)) {
+      await agent.model.select({ ...latest, reasoningEffort });
     }
   });
 

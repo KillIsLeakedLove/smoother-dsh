@@ -292,7 +292,7 @@ function RangeControl({ id, label, choices, value, anchor = choices.indexOf(valu
         disabled: disabled || busy || index >= choices.length - 1, onClick: () => commit.current(index + 1) }, '+'))));
 }
 
-function NumericRangeControl({ id, minimum, maximum, value, proposed, step, describe, stepLabels, disabled, busy, onPreview, onCommit }) {
+function NumericRangeControl({ id, minimum, maximum, value, proposed, step, describe, stepLabels, disabled, busy, labelledBy, describedBy, onPreview, onCommit }) {
   const input = useRef(null);
   const preview = useRef(null);
   const shown = preview.current ?? proposed;
@@ -319,6 +319,7 @@ function NumericRangeControl({ id, minimum, maximum, value, proposed, step, desc
       h('input', { ref: input, id, className: 'lcsl-range', type: 'range', min: minimum, max: maximum, step,
         style: { '--lcsl-progress': progress },
         value: snapped, disabled, 'aria-disabled': busy || undefined, 'aria-valuetext': describe(shown),
+        'aria-labelledby': labelledBy, 'aria-describedby': describedBy,
         onPointerDown: event => { if (busy) event.preventDefault(); },
         onPointerCancel: onPreview ? () => { preview.current = null; onPreview(null); } : undefined,
         onKeyDown: event => { if (busy && /^(Arrow|Home$|End$|Page)/.test(event.key)) event.preventDefault(); },
@@ -373,6 +374,7 @@ function BudgetField({ id, label, helpLabel, note, current, shown, stops, slider
   unavailable, display, describe, renderRestore, onPreview, onCommit }) {
   const head = useRef(null);
   const refocus = useRef(false);
+  const helpId = helpLabel?.props?.id;
   // Give custom values a real stop so an unchanged gesture cannot select another value.
   const choices = sliderMin === null ? current === null ? [] : [...new Set([...stops, current])].sort((a, b) => a - b) : [];
   const hasRange = sliderMin !== null ? sliderMax >= sliderMin : choices.length > 1;
@@ -391,6 +393,7 @@ function BudgetField({ id, label, helpLabel, note, current, shown, stops, slider
         saving && h('span', { className: 'lcsl-save-spinner', role: 'status', 'aria-label': savingLabel }))),
     sliderMin !== null && hasRange && h(NumericRangeControl, {
       id, minimum: sliderMin, maximum: sliderMax, value: current, proposed: shown, step, describe, stepLabels, disabled, busy,
+      labelledBy: helpId, describedBy: helpId ? `${helpId}-help` : undefined,
       onPreview: value => onPreview(value), onCommit: value => {
         refocus.current = document.activeElement?.id === id;
         onCommit(value);
@@ -398,9 +401,9 @@ function BudgetField({ id, label, helpLabel, note, current, shown, stops, slider
     }),
     sliderMin === null && hasRange && h(RangeControl, {
       id, choices, value: current, proposed: shown, hideHeading: true, describe, stepLabels, disabled, busy, onPreview,
-      labelledBy: helpLabel ? `${id}-label` : undefined, describedBy: note ? `${id}-note` : undefined,
+      labelledBy: helpId, describedBy: helpId ? `${helpId}-help` : undefined,
       onCommit: value => {
-        if (value !== current && stops.includes(value)) {
+        if (value !== shown && choices.includes(value)) {
           refocus.current = document.activeElement?.id === id;
           onCommit(value);
         }
@@ -411,8 +414,8 @@ function BudgetField({ id, label, helpLabel, note, current, shown, stops, slider
 function BudgetControls({ id, t, data, status, pending, locked, busy, help, setHelp, onCommit }) {
   const [preview, setPreview] = useState(null);
   const { context, output, compaction } = data ?? {};
-  const changed = status === 'saving' ? pending : preview;
-  const changedEntry = field => status === 'saving' ? changed?.[field] : changed?.field === field ? changed : null;
+  const changedEntry = field => preview?.field === field ? preview
+    : status === 'saving' ? pending?.[field] : null;
   const proposed = (field, current) => changedEntry(field)?.value ?? current ?? null;
   const window = proposed('context', context?.current);
   const maxTokens = proposed('output', output?.current);
@@ -526,6 +529,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
   const [reload, setReload] = useState(0);
   const [favorites, setFavorites] = useState([]);
   const favoritesRef = useRef(null);
+  const favoritesVersion = useRef(0);
   const favoriteWrites = useRef(Promise.resolve());
   const subscribe = useMemo(() => fn => directory.store.subscribe(fn), [directory]);
   const snapshot = useMemo(() => () => directory.store.getSnapshot(), [directory]);
@@ -562,7 +566,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     }
   }, [route]);
   useEffect(() => {
-    if (!open || !modelAccess || !current || writingBudget.current === route) return;
+    if (!open || !modelAccess || !current || writingBudget.current === route || budgetPending.current?.route === route) return;
     const controller = new AbortController();
     setRead({ route, status: 'loading' });
     request({ sessionId, provider: current.provider, model: current.model }, 'read', {}, controller.signal).then(
@@ -661,15 +665,19 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     const list = favoritesRef.current;
     if (controlsLocked || list === null) return;
     const next = toggleFavorite(list, group.id, option.id);
+    const version = ++favoritesVersion.current;
     favoritesRef.current = next;
     setFavorites(next);
     const save = favoriteWrites.current.then(() => request({}, 'rememberFavorites', { favorites: next }));
     favoriteWrites.current = save.catch(() => {});
     save.catch(() => {
       console.warn('Composer sliders: favorites could not be saved.');
+      if (favoritesVersion.current !== version) return;
       void request({}, 'favorites', {}).then(
-        result => { favoritesRef.current = result.favorites; setFavorites(result.favorites); },
-        () => { favoritesRef.current = list; setFavorites(list); },
+        result => { if (favoritesVersion.current !== version) return;
+          favoritesRef.current = result.favorites; setFavorites(result.favorites); },
+        () => { if (favoritesVersion.current !== version) return;
+          favoritesRef.current = list; setFavorites(list); },
       );
     });
   };
@@ -775,8 +783,8 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       else if (pane === 'models') setPane('root');
       else dismiss();
     } else if (pane === 'models' && event.target === search.current && event.key === 'Enter') {
-      const first = filtered[0];
-      if (first) { event.preventDefault(); chooseModel(first, first.models[0]); }
+      const first = favoriteRows[0] ?? (filtered[0] ? { group: filtered[0], item: filtered[0].models[0] } : null);
+      if (first) { event.preventDefault(); chooseModel(first.group, first.item); }
     } else if (pane === 'models' && ['ArrowDown', 'ArrowUp'].includes(event.key)) {
       const rows = [...panel.current.querySelectorAll('.lcsl-option:not(:disabled):not([aria-disabled="true"])')];
       if (!rows.length) return;
