@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.2-4D6BFE" alt="版本 1.6.2"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.6.9-4D6BFE" alt="版本 1.6.9"></a>
   <a href="#兼容性"><img src="https://img.shields.io/badge/DSH-0.2.2--rc.5%20~%200.2.3%20%2F%200.3.0--alpha.1-6366F1" alt="DSH 兼容范围"></a>
   <a href="NOTICE"><img src="https://img.shields.io/badge/third--party-NOTICE-64748B" alt="第三方声明"></a>
 </p>
@@ -74,14 +74,17 @@
 
 ## 安装
 
-1. 获取本仓库：
+本插件发布在 npm 公共仓库：[@ddraveller/smoother-dsh](https://www.npmjs.com/package/@ddraveller/smoother-dsh)。
+
+1. 打开 DSH 的「设置 → 插件」，选择添加插件。
+2. 输入包名 `@ddraveller/smoother-dsh`，确认安装。
+3. 确认插件列表中出现 **Smoother DSH**。
+
+也可以在添加插件时选择克隆下来的本仓库目录：
 
    ```bash
    git clone https://github.com/KillIsLeakedLove/smoother-dsh.git
    ```
-
-2. 打开 DSH 的「设置 → 插件」，添加刚才的目录。
-3. 确认插件列表中出现 **Smoother DSH**。
 
 安装后无需再运行任何构建或安装依赖——DSH 直接读取 `dist/` 里的产物。
 

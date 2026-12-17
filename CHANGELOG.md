@@ -1,6 +1,12 @@
 # 更新日志
 
-本文件按版本倒序记录 `@local/smoother-dsh` 的改动，最新版本在最上面。每次提升 `package.json` 的 `version` 时，在本文件顶部补一条同版本号的记录，写法见 `AGENTS.md`。
+本文件按版本倒序记录 `@ddraveller/smoother-dsh` 的改动，最新版本在最上面。每次提升 `package.json` 的 `version` 时，在本文件顶部补一条同版本号的记录，写法见 `AGENTS.md`。
+
+## 1.6.9 — 2026-12-17
+
+### 变更
+
+- Smoother DSH 改为以 `@ddraveller/smoother-dsh` 发布到 npm 公共仓库，可直接从 npm 安装；原有功能保持不变。
 
 ## 1.6.8 — 2026-12-16
 

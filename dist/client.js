@@ -1,4 +1,4 @@
-window.__ModuleLoader__.load({id:"@local/smoother-dsh",factory(require){const module={exports:{}};
+window.__ModuleLoader__.load({id:"@ddraveller/smoother-dsh",factory(require){const module={exports:{}};
 var __create = Object.create;
 var __defProp = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
