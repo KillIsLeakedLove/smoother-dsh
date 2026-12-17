@@ -122,4 +122,6 @@ npm test
 
 DSH 读取 `dist/` 下的构建产物。改动功能后，请按 [AGENTS.md](AGENTS.md) 更新版本号和 [CHANGELOG.md](CHANGELOG.md)。
 
+发布新版本时，更新版本号和 [CHANGELOG.md](CHANGELOG.md) 并提交后，推送匹配的 `v*` 标签（例如 `git tag v1.7.5 && git push origin v1.7.5`）。GitHub Actions 会自动运行构建和测试，并通过 npm Trusted Publishing（OIDC）发布，无需本机 npm 登录或一次性验证码；也可以在 GitHub Actions 页面手动触发 `Publish Package`。
+
 第三方组件及其许可声明见 [NOTICE](NOTICE)。
