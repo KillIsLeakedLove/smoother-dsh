@@ -4,7 +4,23 @@
 
 ## npm 发布
 
-- 如果用户要求发布到 npm 仓库，就使用浏览器操作工具登录 npm 官方网站进行发布。
+`@ddraveller/smoother-dsh` 已改用 **npm Trusted Publishing（GitHub Actions OIDC）**。常规发版不需要本机 npm 登录、邮箱验证码或密码。
+
+- **发布工作流**：`.github/workflows/publish.yml`。推送 `v*` 标签或手动触发 `workflow_dispatch`；Node 24；权限 `id-token: write`、`contents: read`；自动执行 `npm ci`、构建、测试和 `npm publish`。
+- **npm Trusted Publisher 配置**（已生效，Status: Valid）：
+  - GitHub 用户/仓库：`KillIsLeakedLove/smoother-dsh`
+  - Workflow filename：`publish.yml`
+  - Allowed actions：`npm publish`、`npm stage publish`
+  - 如果修改仓库名或工作流文件名，要在 npm 包的 Settings → Trusted Publisher 同步更新。已创建的连接字段不可编辑，只能删除后重建；新建连接后 2 天内必须完成一次成功发布才能通过验证。
+- **npm 账号**：`ddraveller` 已开启 2FA（`auth-and-writes`，使用安全密钥）。新增/修改 Trusted Publisher 或包设置时，npm 可能要求密码确认和安全密钥确认；这些只在账号或包配置变更时需要，正常发版不需要。
+- **常规发版步骤**：
+  1. 按「功能改动后的交付流程」构建、测试、更新版本号、CHANGELOG、README 并提交。
+  2. 打与 `package.json` 版本一致的 `v*` 标签并推送（仅在用户明确要求推送时推送）：`git tag v1.7.6 && git push origin main v1.7.6`。
+  3. 监控 `Publish Package` 工作流成功，例如 `gh run watch <run-id> -R KillIsLeakedLove/smoother-dsh --exit-status`，或查看 GitHub Actions 页面。
+  4. npm 发布后会先进行恶意软件扫描，`npm view` 可能暂时看不到新版本；不要因此重复发布。通常几分钟后可用，再确认 `npm view @ddraveller/smoother-dsh version dist-tags`、`gitHead` 和 `dist.attestations` 的 provenance 信息。
+- **不要在常规发版时于本机执行 `npm publish`**，也不要把长期 npm token 写进仓库、脚本、日志或聊天；不要再为常规发版创建或保存 bypass 2FA 的 Granular token。npm 的 bypass-2FA token 直接发布路线正被废弃（写权限 token 最长 90 天，2027 年 1 月起不能直接发布），只能作为临时兜底；临时创建时必须仅限本包、使用最短有效期，用后立即在 npm 网站撤销并清理本地临时文件。
+- 只有需要账号登录、密码/2FA 确认或修改 npm 网站配置时，才使用浏览器操作工具访问 npm 官网；若需要邮箱 OTP 且用户已授权，可查看用户的网页版邮箱。
+- 参考文档：https://docs.npmjs.com/trusted-publishers
 
 ## 兼容性声明
 
@@ -22,6 +38,7 @@
 2. **更新版本号和更新日志。** 修改插件后必须提升 `package.json` 的 `version`（修复和小改动用 patch 位，新增功能用 minor 位），不要复用已发布的版本号；同时在 `CHANGELOG.md` 顶部补一条同版本号的记录。没有更新日志的版本号提升视为未完成。只改文档、规则或测试、不影响插件运行行为的改动不必升版本号，也不必记更新日志。
 3. **静默提交 Git。** 检查变更，仅将本次任务的改动纳入本地提交，使用简洁的提交说明。不自动推送远端，不夹带已有改动，不擅自初始化仓库或改写历史。
 4. **更新当前 DSH profile 的插件。** 使用 `plugin_manager` 的 `install_bundle` 操作，以当前项目根目录的绝对路径为 `target`，安装或更新 `@ddraveller/smoother-dsh`。检查返回的 `application` 和 `warnings`，确认更新是否生效；不手改 DSH 安装文件或 profile 配置。
+5. **发布到 npm（仅当用户明确要求发布时）。** 按「npm 发布」流程推送版本标签，由 GitHub Actions 的 Trusted Publishing 完成发布，并确认 Actions 运行成功及 npm 上的新版本可用；不要用本机 `npm login`/token 手工发布。
 
 提交和更新是功能改动的默认收尾步骤，不单独询问用户，也不为例行状态打断对话。遇到权限限制、缺少 Git 仓库、验证失败或插件未能生效时，在最终回复中说明实际完成情况，不绕过限制，也不把未执行的步骤说成已完成。
 
