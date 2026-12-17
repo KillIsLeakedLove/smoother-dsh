@@ -16,7 +16,7 @@ const messages = {
     contextHelp: 'The total window includes input and reserved output.',
     formulaRule: 'Threshold = floor(min(window × ratio, window − reserved output − headroom)).',
     formula: 'floor(min({window} × {ratio}, {window} − {output} − {headroom})) = {result}',
-    nextOnly: 'Only applies to new sessions', nextHelp: 'Changing the compaction ratio does not change the ratio in this session.',
+    nextHelp: 'Changing the compaction ratio does not change the ratio in this session.',
     gatedHelp: 'Another plugin turned native auto-compaction off, so this ratio is stored but not used; it applies once native compaction runs again.',
     estimate: 'Estimated compaction trigger', activeSession: 'Current session', nextSession: 'New sessions',
     afterResume: 'Once native compaction resumes',
@@ -39,7 +39,7 @@ const messages = {
     contextHelp: '总上下文窗口包含输入和预留输出。',
     formulaRule: '阈值 = 向下取整（min(总窗口 × 压缩比例, 总窗口 − 预留输出 − 安全余量)）。',
     formula: '⌊min({window} × {ratio}, {window} − {output} − {headroom})⌋ = {result}',
-    nextOnly: '仅对新会话生效', nextHelp: '调整压缩比例不会改变当前会话正在使用的比例。',
+    nextHelp: '调整压缩比例不会改变当前会话正在使用的比例。',
     gatedHelp: '自动压缩当前已关闭；比例会被保存，待自动压缩重新启用后生效。',
     estimate: '预计压缩触发点', activeSession: '当前会话', nextSession: '新会话',
     afterResume: '自动压缩恢复后',
@@ -53,7 +53,7 @@ const messages = {
     disableText: '停用后，本对话将停止使用共享任务工具和团队协调指令，并可能影响缓存复用。',
     cancel: '取消', disable: '停用', failure: '更改未完成：{message}',
     teamRememberFailure: '当前会话已更改；未能保存新会话默认值。',
-    working: '保存中…', account: 'DeepSeek 账号', readFailure: '无法读取模型预算：{message}',
+    working: '保存中', account: 'DeepSeek 账号', readFailure: '无法读取模型预算：{message}',
   },
 };
 
@@ -96,10 +96,10 @@ const css = `
   .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 6px; }
   .lcsl-range { position: relative; box-sizing: border-box; display: block; width: 100%; height: 28px;
     margin: 0; border-radius: 6px; cursor: pointer; }
-  .lcsl-range-steps { display: flex; align-items: center; gap: 0; height: 36px; overflow: hidden;
-    border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; background: var(--dsw-alias-bg-module-platform); }
-  .lcsl-range-steps > .lcsl-range { flex: 1; min-width: 0; height: 34px; padding: 0 8px; }
-  .lcsl-range-step-button { flex: none; width: 38px; height: 34px; display: inline-grid; place-items: center;
+  .lcsl-range-steps { display: flex; align-items: center; gap: 0; height: 25px; overflow: hidden;
+    border: 1px solid var(--dsw-alias-border-l1); border-radius: 9px; background: var(--dsw-alias-bg-module-platform); }
+  .lcsl-range-steps > .lcsl-range { flex: 1; min-width: 0; height: 23px; padding: 0 8px; }
+  .lcsl-range-step-button { flex: none; width: 38px; height: 23px; display: inline-grid; place-items: center;
     border-radius: 0 !important; background: transparent !important; }
   .lcsl-range-step-button:first-child { border-inline-end: 1px solid var(--dsw-alias-border-l1) !important; }
   .lcsl-range-step-button:last-child { border-inline-start: 1px solid var(--dsw-alias-border-l1) !important; }
@@ -112,7 +112,7 @@ const css = `
     .lcsl-range:not(:disabled, [aria-disabled='true']):hover { --lcsl-thumb-halo: var(--dsw-alias-state-business-tertiary); }
     .lcsl-range::-webkit-slider-runnable-track { height: var(--lcsl-track-size);
       background: linear-gradient(to right, var(--lcsl-fill) 0, var(--lcsl-fill) var(--lcsl-progress), var(--lcsl-rail) var(--lcsl-progress), var(--lcsl-rail) 100%);
-      border-radius: 99px; }
+      border-radius: 3px; }
     .lcsl-range::-webkit-slider-thumb { appearance: none; box-sizing: border-box;
       width: var(--lcsl-thumb-size); height: var(--lcsl-thumb-size);
       margin-block-start: calc((var(--lcsl-track-size) - var(--lcsl-thumb-size)) / 2);
@@ -120,7 +120,7 @@ const css = `
       box-shadow: 0 0 0 2px var(--lcsl-thumb-halo); }
     .lcsl-range::-moz-range-track { height: var(--lcsl-track-size);
       background: linear-gradient(to right, var(--lcsl-fill) 0, var(--lcsl-fill) var(--lcsl-progress), var(--lcsl-rail) var(--lcsl-progress), var(--lcsl-rail) 100%);
-      border-radius: 99px; }
+      border-radius: 3px; }
     .lcsl-range::-moz-range-progress { background: transparent; }
     .lcsl-range::-moz-range-thumb { box-sizing: border-box; width: var(--lcsl-thumb-size); height: var(--lcsl-thumb-size);
       border: 2px solid var(--lcsl-fill); border-radius: 50%; background: var(--dsw-alias-bg-layer-2);
@@ -132,6 +132,7 @@ const css = `
   .lcsl-range-meta .lcsl-value { color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 650; }
   .lcsl-save-spinner { display: inline-block; flex: none; width: 14px; height: 14px; border: 2px solid currentColor;
     border-inline-end-color: transparent; border-radius: 50%; animation: lcsl-spin 700ms linear infinite; }
+  .lcsl-budget-saving { flex: none; color: var(--dsw-alias-label-secondary); font-size: 12px; font-weight: 400; }
   @keyframes lcsl-spin { to { transform: rotate(360deg); } }
   .lcsl-section[data-saving] { opacity: .5; transition: opacity 120ms ease; }
   .lcsl-budget-head { position: relative; flex-wrap: wrap; gap: 0 8px; margin-block-end: 3px; }
@@ -203,8 +204,9 @@ const css = `
   .lcsl-dialog button { border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; color: inherit;
     background: var(--dsw-alias-bg-module-platform); }
   @media (pointer: coarse) {
-    .lcsl-panel .lcsl-row, .lcsl-range-steps { min-height: 44px; height: 44px; }
-    .lcsl-range-steps > .lcsl-range, .lcsl-range-step-button { min-height: 42px; height: 42px; }
+    .lcsl-panel .lcsl-row { min-height: 44px; }
+    .lcsl-range-steps { min-height: 31px; height: 31px; }
+    .lcsl-range-steps > .lcsl-range, .lcsl-range-step-button { min-height: 29px; height: 29px; }
     .lcsl-search { font-size: 16px; }
     .lcsl-star-hit { width: 32px; height: 32px; }
   }
@@ -378,7 +380,8 @@ function BudgetField({ id, label, helpLabel, note, current, shown, stops, slider
   }, [hasRange, busy]);
   return h('div', { className: 'lcsl-section', 'data-saving': saving || undefined },
     h('div', { ref: head, className: 'lcsl-head lcsl-budget-head', tabIndex: -1 },
-      helpLabel ?? (hasRange ? h('label', { htmlFor: id }, label) : h('span', null, label)), note,
+      helpLabel ?? (hasRange ? h('label', { htmlFor: id }, label) : h('span', null, label)),
+      saving && h('span', { className: 'lcsl-budget-saving', role: 'status' }, savingLabel), note,
       h('span', { className: 'lcsl-range-meta' },
         renderRestore?.(() => { head.current.focus({ preventScroll: true }); onCommit(null); }),
         h('span', { className: 'lcsl-value', title: shown === null ? undefined : describe(shown) },
@@ -465,9 +468,9 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
     field('context', context, window, displayTokens, tokens, hint(`${id}-context-label`, 'context', contextHelp)),
     field('output', output, maxTokens, displayTokens, tokens),
     field('threshold', { current: compaction?.next?.ratio, stops: compaction?.choices ?? [], canEdit: true },
-      ratioDisplay, percent.format, percent.format, null,
-      hint(`${id}-threshold-note`, gated ? 'autoOff' : 'nextOnly', t(gated ? 'gatedHelp' : 'nextHelp'), true)),
-    status === 'saving' && h('p', { className: 'lcsl-status lcsl-subtle', role: 'status' }, t('working')));
+      ratioDisplay, percent.format, percent.format,
+      hint(`${id}-threshold-note`, 'threshold', t(gated ? 'gatedHelp' : 'nextHelp'))),
+    );
 }
 
 function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit }) {
