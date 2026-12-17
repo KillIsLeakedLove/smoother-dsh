@@ -12,8 +12,8 @@ const favoriteEntry = z.object(route);
 const common = { sessionId: identifier, ...route };
 const requestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('read'), ...common }),
-  z.object({ action: z.literal('context'), ...common, window: z.number().int().positive().nullable(), expectedCurrent: z.number().int().positive() }),
-  z.object({ action: z.literal('output'), ...common, maxTokens: z.number().int().positive().nullable(), expectedCurrent: z.number().int().positive() }),
+  z.object({ action: z.literal('context'), ...common, window: z.number().int().positive().nullable() }),
+  z.object({ action: z.literal('output'), ...common, maxTokens: z.number().int().positive().nullable() }),
   z.object({ action: z.literal('threshold'), ...common, ratio: z.number().gt(0).lte(1), expectedRatio: z.number().gt(0).lte(1) }),
   z.object({ action: z.literal('rememberEffort'), ...common, effort: identifier.nullable() }),
   z.object({ action: z.literal('rememberTeam'), sessionId: identifier, enabled: z.boolean() }),
@@ -65,8 +65,8 @@ export async function apply(ctx) {
     const explicit = agent?.options?.maxTokens;
     const usable = (window, output) => fitsBudget(window, explicit ?? output, compaction.active)
       && fitsBudget(window, output, compaction.next);
-    if (input?.action === 'context') await contextWindow.set(provider, model, input.window, input.expectedCurrent, usable);
-    if (input?.action === 'output') await outputLimit.set(provider, model, input.maxTokens, input.expectedCurrent, usable);
+    if (input?.action === 'context') await contextWindow.set(provider, model, input.window, usable);
+    if (input?.action === 'output') await outputLimit.set(provider, model, input.maxTokens, usable);
     const [context, output] = await Promise.all([
       contextWindow.read(provider, model, usable), outputLimit.read(provider, model, usable),
     ]);

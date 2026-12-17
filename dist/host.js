@@ -19940,13 +19940,10 @@ function createContextWindow(ctx, getBaseline, saveBaseline, field = "contextWin
     read(provider, model, usable = leavesInput) {
       return serialized(async () => (await safeInspect(provider, model, usable)).state);
     },
-    set(provider, model, limit, expectedCurrent, usable = leavesInput) {
+    set(provider, model, limit, usable = leavesInput) {
       return serialized(async () => {
         const view = await safeInspect(provider, model, usable);
         const { state, entry, owner, target, baseline, lastApplied, descriptor, fits } = view;
-        if (expectedCurrent !== void 0 && expectedCurrent !== state.current) {
-          throw new ContextWindowError("Model settings changed outside this control. Reload before editing.");
-        }
         if (limit === null ? !state.canRestore : !state.canEdit) {
           throw new ContextWindowError(`The model ${label} cannot be changed here. Check the model settings.`);
         }
@@ -20230,8 +20227,8 @@ var favoriteEntry = external_exports.object(route);
 var common = { sessionId: identifier, ...route };
 var requestSchema = external_exports.discriminatedUnion("action", [
   external_exports.object({ action: external_exports.literal("read"), ...common }),
-  external_exports.object({ action: external_exports.literal("context"), ...common, window: external_exports.number().int().positive().nullable(), expectedCurrent: external_exports.number().int().positive() }),
-  external_exports.object({ action: external_exports.literal("output"), ...common, maxTokens: external_exports.number().int().positive().nullable(), expectedCurrent: external_exports.number().int().positive() }),
+  external_exports.object({ action: external_exports.literal("context"), ...common, window: external_exports.number().int().positive().nullable() }),
+  external_exports.object({ action: external_exports.literal("output"), ...common, maxTokens: external_exports.number().int().positive().nullable() }),
   external_exports.object({ action: external_exports.literal("threshold"), ...common, ratio: external_exports.number().gt(0).lte(1), expectedRatio: external_exports.number().gt(0).lte(1) }),
   external_exports.object({ action: external_exports.literal("rememberEffort"), ...common, effort: identifier.nullable() }),
   external_exports.object({ action: external_exports.literal("rememberTeam"), sessionId: identifier, enabled: external_exports.boolean() }),
@@ -20284,8 +20281,8 @@ async function apply(ctx) {
     const compaction = readCompaction(ctx, agent, provider, model);
     const explicit = agent?.options?.maxTokens;
     const usable = (window, output3) => fitsBudget(window, explicit ?? output3, compaction.active) && fitsBudget(window, output3, compaction.next);
-    if (input2?.action === "context") await contextWindow.set(provider, model, input2.window, input2.expectedCurrent, usable);
-    if (input2?.action === "output") await outputLimit.set(provider, model, input2.maxTokens, input2.expectedCurrent, usable);
+    if (input2?.action === "context") await contextWindow.set(provider, model, input2.window, usable);
+    if (input2?.action === "output") await outputLimit.set(provider, model, input2.maxTokens, usable);
     const [context, output2] = await Promise.all([
       contextWindow.read(provider, model, usable),
       outputLimit.read(provider, model, usable)

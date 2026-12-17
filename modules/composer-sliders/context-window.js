@@ -221,13 +221,10 @@ export function createContextWindow(ctx, getBaseline, saveBaseline, field = 'con
     read(provider, model, usable = leavesInput) {
       return serialized(async () => (await safeInspect(provider, model, usable)).state)
     },
-    set(provider, model, limit, expectedCurrent, usable = leavesInput) {
+    set(provider, model, limit, usable = leavesInput) {
       return serialized(async () => {
         const view = await safeInspect(provider, model, usable)
         const { state, entry, owner, target, baseline, lastApplied, descriptor, fits } = view
-        if (expectedCurrent !== undefined && expectedCurrent !== state.current) {
-          throw new ContextWindowError('Model settings changed outside this control. Reload before editing.')
-        }
         if (limit === null ? !state.canRestore : !state.canEdit) {
           throw new ContextWindowError(`The model ${label} cannot be changed here. Check the model settings.`)
         }

@@ -91,8 +91,8 @@ test('limits output choices to the original cap and both budget inputs, then res
     (_provider, model, value) => value === null ? saved.delete(model) : saved.set(model, value), 'maxTokens')
   const usable = (window, output) => window - output > 65536
   assert.deepEqual((await control.read('BearLab', 'nova', usable)).stops, [32000, 64000, 128000])
-  await assert.rejects(control.set('BearLab', 'nova', 256000, 256000, usable), /valid/)
-  const updated = await control.set('BearLab', 'nova', 64000, 256000, usable)
+  await assert.rejects(control.set('BearLab', 'nova', 256000, usable), /valid/)
+  const updated = await control.set('BearLab', 'nova', 64000, usable)
   assert.equal(updated.current, 64000)
   assert.equal(updated.canRestore, false)
   const changed = structuredClone(profile())
@@ -101,7 +101,7 @@ test('limits output choices to the original cap and both budget inputs, then res
   const restorable = await control.read('BearLab', 'nova', usable)
   assert.equal(restorable.canRestore, true)
   assert.equal(restorable.max, 256000)
-  assert.equal((await control.set('BearLab', 'nova', null, 64000, usable)).current, restorable.max)
+  assert.equal((await control.set('BearLab', 'nova', null, usable)).current, restorable.max)
   assert.equal(profile().providers.BearLab.models[0].contextWindow, 400000)
 })
 
@@ -111,10 +111,10 @@ test('removing the last inherited Pi-AI output cap restores no request reservati
   let saved
   const output = createContextWindow(ctx, () => saved,
     (_provider, _model, value) => { saved = value ?? undefined }, 'maxTokens')
-  await output.set('BearLab', 'nova', 32000, 64000)
+  await output.set('BearLab', 'nova', 32000)
   delete base.providers.BearLab.models[0].maxTokens
   base.providers.BearLab.defaultMaxTokens = 256000
-  assert.equal((await output.set('BearLab', 'nova', null, 32000)).current, null)
+  assert.equal((await output.set('BearLab', 'nova', null)).current, null)
   assert.equal(Object.hasOwn(profile().providers.BearLab.models[0], 'maxTokens'), false)
   assert.equal(saved, undefined)
 })
@@ -126,14 +126,14 @@ test('restoring inherited account output checks the updated route cap', async ()
   const output = createContextWindow(ctx, () => saved,
     (_provider, _model, value) => { saved = value ?? undefined }, 'maxTokens')
   const usable = (window, reservation) => window - reservation > 65536
-  await output.set(provider, 'nova', 32000, 64000, usable)
+  await output.set(provider, 'nova', 32000, usable)
   external({ ...profile(), maxTokens: 256000 })
   assert.equal((await output.read(provider, 'nova', usable)).canRestore, false)
-  await assert.rejects(output.set(provider, 'nova', null, 32000, usable), ContextWindowError)
+  await assert.rejects(output.set(provider, 'nova', null, usable), ContextWindowError)
   assert.equal(profile().modelOverrides.nova.maxTokens, 32000)
 
   external({ ...profile(), maxTokens: 128000 })
-  assert.equal((await output.set(provider, 'nova', null, 32000, usable)).current, 128000)
+  assert.equal((await output.set(provider, 'nova', null, usable)).current, 128000)
   assert.deepEqual(profile(), { maxTokens: 128000 })
 })
 
@@ -144,11 +144,11 @@ test('restoring either model field leaves the other override in place', async ()
     (_provider, _model, value) => { savedWindow = value ?? undefined }, 'contextWindow', () => savedOutput)
   const output = createContextWindow(ctx, () => savedOutput,
     (_provider, _model, value) => { savedOutput = value ?? undefined }, 'maxTokens', () => savedWindow)
-  await output.set('deepseek-account', 'nova', 32000, 128000)
-  await window.set('deepseek-account', 'nova', 400000, 1048576)
-  await output.set('deepseek-account', 'nova', null, 32000)
+  await output.set('deepseek-account', 'nova', 32000)
+  await window.set('deepseek-account', 'nova', 400000)
+  await output.set('deepseek-account', 'nova', null)
   assert.deepEqual(profile(), { modelOverrides: { nova: { contextWindow: 400000 } } })
-  await window.set('deepseek-account', 'nova', null, 400000)
+  await window.set('deepseek-account', 'nova', null)
   assert.equal(profile(), undefined)
 })
 
@@ -213,19 +213,19 @@ test('restore checks the live inherited context budget instead of the original c
   config.providers.BearLab.defaultContextWindow = 1000000
   const { control, external, profile, get } = fixture({ config })
   const usable = (window, output) => window - output > 65536
-  await control.set('BearLab', 'nova', 400000, 1000000, usable)
+  await control.set('BearLab', 'nova', 400000, usable)
   const changed = structuredClone(profile())
   changed.providers.BearLab.defaultContextWindow = 100000
   external(changed)
   assert.equal((await control.read('BearLab', 'nova', usable)).canRestore, false)
-  await assert.rejects(control.set('BearLab', 'nova', null, 400000, usable), ContextWindowError)
+  await assert.rejects(control.set('BearLab', 'nova', null, usable), ContextWindowError)
   assert.equal(get('BearLab', 'nova').lastApplied, 400000)
   assert.equal(profile().providers.BearLab.models[0].contextWindow, 400000)
 
   changed.providers.BearLab.defaultContextWindow = 500000
   external(changed)
   assert.equal((await control.read('BearLab', 'nova', usable)).canRestore, true)
-  assert.equal((await control.set('BearLab', 'nova', null, 400000, usable)).current, 500000)
+  assert.equal((await control.set('BearLab', 'nova', null, usable)).current, 500000)
   assert.equal(Object.hasOwn(profile().providers.BearLab.models[0], 'contextWindow'), false)
   assert.equal(get('BearLab', 'nova'), undefined)
 })
@@ -258,15 +258,18 @@ test('manual context changes replace the previous slider maximum and restore poi
     assert.equal((await set(makeControl(), null)).current, manual)
   }
 })
-test('a stale menu cannot write over a manual change', async () => {
+test('the latest slider value applies after a manual change since the previous read', async () => {
   const { control, external, get, writes } = fixture({ config: custom() })
   await set(control, 400000)
-  const viewed = await read(control)
-  const previous = get('BearLab', 'nova')
+  await read(control)
   external(custom({ id: 'nova', contextWindow: 1000000 }))
-  await assert.rejects(control.set('BearLab', 'nova', 500000, viewed.current), /changed outside/)
-  assert.equal(writes.length, 1)
-  assert.deepEqual(get('BearLab', 'nova'), previous)
+  const updated = await control.set('BearLab', 'nova', 500000)
+  assert.equal(updated.current, 500000)
+  assert.equal(updated.max, 1000000)
+  assert.equal(updated.canRestore, true)
+  assert.equal(writes.length, 2)
+  assert.equal(get('BearLab', 'nova').max, 1000000)
+  assert.equal((await control.set('BearLab', 'nova', null)).current, 1000000)
 })
 
 test('a rejected write cannot claim an external change to the requested value', async () => {

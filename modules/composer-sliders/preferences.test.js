@@ -142,12 +142,11 @@ test('host opens the compatible storage unit and serves context and preferences'
   assert.equal(limits.output.current, null);
   assert.equal(limits.output.effective, 64000);
   assert.equal(limits.output.hasSessionOverride, true);
-  assert.equal((await send({ action: 'output', model: 'other', maxTokens: 32000, expectedCurrent: 64000 })).status, 409);
+  assert.equal((await send({ action: 'output', model: 'other', maxTokens: 32000 })).status, 409);
   assert.equal((await send({ action: 'threshold', ratio: 1.1, expectedRatio: 0.8 })).status, 400);
-  assert.equal((await send({ action: 'context', window: 272000 })).status, 400);
-  const stale = await send({ action: 'context', window: 272000, expectedCurrent: 500000 });
-  assert.equal(stale.status, 409);
-  assert.match((await stale.json()).error, /changed outside/);
+  const unavailable = await send({ action: 'context', window: 272000 });
+  assert.equal(unavailable.status, 409);
+  assert.match((await unavailable.json()).error, /cannot be changed here/);
   const remember = effort => send({ action: 'rememberEffort', effort });
   const key = preferenceKey('gateway', 'reasoner');
   assert.equal((await remember('high')).status, 409);

@@ -1316,7 +1316,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     const pendingField = queued?.route === route ? queued.entries[field] : void 0;
     const expected = pendingField?.expected ?? (field === "threshold" ? data?.compaction?.next?.ratio : data?.[field]?.current);
     if (!current || expected == null || readStatus !== "ready" && !(readStatus === "saving" && queued?.route === route)) return;
-    const payload = field === "context" ? { window: value, expectedCurrent: expected } : field === "output" ? { maxTokens: value, expectedCurrent: expected } : { ratio: value, expectedRatio: expected };
+    const payload = field === "context" ? { window: value } : field === "output" ? { maxTokens: value } : { ratio: value, expectedRatio: expected };
     clearTimeout(queued?.timer);
     const entries = { ...queued?.route === route ? queued.entries : {}, [field]: { value, expected, payload } };
     const next = { route, entries, timer: null };
