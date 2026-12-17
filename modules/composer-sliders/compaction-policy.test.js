@@ -7,7 +7,7 @@ import { fitsBudget } from './compaction-threshold.js'
 const PRESET = '@deepseek-ai/dsh-agent-preset'
 const BASIC = '@deepseek-ai/dsh-compaction-basic'
 const defaults = { ratio: 0.8, headroom: 65536, retainRatio: 0.16, auto: true }
-const choices = [0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1]
+const choices = Array.from({ length: 51 }, (_, index) => (50 + index) / 100)
 const closed = { active: null, next: null, choices: [] }
 
 function declaration(id, config) {
@@ -79,7 +79,7 @@ test('separates the mounted engine from the editable preset and uses exact provi
   })
   assert.deepEqual(read('bearlab', 'nova'), {
     active: defaults, next: { ratio: 0.83, headroom: 50000, retainRatio: 0.6, auto: true },
-    choices: [0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1],
+    choices: choices.filter(value => value > 0.6),
   })
   bound.engine = undefined
   assert.deepEqual(read(), {
@@ -192,8 +192,8 @@ test('rejects invalid raw policies and illegal slider values without overriding 
   }
   const f = fixture({ thresholdRatio: 0.80123, retainRatio: 0.65 })
   assert.equal(f.read().next.ratio, 0.80123)
-  for (const ratio of [0, 1.01, '0.75', 0.651, 0.65, 0.6]) {
-    await assert.rejects(f.set(ratio, 0.80123), /Choose an available compaction ratio/)
+  for (const ratio of [0, 1.01, '0.75', 0.655, 0.651, 0.65, 0.6]) {
+    await assert.rejects(f.set(ratio, 0.80123), /valid compaction ratio/)
   }
   assert.equal(f.overrides.size, 1)
   await f.set(1, 0.80123)

@@ -19723,6 +19723,8 @@ function date4(params) {
 
 // modules/composer-sliders/context-window.js
 var STEP = 1e3;
+var STOPS = [272e3, 4e5, 5e5, 6e5, 7e5, 8e5, 9e5, 1e6];
+var OUTPUT_STOPS = [32e3, 64e3, 128e3, 256e3];
 var PI_AI = "@deepseek-ai/dsh-llm-pi-ai";
 var ACCOUNT = "@deepseek-ai/dsh-llm-deepseek-account";
 var UNSAFE_KEYS = /* @__PURE__ */ new Set(["__proto__", "prototype", "constructor", "__jsExpr"]);
@@ -19824,7 +19826,7 @@ function createContextWindow(ctx, getBaseline, saveBaseline, field = "contextWin
     return null;
   }
   async function inspect2(provider, model, usable) {
-    const empty = { max: null, current: null, stops: [], canEdit: false, canRestore: false };
+    const empty = { max: null, current: null, stops: [], sliderMin: null, sliderMax: null, canEdit: false, canRestore: false };
     if (typeof provider !== "string" || !provider || typeof model !== "string" || !model) return { state: empty };
     let info;
     try {
@@ -19877,16 +19879,39 @@ function createContextWindow(ctx, getBaseline, saveBaseline, field = "contextWin
       const catalogCapacity = mode === "modelOverrides" && (family === PI_AI || current !== own2(descriptor.value, "defaultContextWindow"));
       if (!configuredDefault && !catalogCapacity) return { state: { ...state, max: null } };
     }
-    const stops = [];
-    const first = Math.ceil(STEP / STEP) * STEP;
-    for (let stop = first; stop <= max; stop += STEP) {
-      if (fits(stop)) stops.push(stop);
+    const units = Math.floor(max / STEP);
+    let low = 1;
+    let high = units;
+    let first = output2 ? fits(STEP) ? 1 : units + 1 : units + 1;
+    if (!output2) {
+      while (low <= high) {
+        const middle = Math.floor((low + high) / 2);
+        if (fits(middle * STEP)) {
+          first = middle;
+          high = middle - 1;
+        } else low = middle + 1;
+      }
     }
+    low = output2 ? 1 : Math.max(1, first);
+    high = units;
+    let last = output2 ? 0 : fits(units * STEP) ? units : 0;
+    if (output2) {
+      while (low <= high) {
+        const middle = Math.floor((low + high) / 2);
+        if (fits(middle * STEP)) {
+          last = middle;
+          low = middle + 1;
+        } else high = middle - 1;
+      }
+    }
+    const sliderMin = first <= last ? first * STEP : null;
+    const sliderMax = first <= last ? last * STEP : null;
+    const stops = (output2 ? OUTPUT_STOPS : STOPS).filter((stop) => stop <= max && fits(stop));
     const restored = lastApplied === null ? void 0 : restoreValue(baseline, descriptor.base, provider, model, field);
     const budget = lastApplied === null ? null : restoreBudget(restored, baseline, descriptor, route2, field);
     const canRestore = lastApplied !== null && supportedField(restored) && budget !== null && fits(budget);
     return {
-      state: { max, current, stops, canEdit: stops.length > 0, canRestore },
+      state: { max, current, stops, sliderMin, sliderMax, canEdit: sliderMin !== null, canRestore },
       entry,
       owner,
       target,
@@ -19925,7 +19950,7 @@ function createContextWindow(ctx, getBaseline, saveBaseline, field = "contextWin
         if (limit === null ? !state.canRestore : !state.canEdit) {
           throw new ContextWindowError(`The model ${label} cannot be changed here. Check the model settings.`);
         }
-        if (limit !== null && (!Number.isSafeInteger(limit) || limit % STEP !== 0 || limit > state.max || !fits(limit))) {
+        if (limit !== null && (!Number.isSafeInteger(limit) || limit % STEP !== 0 || limit < state.sliderMin || limit > state.sliderMax || !fits(limit))) {
           throw new ContextWindowError(`Choose a valid ${label} value in 1,000-token increments.`);
         }
         if (limit === state.current) return state;
@@ -20006,7 +20031,7 @@ var fitsBudget = (window, output2, policy) => window > output2 && (!policy?.auto
 var PRESET = "@deepseek-ai/dsh-agent-preset";
 var BASIC = "@deepseek-ai/dsh-compaction-basic";
 var ORIGINAL = Symbol.for("cordis.original");
-var STOPS = Array.from({ length: 51 }, (_, index) => (50 + index) / 100);
+var STOPS2 = Array.from({ length: 51 }, (_, index) => (50 + index) / 100);
 var record3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value) && !Object.hasOwn(value, "__jsExpr");
 var nonempty = (value) => typeof value === "string" && value.length > 0;
 var enabled = (row) => row.disabled == null || row.disabled === false;
@@ -20099,7 +20124,7 @@ function inspect(ctx, agent, provider, model) {
   const location = compactionRow(entry?.options.config, preset);
   const target = location && locatePolicy(location.row.config === void 0 ? {} : location.row.config, provider, model);
   state.next = target?.policy ?? null;
-  if (state.next?.auto) state.choices = STOPS.filter((ratio) => ratio > (state.next.retainRatio ?? 0));
+  if (state.next?.auto) state.choices = STOPS2.filter((ratio) => ratio > (state.next.retainRatio ?? 0));
   return { state, entry, editor, engine, preset, presets, target };
 }
 function readCompaction(ctx, agent, provider, model) {

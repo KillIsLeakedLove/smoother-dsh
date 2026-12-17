@@ -269,6 +269,44 @@ function RangeControl({ id, label, choices, value, anchor = choices.indexOf(valu
         disabled: disabled || busy || index >= choices.length - 1, onClick: () => commit.current(index + 1) }, '+'))));
 }
 
+function NumericRangeControl({ id, minimum, maximum, value, proposed, step, describe, stepLabels, disabled, busy, onPreview, onCommit }) {
+  const input = useRef(null);
+  const preview = useRef(null);
+  const shown = preview.current ?? proposed;
+  const snapped = Math.min(maximum, Math.max(minimum, minimum + Math.round((shown - minimum) / step) * step));
+  const commit = next => {
+    if (!busy && !disabled) onCommit(Math.min(maximum, Math.max(minimum, next)));
+    preview.current = null;
+    onPreview(null);
+  };
+  useLayoutEffect(() => {
+    preview.current = null;
+  }, [value, proposed, busy]);
+  useLayoutEffect(() => {
+    const node = input.current;
+    const settle = () => commit(node.valueAsNumber);
+    node.addEventListener('change', settle);
+    return () => node.removeEventListener('change', settle);
+  }, []);
+  return h('div', { className: 'lcsl-range-stage' },
+    h('div', { className: 'lcsl-range-steps' },
+      h('button', { type: 'button', className: 'lcsl-range-step-button', 'aria-label': stepLabels.decrease,
+        disabled: disabled || busy || snapped <= minimum, onClick: () => commit(snapped - step) }, '−'),
+      h('input', { ref: input, id, className: 'lcsl-range', type: 'range', min: minimum, max: maximum, step,
+        value: snapped, disabled, 'aria-disabled': busy || undefined, 'aria-valuetext': describe(shown),
+        onPointerDown: event => { if (busy) event.preventDefault(); },
+        onPointerCancel: onPreview ? () => { preview.current = null; onPreview(null); } : undefined,
+        onKeyDown: event => { if (busy && /^(Arrow|Home$|End$|Page)/.test(event.key)) event.preventDefault(); },
+        onChange: event => {
+          if (busy) return;
+          preview.current = event.currentTarget.valueAsNumber;
+          onPreview(preview.current);
+        },
+      }),
+      h('button', { type: 'button', className: 'lcsl-range-step-button', 'aria-label': stepLabels.increase,
+        disabled: disabled || busy || snapped >= maximum, onClick: () => commit(snapped + step) }, '+')));
+}
+
 function BudgetHelp({ id, label, text, note, help, setHelp, restore }) {
   const trigger = useRef(null);
   const wrapper = useRef(null);
@@ -306,13 +344,13 @@ function BudgetHelp({ id, label, text, note, help, setHelp, restore }) {
   }, text));
 }
 
-function BudgetField({ id, label, helpLabel, note, current, shown, stops, stepLabels, disabled, busy,
+function BudgetField({ id, label, helpLabel, note, current, shown, stops, sliderMin, sliderMax, step, stepLabels, disabled, busy,
   unavailable, display, describe, renderRestore, onPreview, onCommit }) {
   const head = useRef(null);
   const refocus = useRef(false);
   // Give custom values a real stop so an unchanged gesture cannot select another value.
-  const choices = current === null ? [] : [...new Set([...stops, current])].sort((a, b) => a - b);
-  const hasRange = choices.length > 1;
+  const choices = sliderMin === null ? current === null ? [] : [...new Set([...stops, current])].sort((a, b) => a - b) : [];
+  const hasRange = sliderMin !== null ? sliderMax >= sliderMin : choices.length > 1;
   useLayoutEffect(() => {
     if (!hasRange && refocus.current && document.activeElement === document.body) head.current?.focus({ preventScroll: true });
     if (!busy) refocus.current = false;
@@ -324,7 +362,14 @@ function BudgetField({ id, label, helpLabel, note, current, shown, stops, stepLa
         renderRestore?.(() => { head.current.focus({ preventScroll: true }); onCommit(null); }),
         h('span', { className: 'lcsl-value', title: shown === null ? undefined : describe(shown) },
           shown === null ? unavailable : display(shown)))),
-    hasRange && h(RangeControl, {
+    sliderMin !== null && hasRange && h(NumericRangeControl, {
+      id, minimum: sliderMin, maximum: sliderMax, value: current, proposed: shown, step, describe, stepLabels, disabled, busy,
+      onPreview: value => onPreview(value), onCommit: value => {
+        refocus.current = document.activeElement?.id === id;
+        onCommit(value);
+      },
+    }),
+    sliderMin === null && hasRange && h(RangeControl, {
       id, choices, value: current, proposed: shown, hideHeading: true, describe, stepLabels, disabled, busy, onPreview,
       labelledBy: helpLabel ? `${id}-label` : undefined, describedBy: note ? `${id}-note` : undefined,
       onCommit: value => {
@@ -354,8 +399,9 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
   const hint = (id, label, text, note) => h(BudgetHelp, { id, label: t(label), text, note, help, setHelp });
   const field = (name, state, shown, display, describe, helpLabel, note) => h(BudgetField, {
     id: `${id}-${name}`, label: t(name), helpLabel, note, current: state?.current ?? null, shown,
-    stops: state?.stops ?? [], stepLabels: { decrease: t('decrease'), increase: t('increase') }, disabled: locked || !state?.canEdit,
-    busy, unavailable, display, describe: value => state?.stops.length && !state.stops.includes(value)
+    stops: state?.stops ?? [], sliderMin: state?.sliderMin ?? null, sliderMax: state?.sliderMax ?? null, step: 1000,
+    stepLabels: { decrease: t('decrease'), increase: t('increase') }, disabled: locked || !state?.canEdit,
+    busy, unavailable, display, describe: value => state?.sliderMin === null && state?.stops.length && !state.stops.includes(value)
       ? `${describe(value)}. ${t('exact')}` : describe(value),
     renderRestore: state?.canRestore ? commit => h(BudgetHelp, {
       id: `${id}-${name}-restore`, label: t('restoreField', { field: t(name) }),

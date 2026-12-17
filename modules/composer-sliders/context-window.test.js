@@ -91,7 +91,7 @@ test('limits output choices to the original cap and both budget inputs, then res
     (_provider, model, value) => value === null ? saved.delete(model) : saved.set(model, value), 'maxTokens')
   const usable = (window, output) => window - output > 65536
   assert.deepEqual((await control.read('BearLab', 'nova', usable)).stops, [32000, 64000, 128000])
-  await assert.rejects(control.set('BearLab', 'nova', 256000, 256000, usable), /available/)
+  await assert.rejects(control.set('BearLab', 'nova', 256000, 256000, usable), /valid/)
   const updated = await control.set('BearLab', 'nova', 64000, 256000, usable)
   assert.equal(updated.current, 64000)
   assert.equal(updated.canRestore, false)
@@ -157,14 +157,15 @@ const set = (control, window, model = 'nova') => control.set('BearLab', model, w
 
 test('reads without writing, clamps the list of stops but never rounds the configured cap', async () => {
   const { control, entry, writes, journal } = fixture({ config: custom() })
-  assert.deepEqual(await read(control), { max: 1048576, current: 1048576, stops, canEdit: true, canRestore: false })
+  assert.deepEqual(await read(control), { max: 1048576, current: 1048576, stops, sliderMin: 1000, sliderMax: 1048000, canEdit: true, canRestore: false })
   assert.deepEqual((await read(control, 'nova-mini')).stops, [272000, 400000])
-  for (const illegal of [1048576, '272000', 300000, 271999]) {
+  for (const illegal of [1048576, '272000', 300001, 271999]) {
     await assert.rejects(set(control, illegal), ContextWindowError)
   }
   assert.equal(entry.options.config.providers.BearLab.models[0].contextWindow, 1048576)
   assert.deepEqual(writes, [])
   assert.deepEqual(journal, [])
+  assert.equal((await set(control, 300000)).current, 300000)
 })
 
 test('changes only the exact model across repeated changes, restart and restore', async () => {
@@ -173,7 +174,7 @@ test('changes only the exact model across repeated changes, restart and restore'
   assert.equal((await set(control, 272000)).current, 272000)
   assert.deepEqual(journal.map(entry => [entry.lastApplied, entry.pending]), [[null, 272000], [272000, undefined]])
   const reloaded = makeControl()
-  assert.deepEqual(await read(reloaded), { max: 1048576, current: 272000, stops, canEdit: true, canRestore: true })
+  assert.deepEqual(await read(reloaded), { max: 1048576, current: 272000, stops, sliderMin: 1000, sliderMax: 1048000, canEdit: true, canRestore: true })
   assert.equal((await set(reloaded, 1000000)).current, 1000000)
   assert.equal(get('BearLab', 'nova').original.value, 1048576)
   assert.deepEqual(profile(), custom({ id: 'nova', contextWindow: 1000000 }))
@@ -236,7 +237,7 @@ test('rejects an external edit racing with a slider write but allows a fresh edi
   assert.equal(writes.length, 0)
   assert.equal(profile().providers.BearLab.models[0].contextWindow, 515000)
   options.beforeEdit = null
-  assert.deepEqual(await read(control), { max: 515000, current: 515000, stops: stops.slice(0, 3), canEdit: true, canRestore: false })
+  assert.deepEqual(await read(control), { max: 515000, current: 515000, stops: stops.slice(0, 3), sliderMin: 1000, sliderMax: 515000, canEdit: true, canRestore: false })
   await assert.rejects(set(control, null), ContextWindowError)
   assert.equal((await set(control, 400000)).current, 400000)
   assert.equal((await set(control, null)).current, 515000)
@@ -248,7 +249,7 @@ test('manual context changes replace the previous slider maximum and restore poi
     await set(control, 400000)
     external(custom({ id: 'nova', contextWindow: manual }))
     const reloaded = makeControl()
-    assert.deepEqual(await read(reloaded), { max: manual, current: manual, stops: stops.filter(stop => stop <= manual), canEdit: true, canRestore: false })
+    assert.deepEqual(await read(reloaded), { max: manual, current: manual, stops: stops.filter(stop => stop <= manual), sliderMin: 1000, sliderMax: Math.floor(manual / 1000) * 1000, canEdit: true, canRestore: false })
     await assert.rejects(set(reloaded, null), ContextWindowError)
     if (manual < initial) await assert.rejects(set(reloaded, 1000000), ContextWindowError)
     assert.equal(writes.length, 1)
@@ -373,12 +374,12 @@ test('unowned, unresolved, expression-based, guessed, and unsafe exact routes ar
   duplicate.routes.push({ ...duplicate.routes[0], settingsNs: 'not-the-owner' })
   assert.equal((await read(duplicate.control)).canEdit, false)
   const guessed = fixture({ config: custom({ id: 'nova' }), fallback: 500000 })
-  assert.deepEqual(await read(guessed.control), { max: null, current: 500000, stops: [], canEdit: false, canRestore: false })
+  assert.deepEqual(await read(guessed.control), { max: null, current: 500000, stops: [], sliderMin: null, sliderMax: null, canEdit: false, canRestore: false })
   const expression = fixture({ config: custom({ id: 'nova', contextWindow: { __jsExpr: '500000' } }) })
   assert.equal((await read(expression.control)).canEdit, false)
   assert.equal((await read(guessed.control, '__proto__')).canEdit, false)
   guessed.ctx.llm.resolveModelInfo = async () => { throw new Error('information unavailable') }
-  assert.deepEqual(await read(guessed.control), { max: null, current: null, stops: [], canEdit: false, canRestore: false })
+  assert.deepEqual(await read(guessed.control), { max: null, current: null, stops: [], sliderMin: null, sliderMax: null, canEdit: false, canRestore: false })
 })
 
 test('omits stops that provably leave no default request input budget', async () => {

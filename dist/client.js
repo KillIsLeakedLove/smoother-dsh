@@ -720,6 +720,76 @@ function RangeControl({
     )
   );
 }
+function NumericRangeControl({ id, minimum, maximum, value, proposed, step: step3, describe, stepLabels, disabled, busy, onPreview, onCommit }) {
+  const input = (0, import_react3.useRef)(null);
+  const preview = (0, import_react3.useRef)(null);
+  const shown = preview.current ?? proposed;
+  const snapped = Math.min(maximum, Math.max(minimum, minimum + Math.round((shown - minimum) / step3) * step3));
+  const commit = (next) => {
+    if (!busy && !disabled) onCommit(Math.min(maximum, Math.max(minimum, next)));
+    preview.current = null;
+    onPreview(null);
+  };
+  (0, import_react3.useLayoutEffect)(() => {
+    preview.current = null;
+  }, [value, proposed, busy]);
+  (0, import_react3.useLayoutEffect)(() => {
+    const node = input.current;
+    const settle = () => commit(node.valueAsNumber);
+    node.addEventListener("change", settle);
+    return () => node.removeEventListener("change", settle);
+  }, []);
+  return (0, import_react3.createElement)(
+    "div",
+    { className: "lcsl-range-stage" },
+    (0, import_react3.createElement)(
+      "div",
+      { className: "lcsl-range-steps" },
+      (0, import_react3.createElement)("button", {
+        type: "button",
+        className: "lcsl-range-step-button",
+        "aria-label": stepLabels.decrease,
+        disabled: disabled || busy || snapped <= minimum,
+        onClick: () => commit(snapped - step3)
+      }, "\u2212"),
+      (0, import_react3.createElement)("input", {
+        ref: input,
+        id,
+        className: "lcsl-range",
+        type: "range",
+        min: minimum,
+        max: maximum,
+        step: step3,
+        value: snapped,
+        disabled,
+        "aria-disabled": busy || void 0,
+        "aria-valuetext": describe(shown),
+        onPointerDown: (event) => {
+          if (busy) event.preventDefault();
+        },
+        onPointerCancel: onPreview ? () => {
+          preview.current = null;
+          onPreview(null);
+        } : void 0,
+        onKeyDown: (event) => {
+          if (busy && /^(Arrow|Home$|End$|Page)/.test(event.key)) event.preventDefault();
+        },
+        onChange: (event) => {
+          if (busy) return;
+          preview.current = event.currentTarget.valueAsNumber;
+          onPreview(preview.current);
+        }
+      }),
+      (0, import_react3.createElement)("button", {
+        type: "button",
+        className: "lcsl-range-step-button",
+        "aria-label": stepLabels.increase,
+        disabled: disabled || busy || snapped >= maximum,
+        onClick: () => commit(snapped + step3)
+      }, "+")
+    )
+  );
+}
 function BudgetHelp({ id, label, text, note, help, setHelp, restore }) {
   const trigger = (0, import_react3.useRef)(null);
   const wrapper = (0, import_react3.useRef)(null);
@@ -796,6 +866,9 @@ function BudgetField({
   current,
   shown,
   stops,
+  sliderMin,
+  sliderMax,
+  step: step3,
   stepLabels,
   disabled,
   busy,
@@ -808,8 +881,8 @@ function BudgetField({
 }) {
   const head = (0, import_react3.useRef)(null);
   const refocus = (0, import_react3.useRef)(false);
-  const choices = current === null ? [] : [.../* @__PURE__ */ new Set([...stops, current])].sort((a, b) => a - b);
-  const hasRange = choices.length > 1;
+  const choices = sliderMin === null ? current === null ? [] : [.../* @__PURE__ */ new Set([...stops, current])].sort((a, b) => a - b) : [];
+  const hasRange = sliderMin !== null ? sliderMax >= sliderMin : choices.length > 1;
   (0, import_react3.useLayoutEffect)(() => {
     if (!hasRange && refocus.current && document.activeElement === document.body) head.current?.focus({ preventScroll: true });
     if (!busy) refocus.current = false;
@@ -836,7 +909,24 @@ function BudgetField({
         )
       )
     ),
-    hasRange && (0, import_react3.createElement)(RangeControl, {
+    sliderMin !== null && hasRange && (0, import_react3.createElement)(NumericRangeControl, {
+      id,
+      minimum: sliderMin,
+      maximum: sliderMax,
+      value: current,
+      proposed: shown,
+      step: step3,
+      describe,
+      stepLabels,
+      disabled,
+      busy,
+      onPreview: (value) => onPreview(value),
+      onCommit: (value) => {
+        refocus.current = document.activeElement?.id === id;
+        onCommit(value);
+      }
+    }),
+    sliderMin === null && hasRange && (0, import_react3.createElement)(RangeControl, {
       id,
       choices,
       value: current,
@@ -881,12 +971,15 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
     current: state?.current ?? null,
     shown,
     stops: state?.stops ?? [],
+    sliderMin: state?.sliderMin ?? null,
+    sliderMax: state?.sliderMax ?? null,
+    step: 1e3,
     stepLabels: { decrease: t("decrease"), increase: t("increase") },
     disabled: locked || !state?.canEdit,
     busy,
     unavailable,
     display,
-    describe: (value) => state?.stops.length && !state.stops.includes(value) ? `${describe(value)}. ${t("exact")}` : describe(value),
+    describe: (value) => state?.sliderMin === null && state?.stops.length && !state.stops.includes(value) ? `${describe(value)}. ${t("exact")}` : describe(value),
     renderRestore: state?.canRestore ? (commit) => (0, import_react3.createElement)(BudgetHelp, {
       id: `${id}-${name}-restore`,
       label: t("restoreField", { field: t(name) }),

@@ -1,4 +1,6 @@
 const STEP = 1000
+const STOPS = [272000, 400000, 500000, 600000, 700000, 800000, 900000, 1000000]
+const OUTPUT_STOPS = [32000, 64000, 128000, 256000]
 const PI_AI = '@deepseek-ai/dsh-llm-pi-ai'
 const ACCOUNT = '@deepseek-ai/dsh-llm-deepseek-account'
 const UNSAFE_KEYS = new Set(['__proto__', 'prototype', 'constructor', '__jsExpr'])
@@ -118,7 +120,7 @@ export function createContextWindow(ctx, getBaseline, saveBaseline, field = 'con
   }
 
   async function inspect(provider, model, usable) {
-    const empty = { max: null, current: null, stops: [], canEdit: false, canRestore: false }
+    const empty = { max: null, current: null, stops: [], sliderMin: null, sliderMax: null, canEdit: false, canRestore: false }
     if (typeof provider !== 'string' || !provider || typeof model !== 'string' || !model) return { state: empty }
     let info
     try { info = await ctx.llm.resolveModelInfo(provider, model) } catch { return { state: empty } }
@@ -169,16 +171,35 @@ export function createContextWindow(ctx, getBaseline, saveBaseline, field = 'con
         || current !== own(descriptor.value, 'defaultContextWindow'))
       if (!configuredDefault && !catalogCapacity) return { state: { ...state, max: null } }
     }
-    const stops = []
-    const first = Math.ceil(STEP / STEP) * STEP
-    for (let stop = first; stop <= max; stop += STEP) {
-      if (fits(stop)) stops.push(stop)
+    const units = Math.floor(max / STEP)
+    let low = 1
+    let high = units
+    let first = output ? (fits(STEP) ? 1 : units + 1) : units + 1
+    if (!output) {
+      while (low <= high) {
+        const middle = Math.floor((low + high) / 2)
+        if (fits(middle * STEP)) { first = middle; high = middle - 1 }
+        else low = middle + 1
+      }
     }
+    low = output ? 1 : Math.max(1, first)
+    high = units
+    let last = output ? 0 : (fits(units * STEP) ? units : 0)
+    if (output) {
+      while (low <= high) {
+        const middle = Math.floor((low + high) / 2)
+        if (fits(middle * STEP)) { last = middle; low = middle + 1 }
+        else high = middle - 1
+      }
+    }
+    const sliderMin = first <= last ? first * STEP : null
+    const sliderMax = first <= last ? last * STEP : null
+    const stops = (output ? OUTPUT_STOPS : STOPS).filter(stop => stop <= max && fits(stop))
     const restored = lastApplied === null ? undefined : restoreValue(baseline, descriptor.base, provider, model, field)
     const budget = lastApplied === null ? null : restoreBudget(restored, baseline, descriptor, route, field)
     const canRestore = lastApplied !== null && supportedField(restored) && budget !== null && fits(budget)
     return {
-      state: { max, current, stops, canEdit: stops.length > 0, canRestore },
+      state: { max, current, stops, sliderMin, sliderMax, canEdit: sliderMin !== null, canRestore },
       entry, owner, target, baseline, lastApplied, descriptor, fits,
     }
   }
@@ -210,7 +231,8 @@ export function createContextWindow(ctx, getBaseline, saveBaseline, field = 'con
         if (limit === null ? !state.canRestore : !state.canEdit) {
           throw new ContextWindowError(`The model ${label} cannot be changed here. Check the model settings.`)
         }
-        if (limit !== null && (!Number.isSafeInteger(limit) || limit % STEP !== 0 || limit > state.max || !fits(limit))) {
+        if (limit !== null && (!Number.isSafeInteger(limit) || limit % STEP !== 0 || limit < state.sliderMin
+          || limit > state.sliderMax || !fits(limit))) {
           throw new ContextWindowError(`Choose a valid ${label} value in 1,000-token increments.`)
         }
         if (limit === state.current) return state
