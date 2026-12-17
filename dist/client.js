@@ -376,7 +376,7 @@ var messages = {
     exact: "Custom value",
     unavailable: "Unavailable",
     reasoning: "Reasoning",
-    default: "Provider default",
+    default: "Default",
     noReasoning: "Not supported",
     decrease: "Decrease by one step",
     increase: "Increase by one step",
@@ -426,7 +426,7 @@ var messages = {
     exact: "\u81EA\u5B9A\u4E49\u503C",
     unavailable: "\u4E0D\u53EF\u7528",
     reasoning: "\u63A8\u7406\u7B49\u7EA7",
-    default: "\u4F9B\u5E94\u5546\u9ED8\u8BA4",
+    default: "\u9ED8\u8BA4",
     noReasoning: "\u4E0D\u652F\u6301",
     decrease: "\u51CF\u5C11\u4E00\u6863",
     increase: "\u589E\u52A0\u4E00\u6863",
@@ -482,25 +482,34 @@ var css = `
   .lcsl-section { padding: 5px 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
   .lcsl-section > .lcsl-head { min-height: 24px; }
   .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
-  .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 5px; --lcsl-track-pad: 10px; }
+  .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 6px; }
   .lcsl-range { position: relative; box-sizing: border-box; display: block; width: 100%; height: 28px;
     margin: 0; border-radius: 6px; cursor: pointer; }
-  .lcsl-range-steps { display: flex; align-items: center; gap: 4px; }
-  .lcsl-range-steps > .lcsl-range { flex: 1; min-width: 0; }
-  .lcsl-range-step-button { width: 30px; height: 30px; display: inline-grid; place-items: center;
-    border: 1px solid var(--dsw-alias-border-l1) !important; background: var(--dsw-alias-bg-module-platform) !important; }
+  .lcsl-range-steps { display: flex; align-items: center; gap: 0; height: 36px; overflow: hidden;
+    border: 1px solid var(--dsw-alias-border-l1); border-radius: 999px; background: var(--dsw-alias-bg-module-platform); }
+  .lcsl-range-steps > .lcsl-range { flex: 1; min-width: 0; height: 34px; padding: 0 8px; }
+  .lcsl-range-step-button { flex: none; width: 38px; height: 34px; display: inline-grid; place-items: center;
+    border-radius: 0 !important; background: transparent !important; }
+  .lcsl-range-step-button:first-child { border-inline-end: 1px solid var(--dsw-alias-border-l1) !important; }
+  .lcsl-range-step-button:last-child { border-inline-start: 1px solid var(--dsw-alias-border-l1) !important; }
   @media (forced-colors: none) {
-    .lcsl-range-stage { --lcsl-fill: var(--dsw-alias-state-business-primary); }
-    .lcsl-range { appearance: none; padding: 0 var(--lcsl-track-pad); border: 0; background: transparent;
+    .lcsl-range-stage { --lcsl-fill: var(--dsw-alias-state-business-primary);
+      --lcsl-rail: color-mix(in srgb, var(--dsw-alias-label-secondary) 45%, var(--dsw-alias-bg-layer-2)); }
+    .lcsl-range-stage[data-unset] { --lcsl-fill: var(--dsw-alias-label-secondary); }
+    .lcsl-range { appearance: none; border: 0; background: transparent;
       --lcsl-thumb-halo: var(--dsw-alias-bg-layer-2); }
     .lcsl-range:not(:disabled, [aria-disabled='true']):hover { --lcsl-thumb-halo: var(--dsw-alias-state-business-tertiary); }
-    .lcsl-range::-webkit-slider-runnable-track { height: var(--lcsl-track-size); background: transparent; }
+    .lcsl-range::-webkit-slider-runnable-track { height: var(--lcsl-track-size);
+      background: linear-gradient(to right, var(--lcsl-fill) 0, var(--lcsl-fill) var(--lcsl-progress), var(--lcsl-rail) var(--lcsl-progress), var(--lcsl-rail) 100%);
+      border-radius: 99px; }
     .lcsl-range::-webkit-slider-thumb { appearance: none; box-sizing: border-box;
       width: var(--lcsl-thumb-size); height: var(--lcsl-thumb-size);
       margin-block-start: calc((var(--lcsl-track-size) - var(--lcsl-thumb-size)) / 2);
       border: 2px solid var(--lcsl-fill); border-radius: 50%; background: var(--dsw-alias-bg-layer-2);
       box-shadow: 0 0 0 2px var(--lcsl-thumb-halo); }
-    .lcsl-range::-moz-range-track { height: var(--lcsl-track-size); background: transparent; }
+    .lcsl-range::-moz-range-track { height: var(--lcsl-track-size);
+      background: linear-gradient(to right, var(--lcsl-fill) 0, var(--lcsl-fill) var(--lcsl-progress), var(--lcsl-rail) var(--lcsl-progress), var(--lcsl-rail) 100%);
+      border-radius: 99px; }
     .lcsl-range::-moz-range-progress { background: transparent; }
     .lcsl-range::-moz-range-thumb { box-sizing: border-box; width: var(--lcsl-thumb-size); height: var(--lcsl-thumb-size);
       border: 2px solid var(--lcsl-fill); border-radius: 50%; background: var(--dsw-alias-bg-layer-2);
@@ -510,6 +519,10 @@ var css = `
   .lcsl-range[aria-disabled='true'], .lcsl-panel button[aria-disabled='true'] { cursor: progress; }
   .lcsl-range-meta { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
   .lcsl-range-meta .lcsl-value { color: var(--dsw-alias-label-primary); font-size: 14px; font-weight: 650; }
+  .lcsl-save-spinner { display: inline-block; flex: none; width: 14px; height: 14px; border: 2px solid currentColor;
+    border-inline-end-color: transparent; border-radius: 50%; animation: lcsl-spin 700ms linear infinite; }
+  @keyframes lcsl-spin { to { transform: rotate(360deg); } }
+  .lcsl-section[data-saving] { opacity: .5; transition: opacity 120ms ease; }
   .lcsl-budget-head { position: relative; flex-wrap: wrap; gap: 0 8px; margin-block-end: 3px; }
   .lcsl-restore-help { position: relative; display: inline-flex; }
   .lcsl-panel .lcsl-restore { display: inline-grid; place-items: center; padding: 0; width: 26px; min-height: 26px; }
@@ -533,8 +546,11 @@ var css = `
   .lcsl-value { font-variant-numeric: tabular-nums; }
   .lcsl-controls { display: flex; align-items: center; justify-content: space-between; gap: 4px; flex-wrap: wrap; }
   .lcsl-controls button, .lcsl-nav, .lcsl-dialog button { min-height: 26px; padding: 2px 8px; }
-  .lcsl-effort-group { display: flex; justify-content: center; width: 100%; margin: 8px auto 2px; }
-  .lcsl-effort-group button { flex: 1; min-height: 42px; padding: 6px 10px; border: 1px solid var(--dsw-alias-border-l1);
+  .lcsl-effort-viewport { width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; scrollbar-width: none;
+    margin: 8px auto 2px; }
+  .lcsl-effort-viewport::-webkit-scrollbar { display: none; }
+  .lcsl-effort-group { display: flex; justify-content: center; width: max-content; min-width: 100%; }
+  .lcsl-effort-group button { flex: none; min-width: 72px; min-height: 42px; padding: 6px 10px; border: 1px solid var(--dsw-alias-border-l1);
     background: var(--dsw-alias-bg-module-platform); font-weight: 600; }
   .lcsl-effort-group button + button { border-inline-start: 0; }
   .lcsl-effort-group button:first-child { border-radius: 7px 0 0 7px; }
@@ -576,7 +592,8 @@ var css = `
   .lcsl-dialog button { border: 1px solid var(--dsw-alias-border-l1); border-radius: 6px; color: inherit;
     background: var(--dsw-alias-bg-module-platform); }
   @media (pointer: coarse) {
-    .lcsl-panel .lcsl-row, .lcsl-range { min-height: 44px; }
+    .lcsl-panel .lcsl-row, .lcsl-range-steps { min-height: 44px; height: 44px; }
+    .lcsl-range-steps > .lcsl-range, .lcsl-range-step-button { min-height: 42px; height: 42px; }
     .lcsl-search { font-size: 16px; }
     .lcsl-star-hit { width: 32px; height: 32px; }
   }
@@ -657,6 +674,7 @@ function RangeControl({
   const showingPreview = !busy && preview !== null && preview < choices.length;
   const shown = showingPreview ? choices[preview] : proposed;
   const index = showingPreview ? preview : proposed === value ? anchor : choices.indexOf(proposed);
+  const progress = choices.length > 1 ? `${Math.max(0, index) / (choices.length - 1) * 100}%` : "0%";
   return (0, import_react3.createElement)(
     "div",
     null,
@@ -692,6 +710,7 @@ function RangeControl({
           min: 0,
           max: choices.length - 1,
           step: 1,
+          style: { "--lcsl-progress": progress },
           value: index,
           disabled,
           "aria-disabled": busy || void 0,
@@ -725,6 +744,7 @@ function NumericRangeControl({ id, minimum, maximum, value, proposed, step: step
   const preview = (0, import_react3.useRef)(null);
   const shown = preview.current ?? proposed;
   const snapped = Math.min(maximum, Math.max(minimum, minimum + Math.round((shown - minimum) / step3) * step3));
+  const progress = maximum > minimum ? `${(snapped - minimum) / (maximum - minimum) * 100}%` : "100%";
   const commit = (next) => {
     if (!busy && !disabled) onCommit(Math.min(maximum, Math.max(minimum, next)));
     preview.current = null;
@@ -760,6 +780,7 @@ function NumericRangeControl({ id, minimum, maximum, value, proposed, step: step
         min: minimum,
         max: maximum,
         step: step3,
+        style: { "--lcsl-progress": progress },
         value: snapped,
         disabled,
         "aria-disabled": busy || void 0,
@@ -870,8 +891,10 @@ function BudgetField({
   sliderMax,
   step: step3,
   stepLabels,
+  savingLabel,
   disabled,
   busy,
+  saving,
   unavailable,
   display,
   describe,
@@ -889,7 +912,7 @@ function BudgetField({
   }, [hasRange, busy]);
   return (0, import_react3.createElement)(
     "div",
-    { className: "lcsl-section" },
+    { className: "lcsl-section", "data-saving": saving || void 0 },
     (0, import_react3.createElement)(
       "div",
       { ref: head, className: "lcsl-head lcsl-budget-head", tabIndex: -1 },
@@ -906,7 +929,8 @@ function BudgetField({
           "span",
           { className: "lcsl-value", title: shown === null ? void 0 : describe(shown) },
           shown === null ? unavailable : display(shown)
-        )
+        ),
+        saving && (0, import_react3.createElement)("span", { className: "lcsl-save-spinner", role: "status", "aria-label": savingLabel })
       )
     ),
     sliderMin !== null && hasRange && (0, import_react3.createElement)(NumericRangeControl, {
@@ -951,8 +975,9 @@ function BudgetField({
 function BudgetControls({ id, t, data, status, pending, locked, busy, help, setHelp, onCommit }) {
   const [preview, setPreview] = (0, import_react3.useState)(null);
   const { context, output, compaction } = data ?? {};
-  const changed = busy ? pending : preview;
-  const proposed = (field2, current) => (changed?.field === field2 ? changed.value : null) ?? current ?? null;
+  const changed = status === "saving" ? pending : preview;
+  const changedEntry = (field2) => status === "saving" ? changed?.[field2] : changed?.field === field2 ? changed : null;
+  const proposed = (field2, current) => changedEntry(field2)?.value ?? current ?? null;
   const window2 = proposed("context", context?.current);
   const maxTokens = proposed("output", output?.current);
   const ratio = proposed("threshold", compaction?.next?.ratio);
@@ -975,7 +1000,9 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
     sliderMax: state?.sliderMax ?? null,
     step: 1e3,
     stepLabels: { decrease: t("decrease"), increase: t("increase") },
+    savingLabel: t("working"),
     disabled: locked || !state?.canEdit,
+    saving: status === "saving" && pending?.[name] !== void 0,
     busy,
     unavailable,
     display,
@@ -997,11 +1024,11 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
   const active = compaction?.active;
   const next = compaction?.next && { ...compaction.next, ratio };
   const futureOutput = maxTokens ?? (output?.current === null && context?.current != null ? 0 : null);
-  const effectiveOutput = output?.hasSessionOverride ? output.effective : changed?.field === "output" && changed.value !== null ? futureOutput : output?.effective === void 0 ? futureOutput : output.effective;
+  const effectiveOutput = output?.hasSessionOverride ? output.effective : changedEntry("output")?.value !== void 0 && changedEntry("output").value !== null ? futureOutput : output?.effective === void 0 ? futureOutput : output.effective;
   const gated = active?.auto === false;
   const currentThreshold = pressureThreshold(window2, effectiveOutput, active);
   const nextThreshold = pressureThreshold(window2, futureOutput, next);
-  const showNext = next && (changed?.field === "threshold" || active?.ratio !== next.ratio || active?.auto !== next.auto || currentThreshold !== nextThreshold);
+  const showNext = next && (Boolean(changedEntry("threshold")) || active?.ratio !== next.ratio || active?.auto !== next.auto || currentThreshold !== nextThreshold);
   const summary = (label, policy, reservation, threshold) => (0, import_react3.createElement)(
     "span",
     { className: "lcsl-help-case" },
@@ -1046,10 +1073,22 @@ function BudgetControls({ id, t, data, status, pending, locked, busy, help, setH
   );
 }
 function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit }) {
+  const viewport = (0, import_react3.useRef)(null);
   const levels = reasoning?.efforts ?? [];
   const supportsDefault = reasoning != null && reasoning.defaultEffort === void 0;
   const values = [...supportsDefault ? [void 0] : [], ...levels.map((level) => level.id)];
   const describe = (value) => value === void 0 ? t("default") : levels.find((level) => level.id === value)?.name ?? value;
+  (0, import_react3.useLayoutEffect)(() => {
+    const container = viewport.current;
+    const selected = container?.querySelector('[aria-pressed="true"]');
+    if (!container || !selected) return;
+    const viewportRect = container.getBoundingClientRect();
+    const selectedRect = selected.getBoundingClientRect();
+    container.scrollTo({
+      left: container.scrollLeft + selectedRect.left - viewportRect.left - (container.clientWidth - selectedRect.width) / 2,
+      behavior: "smooth"
+    });
+  }, [effective, reasoning?.efforts]);
   return (0, import_react3.createElement)(
     "div",
     { className: "lcsl-section" },
@@ -1062,15 +1101,19 @@ function ReasoningControl({ id, t, reasoning, effective, locked, busy, onCommit 
         (0, import_react3.createElement)("span", null, t("reasoning")),
         (0, import_react3.createElement)("span", { className: "lcsl-value" }, reasoning ? describe(effective) : t("noReasoning"))
       ),
-      (0, import_react3.createElement)("div", { className: "lcsl-effort-group", role: "group", "aria-label": t("reasoning") }, values.map((value) => (0, import_react3.createElement)("button", {
-        key: value ?? "",
-        type: "button",
-        disabled: locked || busy || values.length === 0,
-        "aria-pressed": value === effective,
-        onClick: () => {
-          if (value !== effective) onCommit(value);
-        }
-      }, describe(value))))
+      (0, import_react3.createElement)(
+        "div",
+        { ref: viewport, className: "lcsl-effort-viewport" },
+        (0, import_react3.createElement)("div", { className: "lcsl-effort-group", role: "group", "aria-label": t("reasoning") }, values.map((value) => (0, import_react3.createElement)("button", {
+          key: value ?? "",
+          type: "button",
+          disabled: locked || busy || values.length === 0,
+          "aria-pressed": value === effective,
+          onClick: () => {
+            if (value !== effective) onCommit(value);
+          }
+        }, describe(value))))
+      )
     )
   );
 }
@@ -1084,6 +1127,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
   const backButton = (0, import_react3.useRef)(null);
   const operation = (0, import_react3.useRef)(null);
   const writingBudget = (0, import_react3.useRef)(null);
+  const budgetPending = (0, import_react3.useRef)(null);
   const [pane, setPane] = (0, import_react3.useState)(null);
   const [help, setHelp] = (0, import_react3.useState)(null);
   const [query, setQuery] = (0, import_react3.useState)("");
@@ -1122,7 +1166,17 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     void directory.load().catch(() => {
     });
   };
-  (0, import_react3.useEffect)(() => () => operation.current?.abort(), []);
+  (0, import_react3.useEffect)(() => () => {
+    operation.current?.abort();
+    clearTimeout(budgetPending.current?.timer);
+    budgetPending.current = null;
+  }, []);
+  (0, import_react3.useEffect)(() => {
+    if (budgetPending.current && budgetPending.current.route !== route) {
+      clearTimeout(budgetPending.current.timer);
+      budgetPending.current = null;
+    }
+  }, [route]);
   (0, import_react3.useEffect)(() => {
     if (!open || !modelAccess || !current || writingBudget.current === route) return;
     const controller = new AbortController();
@@ -1259,28 +1313,46 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
     });
   };
   const chooseBudget = (field, value) => {
-    const expected = field === "threshold" ? data?.compaction?.next?.ratio : data?.[field]?.current;
-    if (!current || readStatus !== "ready" || expected == null) return;
+    const queued = budgetPending.current;
+    const pendingField = queued?.route === route ? queued.entries[field] : void 0;
+    const expected = pendingField?.expected ?? (field === "threshold" ? data?.compaction?.next?.ratio : data?.[field]?.current);
+    if (!current || expected == null || readStatus !== "ready" && !(readStatus === "saving" && queued?.route === route)) return;
     const payload = field === "context" ? { window: value, expectedCurrent: expected } : field === "output" ? { maxTokens: value, expectedCurrent: expected } : { ratio: value, expectedRatio: expected };
-    void run(async (signal) => {
-      writingBudget.current = route;
-      setRead({ ...read, status: "saving", pending: { field, value } });
-      try {
-        const result = await request(identity(current), field, payload, signal);
-        if (!signal.aborted) setRead((previous) => previous.route === route ? { route, status: "ready", data: result } : previous);
-      } catch (error2) {
-        if (!signal.aborted) {
-          const latest = await request(identity(current), "read", {}, signal).then(
-            (result) => ({ route, status: "ready", data: result }),
-            (failure2) => ({ route, status: "error", error: failure2.message })
-          );
-          if (!signal.aborted) setRead((previous) => previous.route === route ? latest : previous);
-        }
-        throw error2;
-      } finally {
-        writingBudget.current = null;
+    clearTimeout(queued?.timer);
+    const entries = { ...queued?.route === route ? queued.entries : {}, [field]: { value, expected, payload } };
+    const next = { route, entries, timer: null };
+    const flush = () => {
+      if (budgetPending.current !== next) return;
+      if (blocked || operation.current !== null) {
+        next.timer = setTimeout(flush, 50);
+        return;
       }
-    });
+      budgetPending.current = null;
+      void run(async (signal) => {
+        writingBudget.current = route;
+        try {
+          let result;
+          for (const [name, entry] of Object.entries(next.entries)) {
+            result = await request(identity(current), name, entry.payload, signal);
+          }
+          if (!signal.aborted) setRead((previous) => previous.route === route ? { route, status: "ready", data: result } : previous);
+        } catch (error2) {
+          if (!signal.aborted) {
+            const latest = await request(identity(current), "read", {}, signal).then(
+              (result) => ({ route, status: "ready", data: result }),
+              (failure2) => ({ route, status: "error", error: failure2.message })
+            );
+            if (!signal.aborted) setRead((previous) => previous.route === route ? latest : previous);
+          }
+          throw error2;
+        } finally {
+          writingBudget.current = null;
+        }
+      });
+    };
+    next.timer = setTimeout(flush, 500);
+    budgetPending.current = next;
+    setRead((previous) => previous.route === route ? { ...previous, status: "saving", pending: Object.fromEntries(Object.entries(entries).map(([name, entry]) => [name, { field: name, value: entry.value }])) } : previous);
   };
   const modelName = model?.name ?? current?.model ?? t("select");
   const groupName = (group) => group.id === "deepseek-account" ? t("account") : group.name;
