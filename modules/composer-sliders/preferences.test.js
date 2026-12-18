@@ -96,6 +96,9 @@ async function openHost(tables, agents, teams) {
         assert.equal(version, 3);
         assert.deepEqual(compatibleVersions, [1, 2]);
         for (const table of Object.keys(tableSpecs)) assert.match(table, /^[a-z][a-z0-9_]*$/);
+        assert.equal(tableSpecs.fast.valueSchema.parse(true), true);
+        assert.equal(tableSpecs.acceleration.valueSchema.parse('fast'), 'fast');
+        assert.equal(tableSpecs.session_acceleration.valueSchema.parse('ultrafast'), 'ultrafast');
       } else {
         assert.equal(name, 'local_model_favorites');
         assert.equal(version, 1);
@@ -103,6 +106,7 @@ async function openHost(tables, agents, teams) {
       }
       return {
         table: tableName => {
+          assert.ok(!['fast', 'acceleration', 'session_acceleration'].includes(tableName));
           if (!tables.has(tableName)) {
             const table = new Map();
             table.put = async (key, value) => { table.set(key, value); };
@@ -126,7 +130,7 @@ async function openHost(tables, agents, teams) {
     agents,
     effect: initialize => dispose.push(initialize()),
     inject: (_deps, apply) => { if (teams) apply({ ...ctx, agentTeams: teams }); },
-    on: (name, listener) => { if (name === 'agent/created') created.push(listener); },
+    on: (name, listener) => { assert.equal(name, 'agent/created'); created.push(listener); },
     logger: { warn: () => {} },
   };
   await apply(ctx);
@@ -149,7 +153,9 @@ async function openHost(tables, agents, teams) {
 test('host opens the compatible storage unit and serves context and preferences', async () => {
   const tables = new Map();
   let selected = { provider: 'gateway', model: 'reasoner', reasoningEffort: 'low' };
+  const originalFetch = globalThis.fetch;
   const host = await openHost(tables, { get: () => ({ model: { current: () => selected }, options: { maxTokens: 64000 } }) });
+  assert.equal(globalThis.fetch, originalFetch);
   const send = input => host.send({ sessionId: 's', provider: 'gateway', model: 'reasoner', ...input });
   const read = await send({ action: 'read' });
   assert.equal(read.status, 200);
@@ -158,6 +164,8 @@ test('host opens the compatible storage unit and serves context and preferences'
   assert.equal(limits.output.current, null);
   assert.equal(limits.output.effective, 64000);
   assert.equal(limits.output.hasSessionOverride, true);
+  assert.equal(Object.hasOwn(limits, 'acceleration'), false);
+  assert.equal((await send({ action: 'acceleration', tier: 'fast' })).status, 400);
   assert.equal((await send({ action: 'output', model: 'other', maxTokens: 32000 })).status, 409);
   assert.equal((await send({ action: 'threshold', ratio: 1.1, expectedRatio: 0.8 })).status, 400);
   const unavailable = await send({ action: 'context', window: 272000 });
