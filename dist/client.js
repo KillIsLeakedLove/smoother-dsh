@@ -147,27 +147,38 @@ var ArrowUpRight = createLucideIcon("arrow-up-right", __iconNode);
 var __iconNode2 = [["path", { d: "M20 6 9 17l-5-5", key: "1gmf2c" }]];
 var Check = createLucideIcon("check", __iconNode2);
 
+// node_modules/lucide-react/dist/esm/icons/chevron-down.js
+var __iconNode3 = [["path", { d: "m6 9 6 6 6-6", key: "qrunsl" }]];
+var ChevronDown = createLucideIcon("chevron-down", __iconNode3);
+
 // node_modules/lucide-react/dist/esm/icons/chevron-left.js
-var __iconNode3 = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
-var ChevronLeft = createLucideIcon("chevron-left", __iconNode3);
+var __iconNode4 = [["path", { d: "m15 18-6-6 6-6", key: "1wnfg3" }]];
+var ChevronLeft = createLucideIcon("chevron-left", __iconNode4);
 
 // node_modules/lucide-react/dist/esm/icons/chevron-right.js
-var __iconNode4 = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
-var ChevronRight = createLucideIcon("chevron-right", __iconNode4);
+var __iconNode5 = [["path", { d: "m9 18 6-6-6-6", key: "mthhwq" }]];
+var ChevronRight = createLucideIcon("chevron-right", __iconNode5);
 
 // node_modules/lucide-react/dist/esm/icons/circle.js
-var __iconNode5 = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
-var Circle = createLucideIcon("circle", __iconNode5);
+var __iconNode6 = [["circle", { cx: "12", cy: "12", r: "10", key: "1mglay" }]];
+var Circle = createLucideIcon("circle", __iconNode6);
+
+// node_modules/lucide-react/dist/esm/icons/copy.js
+var __iconNode7 = [
+  ["rect", { width: "14", height: "14", x: "8", y: "8", rx: "2", ry: "2", key: "17jyea" }],
+  ["path", { d: "M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2", key: "zix9uf" }]
+];
+var Copy = createLucideIcon("copy", __iconNode7);
 
 // node_modules/lucide-react/dist/esm/icons/crop.js
-var __iconNode6 = [
+var __iconNode8 = [
   ["path", { d: "M6 2v14a2 2 0 0 0 2 2h14", key: "ron5a4" }],
   ["path", { d: "M18 22V8a2 2 0 0 0-2-2H2", key: "7s9ehn" }]
 ];
-var Crop = createLucideIcon("crop", __iconNode6);
+var Crop = createLucideIcon("crop", __iconNode8);
 
 // node_modules/lucide-react/dist/esm/icons/file-text.js
-var __iconNode7 = [
+var __iconNode9 = [
   [
     "path",
     {
@@ -180,10 +191,10 @@ var __iconNode7 = [
   ["path", { d: "M16 13H8", key: "t4e002" }],
   ["path", { d: "M16 17H8", key: "z1uh3a" }]
 ];
-var FileText = createLucideIcon("file-text", __iconNode7);
+var FileText = createLucideIcon("file-text", __iconNode9);
 
 // node_modules/lucide-react/dist/esm/icons/grip-horizontal.js
-var __iconNode8 = [
+var __iconNode10 = [
   ["circle", { cx: "12", cy: "9", r: "1", key: "124mty" }],
   ["circle", { cx: "19", cy: "9", r: "1", key: "1ruzo2" }],
   ["circle", { cx: "5", cy: "9", r: "1", key: "1a8b28" }],
@@ -191,10 +202,10 @@ var __iconNode8 = [
   ["circle", { cx: "19", cy: "15", r: "1", key: "1a92ep" }],
   ["circle", { cx: "5", cy: "15", r: "1", key: "5r1jwy" }]
 ];
-var GripHorizontal = createLucideIcon("grip-horizontal", __iconNode8);
+var GripHorizontal = createLucideIcon("grip-horizontal", __iconNode10);
 
 // node_modules/lucide-react/dist/esm/icons/hand.js
-var __iconNode9 = [
+var __iconNode11 = [
   ["path", { d: "M18 11V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2", key: "1fvzgz" }],
   ["path", { d: "M14 10V4a2 2 0 0 0-2-2a2 2 0 0 0-2 2v2", key: "1kc0my" }],
   ["path", { d: "M10 10.5V6a2 2 0 0 0-2-2a2 2 0 0 0-2 2v8", key: "10h0bg" }],
@@ -206,18 +217,18 @@ var __iconNode9 = [
     }
   ]
 ];
-var Hand = createLucideIcon("hand", __iconNode9);
+var Hand = createLucideIcon("hand", __iconNode11);
 
 // node_modules/lucide-react/dist/esm/icons/image.js
-var __iconNode10 = [
+var __iconNode12 = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", ry: "2", key: "1m3agn" }],
   ["circle", { cx: "9", cy: "9", r: "2", key: "af1f0g" }],
   ["path", { d: "m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21", key: "1xmnt7" }]
 ];
-var Image2 = createLucideIcon("image", __iconNode10);
+var Image2 = createLucideIcon("image", __iconNode12);
 
 // node_modules/lucide-react/dist/esm/icons/message-square-plus.js
-var __iconNode11 = [
+var __iconNode13 = [
   [
     "path",
     {
@@ -228,14 +239,14 @@ var __iconNode11 = [
   ["path", { d: "M12 8v6", key: "1ib9pf" }],
   ["path", { d: "M9 11h6", key: "1fldmi" }]
 ];
-var MessageSquarePlus = createLucideIcon("message-square-plus", __iconNode11);
+var MessageSquarePlus = createLucideIcon("message-square-plus", __iconNode13);
 
 // node_modules/lucide-react/dist/esm/icons/minus.js
-var __iconNode12 = [["path", { d: "M5 12h14", key: "1ays0h" }]];
-var Minus = createLucideIcon("minus", __iconNode12);
+var __iconNode14 = [["path", { d: "M5 12h14", key: "1ays0h" }]];
+var Minus = createLucideIcon("minus", __iconNode14);
 
 // node_modules/lucide-react/dist/esm/icons/pencil.js
-var __iconNode13 = [
+var __iconNode15 = [
   [
     "path",
     {
@@ -245,54 +256,54 @@ var __iconNode13 = [
   ],
   ["path", { d: "m15 5 4 4", key: "1mk7zo" }]
 ];
-var Pencil = createLucideIcon("pencil", __iconNode13);
+var Pencil = createLucideIcon("pencil", __iconNode15);
 
 // node_modules/lucide-react/dist/esm/icons/plus.js
-var __iconNode14 = [
+var __iconNode16 = [
   ["path", { d: "M5 12h14", key: "1ays0h" }],
   ["path", { d: "M12 5v14", key: "s699le" }]
 ];
-var Plus = createLucideIcon("plus", __iconNode14);
+var Plus = createLucideIcon("plus", __iconNode16);
 
 // node_modules/lucide-react/dist/esm/icons/refresh-cw.js
-var __iconNode15 = [
+var __iconNode17 = [
   ["path", { d: "M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8", key: "v9h5vc" }],
   ["path", { d: "M21 3v5h-5", key: "1q7to0" }],
   ["path", { d: "M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16", key: "3uifl3" }],
   ["path", { d: "M8 16H3v5", key: "1cv678" }]
 ];
-var RefreshCw = createLucideIcon("refresh-cw", __iconNode15);
+var RefreshCw = createLucideIcon("refresh-cw", __iconNode17);
 
 // node_modules/lucide-react/dist/esm/icons/rotate-ccw.js
-var __iconNode16 = [
+var __iconNode18 = [
   ["path", { d: "M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8", key: "1357e3" }],
   ["path", { d: "M3 3v5h5", key: "1xhq8a" }]
 ];
-var RotateCcw = createLucideIcon("rotate-ccw", __iconNode16);
+var RotateCcw = createLucideIcon("rotate-ccw", __iconNode18);
 
 // node_modules/lucide-react/dist/esm/icons/slash.js
-var __iconNode17 = [["path", { d: "M22 2 2 22", key: "y4kqgn" }]];
-var Slash = createLucideIcon("slash", __iconNode17);
+var __iconNode19 = [["path", { d: "M22 2 2 22", key: "y4kqgn" }]];
+var Slash = createLucideIcon("slash", __iconNode19);
 
 // node_modules/lucide-react/dist/esm/icons/square.js
-var __iconNode18 = [
+var __iconNode20 = [
   ["rect", { width: "18", height: "18", x: "3", y: "3", rx: "2", key: "afitv7" }]
 ];
-var Square = createLucideIcon("square", __iconNode18);
+var Square = createLucideIcon("square", __iconNode20);
 
 // node_modules/lucide-react/dist/esm/icons/undo-2.js
-var __iconNode19 = [
+var __iconNode21 = [
   ["path", { d: "M9 14 4 9l5-5", key: "102s5s" }],
   ["path", { d: "M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11", key: "f3b9sd" }]
 ];
-var Undo2 = createLucideIcon("undo-2", __iconNode19);
+var Undo2 = createLucideIcon("undo-2", __iconNode21);
 
 // node_modules/lucide-react/dist/esm/icons/x.js
-var __iconNode20 = [
+var __iconNode22 = [
   ["path", { d: "M18 6 6 18", key: "1bl5f8" }],
   ["path", { d: "m6 6 12 12", key: "d8bk6v" }]
 ];
-var X = createLucideIcon("x", __iconNode20);
+var X = createLucideIcon("x", __iconNode22);
 
 // modules/composer-sliders/model-favorites.js
 var collator = new Intl.Collator(void 0, { numeric: true, sensitivity: "base" });
@@ -1745,12 +1756,18 @@ var en_default = {
     "editor.freehand": "Freehand",
     "editor.text": "Point note",
     "editor.crop": "Crop",
+    "editor.colors": "Choose a color",
     "editor.undo": "Undo",
     "editor.strokeWidth": "Line width",
     "editor.strokeWidthHelp": "Line width (1\xD7 is the default)",
+    "editor.strokeWidthDecrease": "Decrease line width",
+    "editor.strokeWidthIncrease": "Increase line width",
     "editor.zoomIn": "Zoom in",
     "editor.zoomOut": "Zoom out",
     "editor.zoomReset": "Reset zoom",
+    "editor.copy": "Copy to clipboard",
+    "editor.copied": "Copied to clipboard",
+    "editor.copyFailed": "Copy failed",
     "editor.cancel": "Cancel",
     "editor.done": "Done",
     "editor.apply": "Apply",
@@ -1818,12 +1835,18 @@ var zh_default = {
     "editor.freehand": "\u753B\u7B14",
     "editor.text": "\u70B9\u4F4D\u5907\u6CE8",
     "editor.crop": "\u88C1\u526A",
+    "editor.colors": "\u9009\u62E9\u989C\u8272",
     "editor.undo": "\u64A4\u9500",
     "editor.strokeWidth": "\u7EBF\u5BBD",
     "editor.strokeWidthHelp": "\u7EBF\u5BBD\uFF081\xD7 \u4E3A\u9ED8\u8BA4\u7C97\u7EC6\uFF09",
+    "editor.strokeWidthDecrease": "\u51CF\u5C0F\u7EBF\u5BBD",
+    "editor.strokeWidthIncrease": "\u589E\u5927\u7EBF\u5BBD",
     "editor.zoomIn": "\u653E\u5927",
     "editor.zoomOut": "\u7F29\u5C0F",
     "editor.zoomReset": "\u91CD\u7F6E\u7F29\u653E",
+    "editor.copy": "\u590D\u5236\u5230\u526A\u8D34\u677F",
+    "editor.copied": "\u5DF2\u590D\u5236\u5230\u526A\u8D34\u677F",
+    "editor.copyFailed": "\u590D\u5236\u5931\u8D25",
     "editor.cancel": "\u53D6\u6D88",
     "editor.done": "\u5B8C\u6210",
     "editor.apply": "\u786E\u5B9A",
@@ -1856,7 +1879,7 @@ var zh_default = {
 // modules/chat-image-editor/editor-document.js
 var colors = { red: "#ed3434", yellow: "#ffce3a", green: "#24bf75", blue: "#3079f3", white: "#fff", black: "#161616" };
 var directions = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] };
-var strokeWidthRange = { min: 0.5, max: 3, step: 0.25 };
+var strokeWidthRange = { min: 0.25, max: 3, step: 0.25 };
 var MAX_PREVIEW_SIDE = 1440;
 var MAX_ZOOM_SIDE = 4096;
 function clampPoint({ x, y }, { x: left, y: top, width, height }) {
@@ -2537,6 +2560,9 @@ function createEditor(React2, createPortal3) {
     const announcementId = useRef3(0);
     const savingLock = useRef3(false);
     const noteInput = useRef3(null);
+    const paletteTimer = useRef3(null);
+    const toastTimer = useRef3(null);
+    const copyingLock = useRef3(false);
     const id = useId3();
     const file = attachment.file;
     const [source, setSource] = useState3(null);
@@ -2547,6 +2573,9 @@ function createEditor(React2, createPortal3) {
     const [moveAnnouncement, setMoveAnnouncement] = useState3("");
     const [saving, setSaving] = useState3(false);
     const [localError, setLocalError] = useState3("");
+    const [paletteOpen, setPaletteOpen] = useState3(false);
+    const [toast, setToast] = useState3("");
+    const [copying, setCopying] = useState3(false);
     const image = source?.file === file ? source.image : null;
     const snap = snapshot(doc);
     const view = snap.view;
@@ -2562,6 +2591,16 @@ function createEditor(React2, createPortal3) {
     const locked = busy || saving;
     const canDraw = Boolean(image && view && localError !== "loadError");
     const label = (key, values) => t("editor." + key, values);
+    const paintSettingsDisabled = !canDraw || locked || ["crop", "pan", "text"].includes(tool);
+    useEffect2(() => () => {
+      clearTimeout(paletteTimer.current);
+      clearTimeout(toastTimer.current);
+    }, []);
+    useEffect2(() => {
+      if (!paintSettingsDisabled) return;
+      clearTimeout(paletteTimer.current);
+      setPaletteOpen(false);
+    }, [paintSettingsDisabled]);
     function applyEffects(effects, state) {
       for (const effect of effects) {
         if (effect.type === "focusBoard") board.current?.focus({ preventScroll: true });
@@ -2627,6 +2666,41 @@ function createEditor(React2, createPortal3) {
     function save2() {
       if (!image || locked || savingLock.current) return;
       send({ type: "save" });
+    }
+    function copyToast(key) {
+      clearTimeout(toastTimer.current);
+      setToast(key);
+      toastTimer.current = setTimeout(() => setToast(""), 1800);
+    }
+    async function copyToClipboard() {
+      if (!image || !view || locked || copyingLock.current) return;
+      copyingLock.current = true;
+      setCopying(true);
+      try {
+        const output = await exportPng(image, file, view, operations);
+        if (!navigator.clipboard?.write || typeof ClipboardItem === "undefined") throw new Error("Clipboard unavailable");
+        await navigator.clipboard.write([new ClipboardItem({ "image/png": output })]);
+        copyToast("copied");
+      } catch {
+        copyToast("copyFailed");
+      } finally {
+        copyingLock.current = false;
+        setCopying(false);
+      }
+    }
+    function hoverPalette() {
+      if (paintSettingsDisabled) return;
+      clearTimeout(paletteTimer.current);
+      paletteTimer.current = setTimeout(() => setPaletteOpen(true), 120);
+    }
+    function leavePalette() {
+      clearTimeout(paletteTimer.current);
+      paletteTimer.current = setTimeout(() => setPaletteOpen(false), 150);
+    }
+    function pickColor(key) {
+      clearTimeout(paletteTimer.current);
+      setPaletteOpen(false);
+      send({ type: "color", color: key });
     }
     function revealPoint(point) {
       const box = boardBox.current?.getBoundingClientRect();
@@ -3043,43 +3117,84 @@ function createEditor(React2, createPortal3) {
       h3(
         "div",
         { className: "dsh-ie-toolbar" },
-        h3("div", { className: "dsh-ie-tools" }, Object.entries(tools).map(([kind, Icon2]) => button(kind, Icon2, {
-          "aria-pressed": tool === kind,
-          ...kind === "pan" ? { title: label("panShortcut") } : kind === "text" ? { title: label("textHelp") } : {},
-          disabled: !canDraw || locked,
-          onClick: () => send({ type: "tool", tool: kind })
-        }))),
-        h3("div", { className: "dsh-ie-colors" }, Object.entries(colors).map(([key, value]) => {
-          const name = label(key);
-          return h3("button", {
-            key,
-            type: "button",
-            className: "dsh-ie-swatch",
-            "aria-label": name,
-            title: name,
-            "aria-pressed": color === key,
-            disabled: !canDraw || locked || ["crop", "pan", "text"].includes(tool),
-            onClick: () => send({ type: "color", color: key })
-          }, h3(
-            "span",
-            { style: { backgroundColor: value, color: ["white", "yellow"].includes(key) ? "#161616" : "#fff" }, "aria-hidden": true },
-            color === key && h3(Check, { size: 14, strokeWidth: 2.5 })
-          ));
-        })),
         h3(
-          "label",
+          "div",
+          { className: "dsh-ie-tools" },
+          Object.entries(tools).map(([kind, Icon2]) => button(kind, Icon2, {
+            "aria-pressed": tool === kind,
+            ...kind === "pan" ? { title: label("panShortcut") } : kind === "text" ? { title: label("textHelp") } : {},
+            disabled: !canDraw || locked,
+            onClick: () => send({ type: "tool", tool: kind })
+          })),
+          h3(
+            "span",
+            { key: "copy", className: "dsh-ie-copy-wrap" },
+            button("copy", Copy, {
+              "aria-busy": copying || void 0,
+              disabled: !canDraw || locked || copying,
+              onClick: copyToClipboard
+            }),
+            toast && h3("span", { className: "dsh-ie-toast", "aria-hidden": true }, label(toast))
+          )
+        ),
+        h3(
+          "div",
+          {
+            className: "dsh-ie-colors",
+            "data-disabled": paintSettingsDisabled || void 0,
+            onPointerEnter: hoverPalette,
+            onPointerLeave: leavePalette
+          },
+          h3(
+            "span",
+            { className: "dsh-ie-color-trigger", title: label(color), "aria-hidden": true },
+            h3("span", { style: { backgroundColor: colors[color] } }),
+            h3(ChevronDown, { size: 14, strokeWidth: 2 })
+          ),
+          paletteOpen && h3(
+            "div",
+            { className: "dsh-ie-palette", role: "group", "aria-label": label("colors") },
+            Object.entries(colors).map(([key, value]) => {
+              const name = label(key);
+              return h3("button", {
+                key,
+                type: "button",
+                className: "dsh-ie-swatch",
+                "aria-label": name,
+                title: name,
+                "aria-pressed": color === key,
+                disabled: paintSettingsDisabled,
+                onClick: () => pickColor(key)
+              }, h3(
+                "span",
+                { style: { backgroundColor: value, color: ["white", "yellow"].includes(key) ? "#161616" : "#fff" }, "aria-hidden": true },
+                color === key && h3(Check, { size: 14, strokeWidth: 2.5 })
+              ));
+            })
+          )
+        ),
+        h3(
+          "div",
           { className: "dsh-ie-stroke", title: label("strokeWidthHelp") },
           h3("span", { "aria-hidden": true }, label("strokeWidth")),
+          button("strokeWidthDecrease", Minus, {
+            disabled: paintSettingsDisabled || strokeWidth <= strokeWidthRange.min,
+            onClick: () => send({ type: "stroke-width", value: strokeWidth - strokeWidthRange.step })
+          }),
           h3("input", {
             type: "range",
             min: strokeWidthRange.min,
             max: strokeWidthRange.max,
             step: strokeWidthRange.step,
             value: strokeWidth,
-            disabled: !canDraw || locked || ["crop", "pan", "text"].includes(tool),
+            disabled: paintSettingsDisabled,
             "aria-label": label("strokeWidth"),
             "aria-valuetext": `${strokeWidth}\xD7`,
             onChange: (event) => send({ type: "stroke-width", value: Number(event.target.value) })
+          }),
+          button("strokeWidthIncrease", Plus, {
+            disabled: paintSettingsDisabled || strokeWidth >= strokeWidthRange.max,
+            onClick: () => send({ type: "stroke-width", value: strokeWidth + strokeWidthRange.step })
           }),
           h3("output", { "aria-hidden": true }, `${strokeWidth}\xD7`)
         ),
@@ -3151,6 +3266,7 @@ function createEditor(React2, createPortal3) {
       ),
       h3("div", { role: "alert", className: "dsh-ie-error" }, message || ""),
       h3("span", { className: "dsh-ie-sr", "aria-live": "polite", "aria-atomic": true }, moveAnnouncement),
+      h3("span", { className: "dsh-ie-sr", role: "status", "aria-live": "polite", "aria-atomic": true }, toast ? label(toast) : ""),
       h3(
         "footer",
         { className: "dsh-ie-footer" },
@@ -3337,8 +3453,46 @@ var editorCss = `
   gap: .25rem;
 }
 .dsh-ie-colors {
+  position: relative;
+  align-items: center;
   border-inline-start: 1px solid var(--dsw-alias-border-l1, #8885);
   padding-inline-start: .5rem;
+}
+.dsh-ie-colors[data-disabled] { opacity: .45; }
+.dsh-ie-color-trigger {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .125rem;
+  min-inline-size: 2.25rem;
+  min-block-size: 2.25rem;
+  padding: .25rem;
+  border-radius: 6px;
+  cursor: default;
+}
+.dsh-ie-colors:not([data-disabled]):hover .dsh-ie-color-trigger { background: var(--dsw-alias-bg-layer-2, #8882); }
+.dsh-ie-color-trigger > span {
+  display: block;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: 1px solid var(--dsw-alias-border-l2, #8889);
+  border-radius: 50%;
+}
+.dsh-ie-color-trigger svg { flex: none; color: var(--dsw-alias-label-secondary, CanvasText); }
+.dsh-ie-palette {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: .25rem;
+  padding: .375rem;
+  border: 1px solid var(--dsw-alias-border-l2, #999);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1, Canvas);
+  box-shadow: 0 6px 20px #0006;
 }
 .dsh-ie-stroke {
   display: flex;
@@ -3360,6 +3514,27 @@ var editorCss = `
 .dsh-ie-stroke:has(input:disabled) { opacity: .45; }
 .dsh-ie-stroke output { min-inline-size: 2rem; font-variant-numeric: tabular-nums; }
 .dsh-ie-undo { margin-inline-start: auto; }
+.dsh-ie-copy-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.dsh-ie-toast {
+  position: absolute;
+  z-index: 6;
+  inset-block-start: calc(100% + .375rem);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: .3rem .55rem;
+  border: 1px solid var(--dsw-alias-border-l2, #999);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1, Canvas);
+  color: var(--dsw-alias-label-primary, CanvasText);
+  box-shadow: 0 6px 20px #0006;
+  font-size: .8125rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .dsh-ie-zoom {
   display: flex;
   align-items: center;
@@ -3543,11 +3718,13 @@ var editorCss = `
 }
 @media (pointer: coarse) {
   .dsh-ie button { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
+  .dsh-ie-color-trigger { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
   .dsh-ie .dsh-ie-note-marker { inline-size: 2.75rem; block-size: 2.75rem; }
   .dsh-ie-note textarea { min-block-size: 2.75rem; font-size: max(1rem, 1em); }
 }
 @media (forced-colors: active) {
-  .dsh-ie-swatch span { forced-color-adjust: none; }
+  .dsh-ie-swatch span,
+  .dsh-ie-color-trigger > span { forced-color-adjust: none; }
   .dsh-ie button[aria-pressed='true'] { border-color: Highlight; }
 }
 `;
@@ -4414,9 +4591,11 @@ lucide-react/dist/esm/Icon.js:
 lucide-react/dist/esm/createLucideIcon.js:
 lucide-react/dist/esm/icons/arrow-up-right.js:
 lucide-react/dist/esm/icons/check.js:
+lucide-react/dist/esm/icons/chevron-down.js:
 lucide-react/dist/esm/icons/chevron-left.js:
 lucide-react/dist/esm/icons/chevron-right.js:
 lucide-react/dist/esm/icons/circle.js:
+lucide-react/dist/esm/icons/copy.js:
 lucide-react/dist/esm/icons/crop.js:
 lucide-react/dist/esm/icons/file-text.js:
 lucide-react/dist/esm/icons/grip-horizontal.js:

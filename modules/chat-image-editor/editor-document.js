@@ -6,7 +6,7 @@
 export const colors = { red: '#ed3434', yellow: '#ffce3a', green: '#24bf75', blue: '#3079f3', white: '#fff', black: '#161616' }
 export const directions = { ArrowLeft: [-1, 0], ArrowUp: [0, -1], ArrowRight: [1, 0], ArrowDown: [0, 1] }
 // Multiplier over the view-based default line weight; 1× keeps the original stroke.
-export const strokeWidthRange = { min: 0.5, max: 3, step: 0.25 }
+export const strokeWidthRange = { min: 0.25, max: 3, step: 0.25 }
 
 const MAX_PREVIEW_SIDE = 1440
 const MAX_ZOOM_SIDE = 4096

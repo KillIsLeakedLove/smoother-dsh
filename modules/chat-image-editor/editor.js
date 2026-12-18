@@ -1,4 +1,4 @@
-import { ArrowUpRight, Check, Circle, Crop, Hand, MessageSquarePlus, Minus, Pencil, Plus, Slash, Square, Undo2, X } from 'lucide-react'
+import { ArrowUpRight, Check, ChevronDown, Circle, Copy, Crop, Hand, MessageSquarePlus, Minus, Pencil, Plus, Slash, Square, Undo2, X } from 'lucide-react'
 import { clampPoint, colors, createEditorDocument, cropBounds, directions, previewSize, snapshot as documentSnapshot, step as editorStep, strokeWidthRange } from './editor-document.js'
 
 const MAX_ZOOM = 8
@@ -261,6 +261,9 @@ export function createEditor(React, createPortal) {
     const announcementId = useRef(0)
     const savingLock = useRef(false)
     const noteInput = useRef(null)
+    const paletteTimer = useRef(null)
+    const toastTimer = useRef(null)
+    const copyingLock = useRef(false)
     const id = useId()
     const file = attachment.file
     const [source, setSource] = useState(null)
@@ -271,6 +274,9 @@ export function createEditor(React, createPortal) {
     const [moveAnnouncement, setMoveAnnouncement] = useState('')
     const [saving, setSaving] = useState(false)
     const [localError, setLocalError] = useState('')
+    const [paletteOpen, setPaletteOpen] = useState(false)
+    const [toast, setToast] = useState('')
+    const [copying, setCopying] = useState(false)
     const image = source?.file === file ? source.image : null
     const snap = documentSnapshot(doc)
     const view = snap.view
@@ -286,6 +292,19 @@ export function createEditor(React, createPortal) {
     const locked = busy || saving
     const canDraw = Boolean(image && view && localError !== 'loadError')
     const label = (key, values) => t('editor.' + key, values)
+    // Color and line width only matter to the drawing tools, never to crop, pan or point notes.
+    const paintSettingsDisabled = !canDraw || locked || ['crop', 'pan', 'text'].includes(tool)
+
+    useEffect(() => () => {
+      clearTimeout(paletteTimer.current)
+      clearTimeout(toastTimer.current)
+    }, [])
+
+    useEffect(() => {
+      if (!paintSettingsDisabled) return
+      clearTimeout(paletteTimer.current)
+      setPaletteOpen(false)
+    }, [paintSettingsDisabled])
 
     function applyEffects(effects, state) {
       for (const effect of effects) {
@@ -356,6 +375,47 @@ export function createEditor(React, createPortal) {
     function save() {
       if (!image || locked || savingLock.current) return
       send({ type: 'save' })
+    }
+
+    function copyToast(key) {
+      clearTimeout(toastTimer.current)
+      setToast(key)
+      toastTimer.current = setTimeout(() => setToast(''), 1800)
+    }
+
+    // Copy the same flattened image that Done would save, without touching the draft or the editor.
+    async function copyToClipboard() {
+      if (!image || !view || locked || copyingLock.current) return
+      copyingLock.current = true
+      setCopying(true)
+      try {
+        const output = await exportPng(image, file, view, operations)
+        if (!navigator.clipboard?.write || typeof ClipboardItem === 'undefined') throw new Error('Clipboard unavailable')
+        await navigator.clipboard.write([new ClipboardItem({ 'image/png': output })])
+        copyToast('copied')
+      } catch {
+        copyToast('copyFailed')
+      } finally {
+        copyingLock.current = false
+        setCopying(false)
+      }
+    }
+
+    function hoverPalette() {
+      if (paintSettingsDisabled) return
+      clearTimeout(paletteTimer.current)
+      paletteTimer.current = setTimeout(() => setPaletteOpen(true), 120)
+    }
+
+    function leavePalette() {
+      clearTimeout(paletteTimer.current)
+      paletteTimer.current = setTimeout(() => setPaletteOpen(false), 150)
+    }
+
+    function pickColor(key) {
+      clearTimeout(paletteTimer.current)
+      setPaletteOpen(false)
+      send({ type: 'color', color: key })
     }
 
     function revealPoint(point) {
@@ -750,22 +810,47 @@ export function createEditor(React, createPortal) {
         ...(kind === 'pan' ? { title: label('panShortcut') } : kind === 'text' ? { title: label('textHelp') } : {}),
         disabled: !canDraw || locked,
         onClick: () => send({ type: 'tool', tool: kind }),
-      }))),
-      h('div', { className: 'dsh-ie-colors' }, Object.entries(colors).map(([key, value]) => {
-        const name = label(key)
-        return h('button', {
-          key, type: 'button', className: 'dsh-ie-swatch', 'aria-label': name, title: name,
-          'aria-pressed': color === key, disabled: !canDraw || locked || ['crop', 'pan', 'text'].includes(tool), onClick: () => send({ type: 'color', color: key }),
-        }, h('span', { style: { backgroundColor: value, color: ['white', 'yellow'].includes(key) ? '#161616' : '#fff' }, 'aria-hidden': true },
-          color === key && h(Check, { size: 14, strokeWidth: 2.5 })))
       })),
-      h('label', { className: 'dsh-ie-stroke', title: label('strokeWidthHelp') },
+        h('span', { key: 'copy', className: 'dsh-ie-copy-wrap' },
+          button('copy', Copy, {
+            'aria-busy': copying || undefined,
+            disabled: !canDraw || locked || copying,
+            onClick: copyToClipboard,
+          }),
+          toast && h('span', { className: 'dsh-ie-toast', 'aria-hidden': true }, label(toast)))),
+      h('div', {
+        className: 'dsh-ie-colors',
+        'data-disabled': paintSettingsDisabled || undefined,
+        onPointerEnter: hoverPalette,
+        onPointerLeave: leavePalette,
+      },
+        h('span', { className: 'dsh-ie-color-trigger', title: label(color), 'aria-hidden': true },
+          h('span', { style: { backgroundColor: colors[color] } }),
+          h(ChevronDown, { size: 14, strokeWidth: 2 })),
+        paletteOpen && h('div', { className: 'dsh-ie-palette', role: 'group', 'aria-label': label('colors') },
+          Object.entries(colors).map(([key, value]) => {
+            const name = label(key)
+            return h('button', {
+              key, type: 'button', className: 'dsh-ie-swatch', 'aria-label': name, title: name,
+              'aria-pressed': color === key, disabled: paintSettingsDisabled, onClick: () => pickColor(key),
+            }, h('span', { style: { backgroundColor: value, color: ['white', 'yellow'].includes(key) ? '#161616' : '#fff' }, 'aria-hidden': true },
+              color === key && h(Check, { size: 14, strokeWidth: 2.5 })))
+          }))),
+      h('div', { className: 'dsh-ie-stroke', title: label('strokeWidthHelp') },
         h('span', { 'aria-hidden': true }, label('strokeWidth')),
+        button('strokeWidthDecrease', Minus, {
+          disabled: paintSettingsDisabled || strokeWidth <= strokeWidthRange.min,
+          onClick: () => send({ type: 'stroke-width', value: strokeWidth - strokeWidthRange.step }),
+        }),
         h('input', {
           type: 'range', min: strokeWidthRange.min, max: strokeWidthRange.max, step: strokeWidthRange.step,
-          value: strokeWidth, disabled: !canDraw || locked || ['crop', 'pan', 'text'].includes(tool),
+          value: strokeWidth, disabled: paintSettingsDisabled,
           'aria-label': label('strokeWidth'), 'aria-valuetext': `${strokeWidth}×`,
           onChange: event => send({ type: 'stroke-width', value: Number(event.target.value) }),
+        }),
+        button('strokeWidthIncrease', Plus, {
+          disabled: paintSettingsDisabled || strokeWidth >= strokeWidthRange.max,
+          onClick: () => send({ type: 'stroke-width', value: strokeWidth + strokeWidthRange.step }),
         }),
         h('output', { 'aria-hidden': true }, `${strokeWidth}×`)),
       button('undo', Undo2, { className: 'dsh-ie-undo', disabled: (!history.length && !editing) || locked, onClick: () => send({ type: 'undo' }) }),
@@ -800,6 +885,7 @@ export function createEditor(React, createPortal) {
           : !message && h('span', { className: 'dsh-ie-loading' }, label('loading')))),
     h('div', { role: 'alert', className: 'dsh-ie-error' }, message || ''),
     h('span', { className: 'dsh-ie-sr', 'aria-live': 'polite', 'aria-atomic': true }, moveAnnouncement),
+    h('span', { className: 'dsh-ie-sr', role: 'status', 'aria-live': 'polite', 'aria-atomic': true }, toast ? label(toast) : ''),
     h('footer', { className: 'dsh-ie-footer' },
       button('cancel', X, { ref: cancelButton, 'aria-disabled': !canDismiss || undefined, onClick: () => {
         if (canDismiss && (dismissFailed || !savingLock.current)) dialog.current.close()

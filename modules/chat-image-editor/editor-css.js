@@ -58,8 +58,46 @@ export const editorCss = `
   gap: .25rem;
 }
 .dsh-ie-colors {
+  position: relative;
+  align-items: center;
   border-inline-start: 1px solid var(--dsw-alias-border-l1, #8885);
   padding-inline-start: .5rem;
+}
+.dsh-ie-colors[data-disabled] { opacity: .45; }
+.dsh-ie-color-trigger {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .125rem;
+  min-inline-size: 2.25rem;
+  min-block-size: 2.25rem;
+  padding: .25rem;
+  border-radius: 6px;
+  cursor: default;
+}
+.dsh-ie-colors:not([data-disabled]):hover .dsh-ie-color-trigger { background: var(--dsw-alias-bg-layer-2, #8882); }
+.dsh-ie-color-trigger > span {
+  display: block;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border: 1px solid var(--dsw-alias-border-l2, #8889);
+  border-radius: 50%;
+}
+.dsh-ie-color-trigger svg { flex: none; color: var(--dsw-alias-label-secondary, CanvasText); }
+.dsh-ie-palette {
+  position: absolute;
+  z-index: 5;
+  inset-block-start: 100%;
+  inset-inline-start: 0;
+  display: grid;
+  grid-template-columns: repeat(3, auto);
+  gap: .25rem;
+  padding: .375rem;
+  border: 1px solid var(--dsw-alias-border-l2, #999);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1, Canvas);
+  box-shadow: 0 6px 20px #0006;
 }
 .dsh-ie-stroke {
   display: flex;
@@ -81,6 +119,27 @@ export const editorCss = `
 .dsh-ie-stroke:has(input:disabled) { opacity: .45; }
 .dsh-ie-stroke output { min-inline-size: 2rem; font-variant-numeric: tabular-nums; }
 .dsh-ie-undo { margin-inline-start: auto; }
+.dsh-ie-copy-wrap {
+  position: relative;
+  display: inline-flex;
+}
+.dsh-ie-toast {
+  position: absolute;
+  z-index: 6;
+  inset-block-start: calc(100% + .375rem);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding: .3rem .55rem;
+  border: 1px solid var(--dsw-alias-border-l2, #999);
+  border-radius: 8px;
+  background: var(--dsw-alias-bg-layer-1, Canvas);
+  color: var(--dsw-alias-label-primary, CanvasText);
+  box-shadow: 0 6px 20px #0006;
+  font-size: .8125rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  pointer-events: none;
+}
 .dsh-ie-zoom {
   display: flex;
   align-items: center;
@@ -264,11 +323,13 @@ export const editorCss = `
 }
 @media (pointer: coarse) {
   .dsh-ie button { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
+  .dsh-ie-color-trigger { min-inline-size: 2.75rem; min-block-size: 2.75rem; }
   .dsh-ie .dsh-ie-note-marker { inline-size: 2.75rem; block-size: 2.75rem; }
   .dsh-ie-note textarea { min-block-size: 2.75rem; font-size: max(1rem, 1em); }
 }
 @media (forced-colors: active) {
-  .dsh-ie-swatch span { forced-color-adjust: none; }
+  .dsh-ie-swatch span,
+  .dsh-ie-color-trigger > span { forced-color-adjust: none; }
   .dsh-ie button[aria-pressed='true'] { border-color: Highlight; }
 }
 `

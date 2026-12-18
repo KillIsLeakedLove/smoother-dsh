@@ -3,7 +3,7 @@
 </p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.7.5-4D6BFE" alt="版本 1.7.5"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.8.0-4D6BFE" alt="版本 1.8.0"></a>
   <a href="#兼容性"><img src="https://img.shields.io/badge/DSH-0.2.2--rc.5%20~%200.2.3%20%2F%200.3.0--alpha.1-6366F1" alt="DSH 兼容范围"></a>
   <a href="NOTICE"><img src="https://img.shields.io/badge/third--party-NOTICE-64748B" alt="第三方声明"></a>
 </p>
@@ -59,7 +59,8 @@
   <img src="docs/assets/image-editor.png" width="840" alt="图片编辑器：工具栏、画布、编号点位与箭头标注">
 </p>
 
-- **画笔与形状** — 矩形、椭圆、箭头、直线、画笔；线宽滑块可调粗细，六种颜色可选；支持撤销、缩放和拖动。
+- **画笔与形状** — 矩形、椭圆、箭头、直线、画笔；线宽范围为 0.25×–3×，滑块两侧的 − / + 每次点击调整 0.25×；六种颜色收在一个当前颜色选择器里，鼠标悬浮时展开菜单供选择；支持撤销、缩放和拖动。
+- **复制到剪贴板** — 工具栏的复制按钮会把当前裁剪范围和已画标注以 PNG 复制到剪贴板，不保存草稿也不关闭编辑器；成功或失败都会弹出短暂的气泡提示。
 - **点位备注** — 点一下画布放一个编号点位；拖动可移动，点击展开或收起备注框。完成后，批注会以 `[image-attachment: "图片名"]` 块写入聊天草稿，坐标与备注使用 `(x%, y%): "文字"` 格式；再次编辑同一图片会更新原块，删除全部点位备注后会移除整块内容。批注**不会画进图片**。
 - **裁剪** — 把图片裁到需要的区域。
 - **安全替换** — 编辑版确认可用后才替换原草稿附件，并排到最后。达到 DSH 的图片数量或字节限制时，原图保持不变。
