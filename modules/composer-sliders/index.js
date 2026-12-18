@@ -3,6 +3,10 @@ import { createContextWindow, ContextWindowError } from './context-window.js';
 import { readCompaction, setCompaction } from './compaction-policy.js';
 import { fitsBudget } from './compaction-threshold.js';
 import { preferenceKey, registerNewSessionDefaults } from './preferences.js';
+import {
+  ACCELERATION_HEADER, ACCELERATION_MODEL_HEADER, accelerationSessionKey,
+  registerNewSessionAcceleration, withAccelerationFetch,
+} from './acceleration.js';
 
 export const inject = ['connection', 'agents', 'llm', 'settings', 'configEditor', 'storageDomain'];
 const path = '/api/local-composer-sliders';
@@ -10,12 +14,14 @@ const identifier = z.string().min(1).max(512);
 const route = { provider: identifier, model: identifier };
 const favoriteEntry = z.object(route);
 const common = { sessionId: identifier, ...route };
+const accelerationTier = z.enum(['fast', 'ultrafast']);
 const requestSchema = z.discriminatedUnion('action', [
   z.object({ action: z.literal('read'), ...common }),
   z.object({ action: z.literal('context'), ...common, window: z.number().int().positive().nullable() }),
   z.object({ action: z.literal('output'), ...common, maxTokens: z.number().int().positive().nullable() }),
   z.object({ action: z.literal('threshold'), ...common, ratio: z.number().gt(0).lte(1), expectedRatio: z.number().gt(0).lte(1) }),
   z.object({ action: z.literal('rememberEffort'), ...common, effort: identifier.nullable() }),
+  z.object({ action: z.literal('acceleration'), ...common, tier: accelerationTier.nullable() }),
   z.object({ action: z.literal('rememberTeam'), sessionId: identifier, enabled: z.boolean() }),
   z.object({ action: z.literal('favorites') }),
   z.object({ action: z.literal('rememberFavorites'), favorites: z.array(favoriteEntry) }),
@@ -23,12 +29,14 @@ const requestSchema = z.discriminatedUnion('action', [
 
 export async function apply(ctx) {
   const domain = await ctx.storageDomain.open({
-    // Version 2 and the inert `fast` table are retained so media written by the
-    // removed Fast-mode release still opens; no code reads or writes `fast`.
-    name: 'local_composer_sliders', version: 2, compatibleVersions: [1],
+    // Keep the inert `fast` table so media written by the removed Fast-mode
+    // release still opens; the current feature uses `acceleration` instead.
+    name: 'local_composer_sliders', version: 3, compatibleVersions: [1, 2],
     tables: {
       effort: { valueSchema: identifier },
       fast: { valueSchema: z.boolean() },
+      acceleration: { valueSchema: accelerationTier },
+      sessionAcceleration: { valueSchema: accelerationTier },
       team: { valueSchema: z.boolean() },
       baseline: { valueSchema: z.record(z.string(), z.json()) },
     },
@@ -40,6 +48,8 @@ export async function apply(ctx) {
   });
   ctx.effect(() => () => favoritesDomain.close());
   const effort = domain.table('effort');
+  const acceleration = domain.table('acceleration');
+  const sessionAcceleration = domain.table('sessionAcceleration');
   const team = domain.table('team');
   const baseline = domain.table('baseline');
   const favorites = favoritesDomain.table('favorites');
@@ -81,6 +91,31 @@ export async function apply(ctx) {
   };
 
   registerNewSessionDefaults(ctx, { effort, team });
+  registerNewSessionAcceleration(ctx, { preferences: acceleration, sessions: sessionAcceleration });
+
+  ctx.effect(() => {
+    const originalFetch = globalThis.fetch;
+    const accelerationFetch = withAccelerationFetch(originalFetch);
+    globalThis.fetch = accelerationFetch;
+    return () => { if (globalThis.fetch === accelerationFetch) globalThis.fetch = originalFetch; };
+  });
+  ctx.on('llm-pi-ai/request-headers', (request, headers, next) => {
+    const preparedHeaders = next();
+    preparedHeaders.delete(ACCELERATION_HEADER);
+    preparedHeaders.delete(ACCELERATION_MODEL_HEADER);
+    const tier = request.sessionId
+      && sessionAcceleration.get(accelerationSessionKey(request.sessionId, request.provider, request.model));
+    if (tier) {
+      try {
+        preparedHeaders.set(ACCELERATION_HEADER, tier);
+        preparedHeaders.set(ACCELERATION_MODEL_HEADER, request.model);
+      } catch {
+        preparedHeaders.delete(ACCELERATION_HEADER);
+        preparedHeaders.delete(ACCELERATION_MODEL_HEADER);
+      }
+    }
+    return preparedHeaders;
+  });
 
   const json = (body, status = 200) => Response.json(body, {
     status, headers: { 'Cache-Control': 'no-store' },
@@ -115,7 +150,9 @@ export async function apply(ctx) {
         const agent = ctx.agents.get(input.sessionId);
         if (input.action === 'read') {
           return json({ ...await readLimits(agent, provider, model),
-            effort: effort.get(key) ?? null, teamDefault: team.get('default') ?? null });
+            effort: effort.get(key) ?? null,
+            acceleration: sessionAcceleration.get(accelerationSessionKey(input.sessionId, provider, model)) ?? null,
+            teamDefault: team.get('default') ?? null });
         }
         if (input.action === 'context' || input.action === 'output' || input.action === 'threshold') {
           return await saveModel(async () => {
@@ -126,6 +163,21 @@ export async function apply(ctx) {
             }
             return json(await readLimits(currentAgent, provider, model, input));
           });
+        }
+        if (input.action === 'acceleration') {
+          const live = agent?.model.current();
+          if (live?.provider !== provider || live?.model !== model) {
+            return json({ error: 'The acceleration tier did not match the current model.' }, 409);
+          }
+          const sessionKey = accelerationSessionKey(input.sessionId, provider, model);
+          if (input.tier === null) {
+            await acceleration.delete(key);
+            await sessionAcceleration.delete(sessionKey);
+          } else {
+            await acceleration.put(key, input.tier);
+            await sessionAcceleration.put(sessionKey, input.tier);
+          }
+          return json({ acceleration: input.tier });
         }
         const live = agent?.model.current();
         if (live?.provider !== provider || live?.model !== model || (live.reasoningEffort ?? null) !== input.effort) {

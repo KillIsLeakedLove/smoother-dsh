@@ -1,7 +1,7 @@
 <p align="center"><img src="docs/assets/hero.png" width="100%" alt="Smoother DSH：把输入框，调成顺手的样子"></p>
 
 <p align="center">
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.8.2-4D6BFE" alt="版本 1.8.2"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.9.0-4D6BFE" alt="版本 1.9.0"></a>
   <a href="#兼容性"><img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0%20%3C0.4.0-6366F1" alt="DSH 兼容范围"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-4D6BFE" alt="GPL-3.0 许可证"></a>
   <a href="NOTICE"><img src="https://img.shields.io/badge/third--party-NOTICE-64748B" alt="第三方声明"></a>
@@ -13,7 +13,7 @@
 
 ## 功能
 
-**模型与上下文** — 点输入框里的模型名，即可调整总上下文窗口、最大输出、压缩比例和推理等级；支持收藏模型和搜索。供应商徽标显示在模型名左侧。
+**模型与上下文** — 点输入框里的模型名，即可调整总上下文窗口、最大输出、压缩比例、推理等级和加速档位；支持收藏模型和搜索。供应商徽标显示在模型名左侧。
 
 <p align="center">
   <img src="docs/assets/composer.png" width="780" alt="输入框：供应商徽标、模型名称和工具栏">
@@ -25,6 +25,7 @@
 - **上下文与输出**：每次调整 1,000 token，停止操作后半秒自动保存。
 - **压缩比例**：每次调整 1%，只影响新会话；菜单会显示预计触发点。
 - **推理等级**：按模型记住选择；当前模型不支持时会显示「不支持」。
+- **加速档位**：在推理等级下方选择「默认 / fast / ultrafast」，为 OpenAI 兼容的模型请求体注入 `service_tier`；按模型记住，对当前会话和新会话生效，不改动已有会话。该参数需要上游服务商支持才能生效。
 - **收藏与搜索**：点亮星标即可置顶到「收藏」，模型超过 4 个时可搜索。
 - **智能体团队协作**：在菜单里一键开关，新开的普通会话会沿用该选择。
 

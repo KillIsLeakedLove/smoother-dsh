@@ -23,6 +23,8 @@ const messages = {
     activeEstimate: 'The current configuration triggers compaction at around {amount} of total input.',
     autoOff: 'Auto-compaction is off', originalValue: 'Original value: {value}', restoreField: 'Restore original: {field}', exact: 'Custom value', unavailable: 'Unavailable',
     reasoning: 'Reasoning', default: 'Default', noReasoning: 'Not supported',
+    acceleration: 'Acceleration tier',
+    accelerationHelp: 'Injects the selected value into the service_tier request body parameter. It takes effect only when the upstream provider supports it.',
     decrease: 'Decrease by one step', increase: 'Increase by one step',
     favorites: 'Favorites', favorite: 'Add to favorites', unfavorite: 'Remove from favorites',
     team: 'Agent Teams', teamInfo: 'Coordinate multiple agents around a shared task board.',
@@ -46,6 +48,8 @@ const messages = {
     activeEstimate: '当前配置在约 {amount} 总输入时触发压缩',
     autoOff: '已关闭自动压缩', originalValue: '原始值：{value}', restoreField: '恢复原始值：{field}', exact: '自定义值', unavailable: '不可用',
     reasoning: '推理等级', default: '默认', noReasoning: '不支持',
+    acceleration: '加速档位',
+    accelerationHelp: '将在请求体的 service_tier 参数中注入相应的值，该参数需要上游服务商支持才能生效。',
     decrease: '减少一档', increase: '增加一档',
     favorites: '收藏', favorite: '收藏', unfavorite: '取消收藏',
     team: '智能体团队协作', teamInfo: '使用共享任务板协调多个智能体的分工和进度。',
@@ -92,6 +96,7 @@ const css = `
     background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); }
   .lcsl-section { padding: 5px 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
   .lcsl-section .lcsl-head { min-height: 24px; }
+  .lcsl-accel-head { position: relative; }
   .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
   .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 6px; }
   .lcsl-range { position: relative; box-sizing: border-box; display: block; width: 100%; height: 28px;
@@ -508,6 +513,24 @@ function ReasoningControl({ id, t, reasoning, effective, locked, busy, saving, o
       }, describe(value)))))));
 }
 
+function AccelerationControl({ id, t, acceleration, locked, busy, saving, help, setHelp, onCommit }) {
+  const choices = [null, 'fast', 'ultrafast'];
+  const describe = value => value === null ? t('default') : value;
+  return h('div', { className: 'lcsl-section' },
+    h('div', null,
+      h('div', { className: 'lcsl-head lcsl-accel-head' },
+        h(BudgetHelp, { id: `${id}-label`, label: t('acceleration'), text: t('accelerationHelp'), help, setHelp }),
+        saving && h('span', { className: 'lcsl-budget-saving', role: 'status' }, t('working')),
+        h('span', { className: 'lcsl-value' }, describe(acceleration)),
+        saving && h('span', { className: 'lcsl-save-spinner', role: 'status', 'aria-label': t('working') })),
+      h('div', { className: 'lcsl-effort-viewport' },
+        h('div', { className: 'lcsl-effort-group', role: 'group', 'aria-label': t('acceleration') },
+          choices.map(value => h('button', {
+            key: value ?? 'default', type: 'button', disabled: locked || busy, 'aria-pressed': value === acceleration,
+            onClick: () => { if (value !== acceleration) onCommit(value); },
+          }, describe(value)))))));
+}
+
 function Picker({ available, directory, locked, modelAccess, renderSlot, resolveText, sessionId, t }) {
   const id = useId();
   const root = useRef(null);
@@ -689,6 +712,17 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       await request(identity(selection), 'rememberEffort', { effort: effort ?? null }, signal);
     }, 'effort');
   };
+  const chooseAcceleration = acceleration => {
+    if (!current) return;
+    void run(async signal => {
+      const selection = { provider: current.provider, model: current.model };
+      const result = await request(identity(selection), 'acceleration', { tier: acceleration }, signal);
+      if (!signal.aborted) {
+        setRead(previous => previous.route === route
+          ? { ...previous, status: 'ready', data: { ...previous.data, acceleration: result.acceleration } } : previous);
+      }
+    }, 'acceleration');
+  };
   const chooseBudget = (field, value) => {
     const queued = budgetPending.current;
     const pendingField = queued?.route === route ? queued.entries[field] : undefined;
@@ -821,7 +855,10 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
          error && h('p', { className: 'lcsl-status lcsl-error', role: 'alert' }, error),
          h(ReasoningControl, { id: `${id}-effort`, t, reasoning, effective, locked: controlsLocked, busy: mutationBusy,
            saving: busyTask === 'effort', onCommit: chooseEffort }),
-        renderSlot(OPTIONS, { locked: blocked, dismiss, reportFailure: setError }))) : h('div', { className: 'lcsl-pane' },
+         h(AccelerationControl, { id: `${id}-acceleration`, t, acceleration: data?.acceleration ?? null,
+           locked: controlsLocked || readStatus !== 'ready', busy: mutationBusy, saving: busyTask === 'acceleration',
+           help, setHelp, onCommit: chooseAcceleration }),
+         renderSlot(OPTIONS, { locked: blocked, dismiss, reportFailure: setError }))) : h('div', { className: 'lcsl-pane' },
         h('div', { className: 'lcsl-pane-head' },
           h('button', { ref: backButton, className: 'lcsl-nav', type: 'button', onClick: () => setPane('root') }, icon(back), ' ', t('back')),
           modelCount > 4 && h('input', { ref: search, className: 'lcsl-search', type: 'search', value: query,

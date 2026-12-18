@@ -388,6 +388,8 @@ var messages = {
     reasoning: "Reasoning",
     default: "Default",
     noReasoning: "Not supported",
+    acceleration: "Acceleration tier",
+    accelerationHelp: "Injects the selected value into the service_tier request body parameter. It takes effect only when the upstream provider supports it.",
     decrease: "Decrease by one step",
     increase: "Increase by one step",
     favorites: "Favorites",
@@ -437,6 +439,8 @@ var messages = {
     reasoning: "\u63A8\u7406\u7B49\u7EA7",
     default: "\u9ED8\u8BA4",
     noReasoning: "\u4E0D\u652F\u6301",
+    acceleration: "\u52A0\u901F\u6863\u4F4D",
+    accelerationHelp: "\u5C06\u5728\u8BF7\u6C42\u4F53\u7684 service_tier \u53C2\u6570\u4E2D\u6CE8\u5165\u76F8\u5E94\u7684\u503C\uFF0C\u8BE5\u53C2\u6570\u9700\u8981\u4E0A\u6E38\u670D\u52A1\u5546\u652F\u6301\u624D\u80FD\u751F\u6548\u3002",
     decrease: "\u51CF\u5C11\u4E00\u6863",
     increase: "\u589E\u52A0\u4E00\u6863",
     favorites: "\u6536\u85CF",
@@ -490,6 +494,7 @@ var css = `
     background: var(--dsw-alias-bg-overlay); color: var(--dsw-alias-label-primary); }
   .lcsl-section { padding: 5px 8px; border-top: 1px solid var(--dsw-alias-border-l1); }
   .lcsl-section .lcsl-head { min-height: 24px; }
+  .lcsl-accel-head { position: relative; }
   .lcsl-subtle { color: var(--dsw-alias-label-secondary); font-size: 12px; overflow-wrap: anywhere; }
   .lcsl-range-stage { position: relative; --lcsl-thumb-size: 16px; --lcsl-track-size: 6px; }
   .lcsl-range { position: relative; box-sizing: border-box; display: block; width: 100%; height: 28px;
@@ -1135,6 +1140,43 @@ function ReasoningControl({ id, t, reasoning, effective, locked, busy, saving, o
     )
   );
 }
+function AccelerationControl({ id, t, acceleration, locked, busy, saving, help, setHelp, onCommit }) {
+  const choices = [null, "fast", "ultrafast"];
+  const describe = (value) => value === null ? t("default") : value;
+  return (0, import_react3.createElement)(
+    "div",
+    { className: "lcsl-section" },
+    (0, import_react3.createElement)(
+      "div",
+      null,
+      (0, import_react3.createElement)(
+        "div",
+        { className: "lcsl-head lcsl-accel-head" },
+        (0, import_react3.createElement)(BudgetHelp, { id: `${id}-label`, label: t("acceleration"), text: t("accelerationHelp"), help, setHelp }),
+        saving && (0, import_react3.createElement)("span", { className: "lcsl-budget-saving", role: "status" }, t("working")),
+        (0, import_react3.createElement)("span", { className: "lcsl-value" }, describe(acceleration)),
+        saving && (0, import_react3.createElement)("span", { className: "lcsl-save-spinner", role: "status", "aria-label": t("working") })
+      ),
+      (0, import_react3.createElement)(
+        "div",
+        { className: "lcsl-effort-viewport" },
+        (0, import_react3.createElement)(
+          "div",
+          { className: "lcsl-effort-group", role: "group", "aria-label": t("acceleration") },
+          choices.map((value) => (0, import_react3.createElement)("button", {
+            key: value ?? "default",
+            type: "button",
+            disabled: locked || busy,
+            "aria-pressed": value === acceleration,
+            onClick: () => {
+              if (value !== acceleration) onCommit(value);
+            }
+          }, describe(value)))
+        )
+      )
+    )
+  );
+}
 function Picker({ available, directory, locked, modelAccess, renderSlot, resolveText, sessionId, t }) {
   const id = (0, import_react3.useId)();
   const root = (0, import_react3.useRef)(null);
@@ -1335,6 +1377,16 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       await select({ ...selection, ...effort === void 0 ? {} : { reasoningEffort: effort } });
       await request(identity(selection), "rememberEffort", { effort: effort ?? null }, signal);
     }, "effort");
+  };
+  const chooseAcceleration = (acceleration) => {
+    if (!current) return;
+    void run(async (signal) => {
+      const selection = { provider: current.provider, model: current.model };
+      const result = await request(identity(selection), "acceleration", { tier: acceleration }, signal);
+      if (!signal.aborted) {
+        setRead((previous) => previous.route === route ? { ...previous, status: "ready", data: { ...previous.data, acceleration: result.acceleration } } : previous);
+      }
+    }, "acceleration");
   };
   const chooseBudget = (field, value) => {
     const queued = budgetPending.current;
@@ -1553,6 +1605,17 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
           busy: mutationBusy,
           saving: busyTask === "effort",
           onCommit: chooseEffort
+        }),
+        (0, import_react3.createElement)(AccelerationControl, {
+          id: `${id}-acceleration`,
+          t,
+          acceleration: data?.acceleration ?? null,
+          locked: controlsLocked || readStatus !== "ready",
+          busy: mutationBusy,
+          saving: busyTask === "acceleration",
+          help,
+          setHelp,
+          onCommit: chooseAcceleration
         }),
         renderSlot(OPTIONS, { locked: blocked, dismiss, reportFailure: setError })
       )) : (0, import_react3.createElement)(

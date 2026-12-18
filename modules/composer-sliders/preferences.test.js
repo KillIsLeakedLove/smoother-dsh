@@ -93,8 +93,8 @@ async function openHost(tables, agents, teams) {
   const ctx = {
     storageDomain: { open: async ({ name, version, compatibleVersions }) => {
       if (name === 'local_composer_sliders') {
-        assert.equal(version, 2);
-        assert.deepEqual(compatibleVersions, [1]);
+        assert.equal(version, 3);
+        assert.deepEqual(compatibleVersions, [1, 2]);
       } else {
         assert.equal(name, 'local_model_favorites');
         assert.equal(version, 1);
@@ -102,9 +102,12 @@ async function openHost(tables, agents, teams) {
       }
       return {
         table: tableName => {
-          if (!tables.has(tableName)) tables.set(tableName, new Map());
-          const table = tables.get(tableName);
-          return { get: key => table.get(key), put: async (key, value) => table.set(key, value), delete: key => table.delete(key) };
+          if (!tables.has(tableName)) {
+            const table = new Map();
+            table.put = async (key, value) => { table.set(key, value); };
+            tables.set(tableName, table);
+          }
+          return tables.get(tableName);
         },
         close: () => {},
       };
@@ -122,7 +125,7 @@ async function openHost(tables, agents, teams) {
     agents,
     effect: initialize => dispose.push(initialize()),
     inject: (_deps, apply) => { if (teams) apply({ ...ctx, agentTeams: teams }); },
-    on: (_name, listener) => created.push(listener),
+    on: (name, listener) => { if (name === 'agent/created') created.push(listener); },
     logger: { warn: () => {} },
   };
   await apply(ctx);

@@ -20222,6 +20222,99 @@ function registerNewSessionDefaults(ctx, { effort, team }) {
   });
 }
 
+// modules/composer-sliders/acceleration.js
+var ACCELERATION_HEADER = "x-smoother-dsh-acceleration";
+var ACCELERATION_MODEL_HEADER = "x-smoother-dsh-acceleration-model";
+var ACCELERATION_TIERS = ["fast", "ultrafast"];
+var OPENAI_COMPLETIONS_PATH = /\/chat\/completions\/?$/;
+var OPENAI_RESPONSES_PATH = /\/responses\/?$/;
+function accelerationSessionKey(sessionId, provider, model) {
+  return JSON.stringify([sessionId, provider, model]);
+}
+function hasHeader(headers, name) {
+  if (headers instanceof Headers) return headers.has(name);
+  if (Array.isArray(headers)) return headers.some(([key]) => String(key).toLowerCase() === name);
+  if (headers && typeof headers === "object") {
+    return Object.keys(headers).some((key) => key.toLowerCase() === name);
+  }
+  return false;
+}
+function withAccelerationFetch(fetchImpl) {
+  return async function accelerationFetch(input2, init) {
+    const request = typeof Request !== "undefined" && input2 instanceof Request ? input2 : null;
+    const initMarked = hasHeader(init?.headers, ACCELERATION_HEADER) || hasHeader(init?.headers, ACCELERATION_MODEL_HEADER);
+    const requestMarked = hasHeader(request?.headers, ACCELERATION_HEADER) || hasHeader(request?.headers, ACCELERATION_MODEL_HEADER);
+    if (!initMarked && !requestMarked) {
+      return fetchImpl.call(globalThis, input2, init);
+    }
+    let prepared;
+    try {
+      prepared = new Request(input2, init);
+    } catch {
+      const headers2 = new Headers(init?.headers ?? request?.headers);
+      headers2.delete(ACCELERATION_HEADER);
+      headers2.delete(ACCELERATION_MODEL_HEADER);
+      return fetchImpl.call(globalThis, input2, { ...init, headers: headers2 });
+    }
+    const headers = new Headers(prepared.headers);
+    const tier = headers.get(ACCELERATION_HEADER);
+    const model = headers.get(ACCELERATION_MODEL_HEADER);
+    headers.delete(ACCELERATION_HEADER);
+    headers.delete(ACCELERATION_MODEL_HEADER);
+    const forward = (body2) => fetchImpl.call(globalThis, input2, {
+      ...init,
+      headers,
+      ...body2 === void 0 ? {} : { body: body2 }
+    });
+    if (tier === null || model === null) return forward();
+    let path2;
+    try {
+      path2 = new URL(prepared.url).pathname;
+    } catch {
+      return forward();
+    }
+    const supportedPath = OPENAI_COMPLETIONS_PATH.test(path2) || OPENAI_RESPONSES_PATH.test(path2);
+    if (prepared.method !== "POST" || !supportedPath || !ACCELERATION_TIERS.includes(tier)) {
+      return forward();
+    }
+    let body;
+    try {
+      body = JSON.parse(await prepared.clone().text());
+    } catch {
+      return forward();
+    }
+    if (!body || typeof body !== "object" || Array.isArray(body) || body.model !== model) return forward();
+    headers.delete("content-length");
+    return forward(JSON.stringify({ ...body, service_tier: tier }));
+  };
+}
+function registerNewSessionAcceleration(ctx, { preferences, sessions }) {
+  ctx.on("agent/created", async ({ agent, source, signal }) => {
+    try {
+      if (source !== "startup" || signal?.aborted) return;
+      const { origin, isSeeded } = agent.session?.header ?? {};
+      if (origin === "subagent" || isSeeded) return;
+      const sessionId = agent.session?.id ?? agent.session?.header?.id;
+      if (!sessionId) return;
+      for (const [key, tier] of preferences.entries()) {
+        if (signal?.aborted) return;
+        let provider;
+        let model;
+        try {
+          [provider, model] = JSON.parse(key);
+        } catch {
+          continue;
+        }
+        if (typeof provider !== "string" || typeof model !== "string") continue;
+        const target = accelerationSessionKey(sessionId, provider, model);
+        if (sessions.get(target) === void 0) await sessions.put(target, tier);
+      }
+    } catch {
+      if (!signal?.aborted) ctx.logger.warn("Composer sliders: could not apply a saved acceleration tier.");
+    }
+  });
+}
+
 // modules/composer-sliders/index.js
 var inject = ["connection", "agents", "llm", "settings", "configEditor", "storageDomain"];
 var path = "/api/local-composer-sliders";
@@ -20229,26 +20322,30 @@ var identifier = external_exports.string().min(1).max(512);
 var route = { provider: identifier, model: identifier };
 var favoriteEntry = external_exports.object(route);
 var common = { sessionId: identifier, ...route };
+var accelerationTier = external_exports.enum(["fast", "ultrafast"]);
 var requestSchema = external_exports.discriminatedUnion("action", [
   external_exports.object({ action: external_exports.literal("read"), ...common }),
   external_exports.object({ action: external_exports.literal("context"), ...common, window: external_exports.number().int().positive().nullable() }),
   external_exports.object({ action: external_exports.literal("output"), ...common, maxTokens: external_exports.number().int().positive().nullable() }),
   external_exports.object({ action: external_exports.literal("threshold"), ...common, ratio: external_exports.number().gt(0).lte(1), expectedRatio: external_exports.number().gt(0).lte(1) }),
   external_exports.object({ action: external_exports.literal("rememberEffort"), ...common, effort: identifier.nullable() }),
+  external_exports.object({ action: external_exports.literal("acceleration"), ...common, tier: accelerationTier.nullable() }),
   external_exports.object({ action: external_exports.literal("rememberTeam"), sessionId: identifier, enabled: external_exports.boolean() }),
   external_exports.object({ action: external_exports.literal("favorites") }),
   external_exports.object({ action: external_exports.literal("rememberFavorites"), favorites: external_exports.array(favoriteEntry) })
 ]);
 async function apply(ctx) {
   const domain2 = await ctx.storageDomain.open({
-    // Version 2 and the inert `fast` table are retained so media written by the
-    // removed Fast-mode release still opens; no code reads or writes `fast`.
+    // Keep the inert `fast` table so media written by the removed Fast-mode
+    // release still opens; the current feature uses `acceleration` instead.
     name: "local_composer_sliders",
-    version: 2,
-    compatibleVersions: [1],
+    version: 3,
+    compatibleVersions: [1, 2],
     tables: {
       effort: { valueSchema: identifier },
       fast: { valueSchema: external_exports.boolean() },
+      acceleration: { valueSchema: accelerationTier },
+      sessionAcceleration: { valueSchema: accelerationTier },
       team: { valueSchema: external_exports.boolean() },
       baseline: { valueSchema: external_exports.record(external_exports.string(), external_exports.json()) }
     }
@@ -20261,6 +20358,8 @@ async function apply(ctx) {
   });
   ctx.effect(() => () => favoritesDomain.close());
   const effort = domain2.table("effort");
+  const acceleration = domain2.table("acceleration");
+  const sessionAcceleration = domain2.table("sessionAcceleration");
   const team = domain2.table("team");
   const baseline = domain2.table("baseline");
   const favorites = favoritesDomain.table("favorites");
@@ -20304,6 +20403,31 @@ async function apply(ctx) {
     };
   };
   registerNewSessionDefaults(ctx, { effort, team });
+  registerNewSessionAcceleration(ctx, { preferences: acceleration, sessions: sessionAcceleration });
+  ctx.effect(() => {
+    const originalFetch = globalThis.fetch;
+    const accelerationFetch = withAccelerationFetch(originalFetch);
+    globalThis.fetch = accelerationFetch;
+    return () => {
+      if (globalThis.fetch === accelerationFetch) globalThis.fetch = originalFetch;
+    };
+  });
+  ctx.on("llm-pi-ai/request-headers", (request, headers, next) => {
+    const preparedHeaders = next();
+    preparedHeaders.delete(ACCELERATION_HEADER);
+    preparedHeaders.delete(ACCELERATION_MODEL_HEADER);
+    const tier = request.sessionId && sessionAcceleration.get(accelerationSessionKey(request.sessionId, request.provider, request.model));
+    if (tier) {
+      try {
+        preparedHeaders.set(ACCELERATION_HEADER, tier);
+        preparedHeaders.set(ACCELERATION_MODEL_HEADER, request.model);
+      } catch {
+        preparedHeaders.delete(ACCELERATION_HEADER);
+        preparedHeaders.delete(ACCELERATION_MODEL_HEADER);
+      }
+    }
+    return preparedHeaders;
+  });
   const json2 = (body, status = 200) => Response.json(body, {
     status,
     headers: { "Cache-Control": "no-store" }
@@ -20342,6 +20466,7 @@ async function apply(ctx) {
           return json2({
             ...await readLimits(agent, provider, model),
             effort: effort.get(key) ?? null,
+            acceleration: sessionAcceleration.get(accelerationSessionKey(input2.sessionId, provider, model)) ?? null,
             teamDefault: team.get("default") ?? null
           });
         }
@@ -20354,6 +20479,21 @@ async function apply(ctx) {
             }
             return json2(await readLimits(currentAgent, provider, model, input2));
           });
+        }
+        if (input2.action === "acceleration") {
+          const live2 = agent?.model.current();
+          if (live2?.provider !== provider || live2?.model !== model) {
+            return json2({ error: "The acceleration tier did not match the current model." }, 409);
+          }
+          const sessionKey = accelerationSessionKey(input2.sessionId, provider, model);
+          if (input2.tier === null) {
+            await acceleration.delete(key);
+            await sessionAcceleration.delete(sessionKey);
+          } else {
+            await acceleration.put(key, input2.tier);
+            await sessionAcceleration.put(sessionKey, input2.tier);
+          }
+          return json2({ acceleration: input2.tier });
         }
         const live = agent?.model.current();
         if (live?.provider !== provider || live?.model !== model || (live.reasoningEffort ?? null) !== input2.effort) {
