@@ -1,18 +1,19 @@
 {
   "name": "@ddraveller/smoother-dsh",
-  "version": "1.8.0",
+  "version": "1.8.1",
   "type": "module",
   "description": "Quick model and context controls, model favorites, a remembered Agent Teams setting, and editing for unsent chat images in DeepSeek Harness.",
+  "license": "GPL-3.0-only",
   "repository": { "type": "git", "url": "git+https://github.com/KillIsLeakedLove/smoother-dsh.git" },
   "publishConfig": { "access": "public" },
-  "engines": { "dsh": ">=0.2.2-rc.5 <0.2.4-0 || >=0.3.0-alpha.1 <0.3.1-0" },
+  "engines": { "dsh": ">=0.3.0-0 <0.4.0" },
   "exports": {
     ".": "./dist/host.js",
     "./client": "./dist/client.js",
     "./locale/*.json": "./locale/*.json",
     "./icon": "./icon.svg"
   },
-  "files": ["dist", "cordis.patch.yml", "locale/*.json", "icon.svg", "docs/assets", "NOTICE", "CHANGELOG.md"],
+  "files": ["dist", "cordis.patch.yml", "locale/*.json", "icon.svg", "docs/assets", "LICENSE", "NOTICE", "CHANGELOG.md"],
   "scripts": { "build": "node bundle.mjs", "test": "node --test --test-isolation=none" },
   "devDependencies": { "esbuild": "0.25.12", "lucide-react": "0.577.0", "zod": "4.6.7" },
   "dsh": {
