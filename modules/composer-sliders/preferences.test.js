@@ -91,10 +91,11 @@ async function openHost(tables, agents, teams) {
   const dispose = [];
   let handler;
   const ctx = {
-    storageDomain: { open: async ({ name, version, compatibleVersions }) => {
+    storageDomain: { open: async ({ name, version, compatibleVersions, tables: tableSpecs }) => {
       if (name === 'local_composer_sliders') {
         assert.equal(version, 3);
         assert.deepEqual(compatibleVersions, [1, 2]);
+        for (const table of Object.keys(tableSpecs)) assert.match(table, /^[a-z][a-z0-9_]*$/);
       } else {
         assert.equal(name, 'local_model_favorites');
         assert.equal(version, 1);

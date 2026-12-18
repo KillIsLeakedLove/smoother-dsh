@@ -115,7 +115,10 @@ function createHostFixture() {
   let opened;
   const ctx = {
     storageDomain: { open: async spec => {
-      if (spec.name === 'local_composer_sliders') opened = { version: spec.version, compatibleVersions: spec.compatibleVersions };
+      if (spec.name === 'local_composer_sliders') {
+        for (const name of Object.keys(spec.tables)) assert.match(name, /^[a-z][a-z0-9_]*$/);
+        opened = { version: spec.version, compatibleVersions: spec.compatibleVersions };
+      }
       return { table: name => table(name), close: () => {} };
     } },
     connection: { fetch: { register: ({ fetch }) => { route = fetch; return () => { route = undefined; }; } } },
@@ -186,7 +189,7 @@ test('host saves acceleration per model for the current and new sessions without
   assert.equal(response.status, 200);
   assert.deepEqual(await response.json(), { acceleration: 'fast' });
   assert.equal(host.tables.get('acceleration').get(modelKey), 'fast');
-  assert.equal(host.tables.get('sessionAcceleration').get(sessionKey('s1')), 'fast');
+  assert.equal(host.tables.get('session_acceleration').get(sessionKey('s1')), 'fast');
   assert.equal((await read('s1')).acceleration, 'fast');
   assert.equal((await read('old')).acceleration, null);
   assert.equal(headersFor('old').has(ACCELERATION_HEADER), false);

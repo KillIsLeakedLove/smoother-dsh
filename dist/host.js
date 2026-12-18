@@ -20345,7 +20345,7 @@ async function apply(ctx) {
       effort: { valueSchema: identifier },
       fast: { valueSchema: external_exports.boolean() },
       acceleration: { valueSchema: accelerationTier },
-      sessionAcceleration: { valueSchema: accelerationTier },
+      session_acceleration: { valueSchema: accelerationTier },
       team: { valueSchema: external_exports.boolean() },
       baseline: { valueSchema: external_exports.record(external_exports.string(), external_exports.json()) }
     }
@@ -20359,7 +20359,7 @@ async function apply(ctx) {
   ctx.effect(() => () => favoritesDomain.close());
   const effort = domain2.table("effort");
   const acceleration = domain2.table("acceleration");
-  const sessionAcceleration = domain2.table("sessionAcceleration");
+  const sessionAcceleration = domain2.table("session_acceleration");
   const team = domain2.table("team");
   const baseline = domain2.table("baseline");
   const favorites = favoritesDomain.table("favorites");

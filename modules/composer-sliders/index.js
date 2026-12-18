@@ -36,7 +36,7 @@ export async function apply(ctx) {
       effort: { valueSchema: identifier },
       fast: { valueSchema: z.boolean() },
       acceleration: { valueSchema: accelerationTier },
-      sessionAcceleration: { valueSchema: accelerationTier },
+      session_acceleration: { valueSchema: accelerationTier },
       team: { valueSchema: z.boolean() },
       baseline: { valueSchema: z.record(z.string(), z.json()) },
     },
@@ -49,7 +49,7 @@ export async function apply(ctx) {
   ctx.effect(() => () => favoritesDomain.close());
   const effort = domain.table('effort');
   const acceleration = domain.table('acceleration');
-  const sessionAcceleration = domain.table('sessionAcceleration');
+  const sessionAcceleration = domain.table('session_acceleration');
   const team = domain.table('team');
   const baseline = domain.table('baseline');
   const favorites = favoritesDomain.table('favorites');
