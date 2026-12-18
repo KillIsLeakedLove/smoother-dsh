@@ -1,5 +1,12 @@
 <p align="center"><img src="docs/assets/hero.png" width="100%" alt="Smoother DSH：把输入框，调成顺手的样子"></p>
 
+<p align="center">
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.8.1-4D6BFE" alt="版本 1.8.1"></a>
+  <a href="#兼容性"><img src="https://img.shields.io/badge/DSH-%3E%3D0.3.0%20%3C0.4.0-6366F1" alt="DSH 兼容范围"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-4D6BFE" alt="GPL-3.0 许可证"></a>
+  <a href="NOTICE"><img src="https://img.shields.io/badge/third--party-NOTICE-64748B" alt="第三方声明"></a>
+</p>
+
 # Smoother DSH
 
 让 DeepSeek Harness 的输入框更顺手：在输入框里调整模型与上下文、标注和裁剪待发送图片、拖动输入框高度。安装即用，无需额外配置。
