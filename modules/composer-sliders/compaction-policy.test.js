@@ -261,3 +261,39 @@ test('reports native rejections and preset activation problems without claiming 
   f.state.beforeEdit = () => { f.state.broken = 'new generation failed to load' }
   await assert.rejects(f.set(0.75, 0.8), /could not activate/)
 })
+
+test('supports DSH 0.4 resolved compaction config fields and retainTail semantics', async () => {
+  const dsh04Config = {
+    retainTail: false,
+    quoteRatio: 0.16,
+    quoteTokens: 32768,
+    quoteBeforeSummary: false,
+    includeFailedToolCalls: false,
+    minSummaryTokens: 16384,
+    maxSummaryOmissions: 3,
+    summaryToolResultLimits: { thresholdChars: 2048, headChars: 1536, tailChars: 448 },
+    maxPressureFailures: 3,
+    maxOverflowRetries: 1,
+  }
+  const f = fixture({ retainRatio: 0.6 }, dsh04Config)
+  assert.deepEqual(f.read(), {
+    active: { ...defaults, retainTail: false },
+    next: { ratio: 0.8, headroom: 65536, retainRatio: 0.6, auto: true, retainTail: false },
+    choices,
+  })
+  const saved = await f.set(0.55, 0.8)
+  assert.equal(saved.next.ratio, 0.55)
+  assert.equal(saved.next.retainTail, false)
+
+  const invalidLimits = fixture({ summaryToolResultLimits: { thresholdChars: 100, headChars: 80, tailChars: 20 } }, dsh04Config)
+  assert.equal(invalidLimits.read().next, null)
+  const invalidMinSummary = fixture({ maxTokens: 1024, minSummaryTokens: 2048 }, dsh04Config)
+  assert.equal(invalidMinSummary.read().next, null)
+  const invalidDefaultMinSummary = fixture({ headroomTokens: 1024 }, dsh04Config)
+  assert.equal(invalidDefaultMinSummary.read().next.headroom, 1024)
+  const invalidRowMax = fixture({ headroomTokens: 65536, modelPolicies: [{ provider: 'Other', model: 'm', maxTokens: 1024 }] }, dsh04Config)
+  assert.equal(invalidRowMax.read().next, null)
+  const explicitRetainTail = fixture({ retainTail: true, retainRatio: 0.6 }, dsh04Config)
+  assert.deepEqual(explicitRetainTail.read().choices, choices.filter(value => value > 0.6))
+  await assert.rejects(explicitRetainTail.set(0.55, 0.8), /valid compaction ratio/)
+})

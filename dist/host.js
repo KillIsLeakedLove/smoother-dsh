@@ -20019,6 +20019,7 @@ function pressureThreshold(window, output2, policy) {
   if (!isTokens(window) || !isTokens(output2) || policy?.auto !== true || !isRatio(policy.ratio) || !isTokens(policy.headroom) || policy.retainRatio === void 0 === (policy.retainTokens === void 0)) return null;
   const budget = window - output2;
   const threshold = Math.floor(Math.min(window * policy.ratio, budget - policy.headroom));
+  if (policy.retainTail === false) return threshold > 0 ? threshold : null;
   const retained = policy.retainRatio === void 0 ? policy.retainTokens : isRatio(policy.retainRatio) && policy.retainRatio < policy.ratio ? Math.floor(budget * policy.retainRatio) : null;
   return isTokens(retained) && retained < threshold ? threshold : null;
 }
@@ -20032,14 +20033,41 @@ var STOPS2 = Array.from({ length: 51 }, (_, index) => (50 + index) / 100);
 var record3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value) && !Object.hasOwn(value, "__jsExpr");
 var nonempty = (value) => typeof value === "string" && value.length > 0;
 var enabled = (row) => row.disabled == null || row.disabled === false;
+var DEFAULT_MIN_SUMMARY_TOKENS = 16384;
+var DEFAULT_TOOL_RESULT_LIMITS = { thresholdChars: 2048, headChars: 1536, tailChars: 448 };
+var PRUNE_MARKER_CHARS = 39;
+var isPositiveTokens = (value) => isTokens(value) && value > 0;
+var isBoolean = (value) => typeof value === "boolean";
+var isToolResultLimits = (value) => {
+  if (!record3(value)) return false;
+  const allowed = ["thresholdChars", "headChars", "tailChars"];
+  if (!Object.keys(value).every((key) => allowed.includes(key))) return false;
+  return (value.thresholdChars === void 0 || isPositiveTokens(value.thresholdChars)) && (value.headChars === void 0 || isTokens(value.headChars)) && (value.tailChars === void 0 || isTokens(value.tailChars));
+};
+var mergeLimits = (base, override) => ({
+  thresholdChars: override?.thresholdChars ?? base.thresholdChars,
+  headChars: override?.headChars ?? base.headChars,
+  tailChars: override?.tailChars ?? base.tailChars
+});
+var limitsFit = (limits) => limits.headChars + PRUNE_MARKER_CHARS + limits.tailChars <= limits.thresholdChars;
+var minSummaryFits = (configured, maxTokens) => configured === void 0 || configured <= maxTokens;
 var fields = new Map(Object.entries({
   thresholdRatio: isRatio,
   headroomTokens: isTokens,
+  retainTail: isBoolean,
   retainRatio: isRatio,
   retainTokens: isTokens,
+  quoteRatio: isRatio,
+  quoteTokens: isTokens,
+  quoteBeforeSummary: isBoolean,
+  includeFailedToolCalls: isBoolean,
   summarizationProvider: (value) => typeof value === "string",
   summarizationModel: (value) => typeof value === "string",
-  maxTokens: (value) => isTokens(value) && value > 0,
+  maxTokens: isPositiveTokens,
+  minSummaryTokens: isPositiveTokens,
+  maxSummaryOmissions: isTokens,
+  summaryToolResultLimits: isToolResultLimits,
+  maxPressureFailures: isPositiveTokens,
   compactionRetries: isTokens,
   maxOverflowRetries: isTokens
 }));
@@ -20054,26 +20082,41 @@ function retention(config2, fallback) {
   if (config2.retainRatio !== void 0) return { retainRatio: config2.retainRatio };
   return fallback;
 }
-function locatePolicy(config2, provider, model) {
+function locatePolicy(config2, provider, model, defaultRetainTail = true) {
   if (!validFields(config2, ["auto", "modelPolicies"])) return null;
   const { auto = true, modelPolicies = [], thresholdRatio: ratio = 0.8, headroomTokens: headroom = 65536 } = config2;
-  if (typeof auto !== "boolean" || !Array.isArray(modelPolicies) || !(config2.maxTokens ?? headroom)) return null;
+  const maxTokens = config2.maxTokens ?? headroom;
+  const limits = mergeLimits(DEFAULT_TOOL_RESULT_LIMITS, config2.summaryToolResultLimits);
+  if (typeof auto !== "boolean" || !Array.isArray(modelPolicies) || !maxTokens || !minSummaryFits(config2.minSummaryTokens, maxTokens) || !limitsFit(limits)) return null;
+  const baseMinSummary = config2.minSummaryTokens ?? Math.min(DEFAULT_MIN_SUMMARY_TOKENS, maxTokens);
+  const retainTail = config2.retainTail ?? defaultRetainTail;
   const kept = retention(config2, { retainRatio: 0.16 });
-  if (kept.retainRatio >= ratio) return null;
-  let policy = { ratio, headroom, ...kept, auto };
+  const hasRetainTail = defaultRetainTail === false || config2.retainTail !== void 0;
+  if (retainTail && kept.retainRatio >= ratio) return null;
+  let policy = { ratio, headroom, ...kept, auto, ...hasRetainTail ? { retainTail } : {} };
   let exact;
   const seen = /* @__PURE__ */ new Set();
   for (const row of modelPolicies) {
     if (!validFields(row, ["provider", "model"]) || !nonempty(row.provider) || !nonempty(row.model)) return null;
     const key = `${row.provider}\0${row.model}`;
-    if (seen.has(key) || !(row.maxTokens ?? config2.maxTokens ?? row.headroomTokens ?? headroom)) return null;
+    const rowMaxTokens = row.maxTokens ?? config2.maxTokens ?? row.headroomTokens ?? headroom;
+    const rowLimits = mergeLimits(limits, row.summaryToolResultLimits);
+    const rowMinSummary = row.minSummaryTokens ?? baseMinSummary;
+    if (seen.has(key) || !rowMaxTokens || !minSummaryFits(rowMinSummary, rowMaxTokens) || !limitsFit(rowLimits)) return null;
     seen.add(key);
     const rowRatio = row.thresholdRatio ?? ratio;
     const rowKept = retention(row, kept);
-    if (rowKept.retainRatio >= rowRatio) return null;
+    const rowRetainTail = row.retainTail ?? retainTail;
+    if (rowRetainTail && rowKept.retainRatio >= rowRatio) return null;
     if (row.provider === provider && row.model === model) {
       exact = row;
-      policy = { ratio: rowRatio, headroom: row.headroomTokens ?? headroom, ...rowKept, auto };
+      policy = {
+        ratio: rowRatio,
+        headroom: row.headroomTokens ?? headroom,
+        ...rowKept,
+        auto,
+        ...hasRetainTail || row.retainTail !== void 0 ? { retainTail: rowRetainTail } : {}
+      };
     }
   }
   return { exact, policy };
@@ -20114,15 +20157,16 @@ function inspect(ctx, agent, provider, model) {
   const backend = engine?.ctx?.fiber?.entry?.options?.name;
   const native = engine === void 0 || backend === BASIC || backend === void 0 && engine?.constructor?.name === "BasicCompactionEngine";
   if (!native) return { state };
-  state.active = engine === void 0 ? preset === void 0 ? null : { auto: false } : locatePolicy(engine.config, provider, model)?.policy ?? null;
+  const defaultRetainTail = typeof engine?.config?.retainTail === "boolean" ? false : true;
+  state.active = engine === void 0 ? preset === void 0 ? null : { auto: false } : locatePolicy(engine.config, provider, model, defaultRetainTail)?.policy ?? null;
   if (!state.active || preset === void 0) return { state };
   const editor = ctx.configEditor;
   const entry = presetEntry(editor, preset);
   const location = compactionRow(entry?.options.config, preset);
-  const target = location && locatePolicy(location.row.config === void 0 ? {} : location.row.config, provider, model);
+  const target = location && locatePolicy(location.row.config === void 0 ? {} : location.row.config, provider, model, defaultRetainTail);
   state.next = target?.policy ?? null;
-  if (state.next?.auto) state.choices = STOPS2.filter((ratio) => ratio > (state.next.retainRatio ?? 0));
-  return { state, entry, editor, engine, preset, presets, target };
+  if (state.next?.auto) state.choices = STOPS2.filter((ratio) => state.next.retainTail === false || ratio > (state.next.retainRatio ?? 0));
+  return { state, entry, editor, engine, preset, presets, target, defaultRetainTail };
 }
 function readCompaction(ctx, agent, provider, model) {
   try {
@@ -20143,7 +20187,8 @@ async function setCompaction(ctx, agent, provider, model, ratio, expectedRatio, 
     if (!initial.state.next?.auto) throw new ContextWindowError("Automatic compaction cannot be changed for this preset.");
     if (initial.state.next.ratio !== expectedRatio) throw stale();
     const percent = Math.round(ratio * 100);
-    if (!Number.isFinite(ratio) || percent / 100 !== ratio || ratio < 0.5 || ratio > 1 || ratio <= (initial.state.next.retainRatio ?? 0)) {
+    const minRatio = initial.state.next.retainTail === false ? 0 : initial.state.next.retainRatio ?? 0;
+    if (!Number.isFinite(ratio) || percent / 100 !== ratio || ratio < 0.5 || ratio > 1 || ratio <= minRatio) {
       throw new ContextWindowError("Choose a valid compaction ratio in 1% increments.");
     }
     const { editor, entry, preset, presets, engine } = initial;
@@ -20159,8 +20204,8 @@ async function setCompaction(ctx, agent, provider, model, ratio, expectedRatio, 
       const live = inspect(ctx, agent, provider, model);
       const location = compactionRow(raw, preset);
       const config2 = location?.row.config;
-      const fresh = location && locatePolicy(config2 === void 0 ? {} : config2, provider, model);
-      if (live.entry !== entry || live.engine !== engine || live.preset !== preset || live.state.next?.ratio !== expectedRatio || !fresh?.policy.auto || fresh.policy.ratio !== expectedRatio || fresh.policy.retainRatio >= ratio) throw stale();
+      const fresh = location && locatePolicy(config2 === void 0 ? {} : config2, provider, model, initial.defaultRetainTail);
+      if (live.entry !== entry || live.engine !== engine || live.preset !== preset || live.state.next?.ratio !== expectedRatio || !fresh?.policy.auto || fresh.policy.ratio !== expectedRatio || fresh.policy.retainTail !== false && fresh.policy.retainRatio >= ratio) throw stale();
       checkBudget(fresh.policy);
       const { group, row } = location;
       const modelPolicies = fresh.exact ? config2.modelPolicies.map((policy) => policy === fresh.exact ? { ...policy, thresholdRatio: ratio } : policy) : [...config2?.modelPolicies ?? [], { provider, model, thresholdRatio: ratio }];

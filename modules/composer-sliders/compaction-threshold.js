@@ -7,6 +7,7 @@ export function pressureThreshold(window, output, policy) {
     || !isTokens(policy.headroom) || (policy.retainRatio === undefined) === (policy.retainTokens === undefined)) return null
   const budget = window - output
   const threshold = Math.floor(Math.min(window * policy.ratio, budget - policy.headroom))
+  if (policy.retainTail === false) return threshold > 0 ? threshold : null
   const retained = policy.retainRatio === undefined
     ? policy.retainTokens
     : isRatio(policy.retainRatio) && policy.retainRatio < policy.ratio

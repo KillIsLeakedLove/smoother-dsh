@@ -346,6 +346,7 @@ function pressureThreshold(window2, output, policy) {
   if (!isTokens(window2) || !isTokens(output) || policy?.auto !== true || !isRatio(policy.ratio) || !isTokens(policy.headroom) || policy.retainRatio === void 0 === (policy.retainTokens === void 0)) return null;
   const budget = window2 - output;
   const threshold = Math.floor(Math.min(window2 * policy.ratio, budget - policy.headroom));
+  if (policy.retainTail === false) return threshold > 0 ? threshold : null;
   const retained = policy.retainRatio === void 0 ? policy.retainTokens : isRatio(policy.retainRatio) && policy.retainRatio < policy.ratio ? Math.floor(budget * policy.retainRatio) : null;
   return isTokens(retained) && retained < threshold ? threshold : null;
 }

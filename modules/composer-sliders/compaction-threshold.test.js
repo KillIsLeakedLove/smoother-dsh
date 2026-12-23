@@ -34,6 +34,9 @@ test('a budget fits only when it leaves room for an active compaction threshold'
   assert.equal(fitsBudget(65536, 0, defaults), false)
   assert.equal(fitsBudget(1000000, 80000, { ...defaults, ratio: NaN }), false)
   assert.equal(fitsBudget(1000000, 80000, { ...defaults, retainRatio: 0.85 }), false)
+  assert.equal(fitsBudget(1000000, 80000, { ...defaults, retainTail: false, retainRatio: 0.85 }), true)
+  assert.equal(pressureThreshold(20, 10, { ratio: 0.8, headroom: 5, retainRatio: 0.5, retainTail: false, auto: true }), 5)
+  assert.equal(pressureThreshold(20, 10, { ratio: 0.8, headroom: 10, retainRatio: 0.1, retainTail: false, auto: true }), null)
   assert.equal(fitsBudget(1000000, 80000, { ...defaults, retainRatio: undefined, retainTokens: 10000 }), true)
 })
 
