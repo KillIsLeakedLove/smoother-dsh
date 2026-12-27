@@ -464,7 +464,7 @@ var css = `
     padding: 0 6px 0 8px; color: var(--dsw-alias-label-secondary); font-size: 13px; }
   .lcsl-trigger-label, .lcsl-effort { display: var(--dsh-composer-model-text-display, block); min-width: 0;
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .lcsl-trigger-icon { display: var(--dsh-composer-model-icon-display, none); }
+  .lcsl-trigger-icon { display: var(--dsh-composer-model-icon-display, none); flex: none; }
   .lcsl-effort { flex-shrink: 1000; color: var(--dsw-alias-label-caption); }
   .lcsl-icon { flex: none; }
   .lcsl-panel { box-sizing: border-box; position: fixed; z-index: 1100; display: flex; flex-direction: column;
@@ -624,10 +624,10 @@ async function request(identity, action, values = {}, signal) {
   if (!response.ok || result === null) throw new Error(result?.error ?? `HTTP ${response.status}`);
   return result;
 }
-function icon(path, size = 14) {
+function icon(path, size = 14, className = "lcsl-icon") {
   return (0, import_react3.createElement)(
     "svg",
-    { className: "lcsl-icon", width: size, height: size, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
+    { className, width: size, height: size, viewBox: "0 0 16 16", fill: "none", "aria-hidden": true },
     (0, import_react3.createElement)("path", { d: path, stroke: "currentColor", strokeWidth: 1.5, strokeLinecap: "round", strokeLinejoin: "round" })
   );
 }
@@ -1486,7 +1486,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
         "aria-busy": busy || state.pending !== null,
         onClick: open ? dismiss : show
       },
-      (0, import_react3.createElement)("span", { className: "lcsl-trigger-icon" }, icon("M3 4h10v8H3zM5 7h6M5 9h4", 16)),
+      icon("M3 4h10v8H3zM5 7h6M5 9h4", 16, "lcsl-trigger-icon"),
       provider && (0, import_react3.createElement)("span", { className: "lcsl-badge" }, groupName(provider)),
       (0, import_react3.createElement)("span", { className: "lcsl-trigger-label" }, label(provider, model, "trigger", true)),
       effortLabel && (0, import_react3.createElement)("span", { className: "lcsl-effort" }, effortLabel),

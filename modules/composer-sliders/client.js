@@ -65,7 +65,7 @@ const css = `
     padding: 0 6px 0 8px; color: var(--dsw-alias-label-secondary); font-size: 13px; }
   .lcsl-trigger-label, .lcsl-effort { display: var(--dsh-composer-model-text-display, block); min-width: 0;
     overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-  .lcsl-trigger-icon { display: var(--dsh-composer-model-icon-display, none); }
+  .lcsl-trigger-icon { display: var(--dsh-composer-model-icon-display, none); flex: none; }
   .lcsl-effort { flex-shrink: 1000; color: var(--dsw-alias-label-caption); }
   .lcsl-icon { flex: none; }
   .lcsl-panel { box-sizing: border-box; position: fixed; z-index: 1100; display: flex; flex-direction: column;
@@ -224,8 +224,8 @@ async function request(identity, action, values = {}, signal) {
   return result;
 }
 
-function icon(path, size = 14) {
-  return h('svg', { className: 'lcsl-icon', width: size, height: size, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+function icon(path, size = 14, className = 'lcsl-icon') {
+  return h('svg', { className, width: size, height: size, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
     h('path', { d: path, stroke: 'currentColor', strokeWidth: 1.5, strokeLinecap: 'round', strokeLinejoin: 'round' }));
 }
 const down = 'm4 6 4 4 4-4';
@@ -803,7 +803,7 @@ function Picker({ available, directory, locked, modelAccess, renderSlot, resolve
       'aria-label': `${t('settings')}: ${title}`, 'aria-expanded': open, 'aria-controls': open ? id : undefined,
       'aria-busy': busy || state.pending !== null,
       onClick: open ? dismiss : show,
-    }, h('span', { className: 'lcsl-trigger-icon' }, icon('M3 4h10v8H3zM5 7h6M5 9h4', 16)),
+    }, icon('M3 4h10v8H3zM5 7h6M5 9h4', 16, 'lcsl-trigger-icon'),
     provider && h('span', { className: 'lcsl-badge' }, groupName(provider)),
     h('span', { className: 'lcsl-trigger-label' }, label(provider, model, 'trigger', true)),
     effortLabel && h('span', { className: 'lcsl-effort' }, effortLabel), icon(down)),
