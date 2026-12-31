@@ -3,7 +3,7 @@
 <p align="center">
   <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-1.9.3-4D6BFE" alt="版本 1.9.3"></a>
   <a href="#兼容性"><img src="https://img.shields.io/badge/DSH-%3E%3D0.4.0--0-6366F1" alt="DSH 兼容范围"></a>
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-GPL--3.0-4D6BFE" alt="GPL-3.0 许可证"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MITNC--1.1-4D6BFE" alt="MITNC-1.1 许可证"></a>
   <a href="NOTICE"><img src="https://img.shields.io/badge/third--party-NOTICE-64748B" alt="第三方声明"></a>
 </p>
 
@@ -48,4 +48,4 @@
 
 ## 许可
 
-[GPL-3.0-only](LICENSE)：可自由使用、修改和分发；分发本项目或衍生作品时，须同样以 GPL-3.0 开源。第三方组件声明见 [NOTICE](NOTICE)。
+本项目的原创内容采用 [MIT + No Capture License（MITNC-1.1）](LICENSE)。第三方组件沿用各自的许可，详见 [NOTICE](NOTICE)。
